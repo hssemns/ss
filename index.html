@@ -129,19 +129,24 @@
   </header>
 
   <!-- ==================== NAVIGATION TABS ==================== -->
-  <nav class="max-w-6xl w-full mx-auto px-4 pt-4">
+  <nav id="mainNavBar" class="max-w-6xl w-full mx-auto px-4 pt-4">
     <div class="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap gap-2">
-      <button type="button" onclick="switchTab('tab-handover')" id="btn-tab-handover"
+      <button type="button" onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" data-dashboard-tab="true"
+        class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
+        <span>📊 Dashboard Stakeholder</span>
+      </button>
+
+      <button type="button" onclick="switchTab('tab-handover')" id="btn-tab-handover" data-petugas-only="true"
         class="tab-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
         <span>1. Form Serah Terima Shift</span>
       </button>
 
-      <button type="button" onclick="switchTab('tab-patrol')" id="btn-tab-patrol"
+      <button type="button" onclick="switchTab('tab-patrol')" id="btn-tab-patrol" data-petugas-only="true"
         class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
         <span>2. Form Patroli Rutin (Per Jam)</span>
       </button>
 
-      <button type="button" onclick="switchTab('tab-goods')" id="btn-tab-goods"
+      <button type="button" onclick="switchTab('tab-goods')" id="btn-tab-goods" data-petugas-only="true"
         class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
         <span>3. Log Keluar-Masuk Barang</span>
       </button>
@@ -160,6 +165,178 @@
 
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1">
+
+    <!-- ================================================================ -->
+    <!-- TAB 0: DASHBOARD MONITORING REAL-TIME STAKEHOLDER                -->
+    <!-- ================================================================ -->
+    <section id="tab-dashboard" class="hidden space-y-5">
+
+      <!-- Banner & Filter Kontrol Stakeholder -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-[#0f2942] text-white">
+              EXECUTIVE VIEW • READ-ONLY
+            </span>
+            <span class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Auto-Sync Real-Time Aktif
+            </span>
+          </div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+            Dashboard Pengawasan Operasional & Keamanan Yard
+          </h2>
+          <p class="text-xs text-slate-500">
+            Pemantauan langsung kondisi Baby Tank Solar, CCTV, Patroli Per Jam, dan Gate Control untuk Manajemen, HSE BKP & Supervisor <span class="vendor-short font-semibold">PT. DPR</span>.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="dashPeriodFilter" onchange="renderStakeholderDashboard()"
+            class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold bg-slate-50 text-slate-800">
+            <option value="today">Hari Ini</option>
+            <option value="7days">7 Hari Terakhir</option>
+            <option value="all" selected>Semua Riwayat Tersinkron</option>
+          </select>
+          <button type="button" onclick="syncFromGoogleSheet(true)"
+            class="px-4 py-2 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer">
+            <span>Perbarui Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KARTU KPI UTAMA -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Status Keamanan Yard -->
+        <div id="kpiCardStatus" class="bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Status Keamanan Yard</span>
+            <span class="text-base">🛡️</span>
+          </div>
+          <div id="kpiStatusText" class="text-lg font-extrabold text-emerald-700">✅ AMAN / NORMAL</div>
+          <div id="kpiStatusSub" class="text-xs text-slate-600">Tidak ada temuan kritis aktif</div>
+        </div>
+
+        <!-- KPI 2: Volume Baby Tank Solar -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-300 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Volume Baby Tank Solar</span>
+            <span class="text-base">⛽</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="kpiSolarVol" class="text-2xl font-extrabold text-slate-900">- L</span>
+            <span id="kpiSolarDelta" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">-</span>
+          </div>
+          <div id="kpiSolarSub" class="text-xs text-slate-500 truncate">Menunggu data serah terima/patroli</div>
+        </div>
+
+        <!-- KPI 3: Kondisi CCTV & Listrik -->
+        <div id="kpiCardInfra" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">CCTV & Listrik Yard</span>
+            <span class="text-base">📹</span>
+          </div>
+          <div id="kpiCctvText" class="text-base font-extrabold text-slate-900">-</div>
+          <div id="kpiListrikSub" class="text-xs text-slate-600">Listrik: - • Cuaca: -</div>
+        </div>
+
+        <!-- KPI 4: Aktivitas Patroli & Gate Barang -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Aktivitas Operasional</span>
+            <span class="text-base">📦</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div>
+              <span id="kpiPatrolCount" class="text-xl font-extrabold text-[#1F4E78]">0</span>
+              <span class="text-[11px] font-semibold text-slate-500">Patroli</span>
+            </div>
+            <span class="text-slate-300">|</span>
+            <div>
+              <span id="kpiGoodsCount" class="text-xl font-extrabold text-indigo-700">0</span>
+              <span class="text-[11px] font-semibold text-slate-500">Log Barang</span>
+            </div>
+          </div>
+          <div id="kpiOpsSub" class="text-xs text-slate-500">Tercatat pada periode terpilih</div>
+        </div>
+      </div>
+
+      <!-- PANEL PERINGATAN DINI / TEMUAN PERLU TINDAK LANJUT -->
+      <div id="dashAlertsContainer" class="hidden bg-red-50 border-2 border-red-300 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-red-900 uppercase tracking-wide flex items-center gap-2">
+            <span>🚨 PERHATIAN & TEMUAN YANG PERLU TINDAK LANJUT</span>
+            <span id="dashAlertCountBadge" class="px-2 py-0.5 rounded-full bg-red-600 text-white text-xs">0</span>
+          </h3>
+        </div>
+        <div id="dashAlertsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- GRAFIK TREN VOLUME BABY TANK & RINGKASAN SHIFT TERAKHIR -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Grafik Tren Baby Tank Solar -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Tren Volume Baby Tank Solar (Liter)</h3>
+              <p class="text-xs text-slate-500">Pemantauan kestabilan stok solar dari setiap pengecekan shift & patroli</p>
+            </div>
+            <span id="chartRangeLabel" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
+              10 Pengecekan Terakhir
+            </span>
+          </div>
+          <div id="solarChartWrapper" class="w-full overflow-x-auto pt-2">
+            <div class="text-center py-10 text-xs text-slate-400">Memuat grafik volume solar...</div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Serah Terima Shift Terakhir -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">Serah Terima Shift Terakhir</h3>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Terbaru</span>
+            </div>
+            <div id="dashLatestShiftBox" class="space-y-2.5 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <p class="text-slate-400">Memuat data serah terima terakhir...</p>
+            </div>
+          </div>
+          <div id="dashLatestPhotoAction" class="pt-1"></div>
+        </div>
+      </div>
+
+      <!-- 2 KOLOM FEED REAL-TIME: PATROLI PER JAM & GATE CONTROL BARANG -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Feed Patroli Rutin -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">⏱ Log Patroli Keliling Terbaru</h3>
+              <p class="text-xs text-slate-500">Pengecekan rutin per jam area vital & keliling yard</p>
+            </div>
+            <span id="dashPatrolBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200">0 Log</span>
+          </div>
+          <div id="dashPatrolFeed" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            <div class="text-center py-6 text-xs text-slate-400">Belum ada data patroli.</div>
+          </div>
+        </div>
+
+        <!-- Feed Keluar-Masuk Barang -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">📦 Log Keluar-Masuk Barang & Solar</h3>
+              <p class="text-xs text-slate-500">Aktivitas kendaraan, material, dan pengisian/pengambilan solar</p>
+            </div>
+            <span id="dashGoodsBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">0 Log</span>
+          </div>
+          <div id="dashGoodsFeed" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            <div class="text-center py-6 text-xs text-slate-400">Belum ada data keluar-masuk barang.</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
 
     <!-- ================================================================ -->
     <!-- TAB 1: FORMULIR SERAH TERIMA SHIFT                               -->
@@ -1005,26 +1182,29 @@
         <h2 class="font-extrabold text-amber-900 uppercase tracking-wide">
           📸 Cara Mengaktifkan Penyimpanan Foto Otomatis ke Google Drive
         </h2>
-        <p>Jika di Google Sheet hanya muncul teks <em>"📷 6 Foto Kamera/Galeri (...)"</em> dan belum ada link <code>https://drive.google.com/...</code>, lakukan 4 langkah berikut di Google Apps Script Anda:</p>
+        <p>Jika di Google Sheet / Audit Log masih muncul teks <em>"📷 12 Foto Kamera/Galeri (...)"</em> dan belum muncul link <code>https://drive.google.com/...</code>, lakukan 4 langkah berikut di Google Apps Script Anda:</p>
         <ol class="list-decimal ml-5 space-y-1 font-medium">
           <li>Buka Google Sheet &rarr; klik menu <strong>Extensions (Ekstensi) &rarr; Apps Script</strong>.</li>
-          <li>Salin kode di kotak bagian bawah halaman ini, lalu tempelkan ke file <strong>Code.gs</strong> (ganti fungsi <code>doPost</code> yang lama) dan klik <strong>Save (ikon disket)</strong>.</li>
+          <li>Salin kode terbaru pada kotak <strong>Bagian 3</strong> di bawah ini, tempelkan ke file <strong>Code.gs</strong> (ganti fungsi <code>doGet</code> dan <code>doPost</code> yang lama), lalu klik <strong>Save (ikon disket)</strong>.</li>
           <li><strong>Wajib Beri Izin Drive:</strong> Di bagian atas editor Apps Script, pilih fungsi <code>tesIzinDrive</code> pada dropdown sebelah tombol Run, lalu klik <strong>Run &rarr; Review Permissions &rarr; Advanced &rarr; Allow</strong>.</li>
           <li><strong>Wajib Deploy Versi Baru:</strong> Klik tombol biru <strong>Deploy &rarr; Manage deployments &rarr; klik ikon Pensil (Edit) &rarr; pada Version pilih <code>New version</code> &rarr; klik Deploy</strong>.</li>
         </ol>
-        <p class="text-xs text-amber-800 pt-1">Setelah langkah di atas selesai, semua foto baru otomatis masuk ke folder Google Drive bernama <strong>FOTO BUKTI SECURITY - BKP YARD</strong>.</p>
+        <p class="text-xs text-amber-800 pt-1">Setelah selesai, gunakan tombol <strong>Tes Upload Foto ke Drive</strong> di bawah untuk memastikan foto langsung masuk ke folder <strong>FOTO BUKTI SECURITY - BKP YARD</strong>.</p>
       </div>
 
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-        <h2 class="text-base font-extrabold text-slate-900">1. Status Koneksi Google Apps Script</h2>
+        <h2 class="text-base font-extrabold text-slate-900">1. Status Koneksi Google Apps Script & Google Drive</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Web App URL (/exec)</label>
             <input type="url" id="inputWebhookUrl" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono" />
           </div>
-          <div class="flex items-end gap-2">
+          <div class="flex flex-wrap items-end gap-2">
             <button type="button" onclick="saveWebhookUrl()" class="px-4 py-2 rounded-xl bg-[#0f2942] text-white text-xs font-bold cursor-pointer">
               Simpan & Uji Koneksi
+            </button>
+            <button type="button" onclick="testDrivePhotoUpload()" id="btnTestDrive" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+              📸 Tes Upload Foto ke Drive
             </button>
             <button type="button" onclick="resetWebhookUrl()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 cursor-pointer">
               Reset ke Default
@@ -1037,13 +1217,27 @@
       </div>
 
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
-        <h2 class="text-base font-extrabold text-slate-900">2. Link Khusus Petugas (Tanpa Menu Admin)</h2>
-        <p class="text-xs text-slate-600">Bagikan link dengan akhiran <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">?mode=petugas</code> kepada petugas security agar mereka melihat ke-3 formulir operasional: <strong>Serah Terima Shift</strong>, <strong>Patroli Rutin</strong>, dan <strong>Log Keluar-Masuk Barang</strong>.</p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="petugasShareLink" readonly class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-mono" />
-          <button type="button" onclick="copyPetugasLink()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-            Salin Link Petugas
-          </button>
+        <h2 class="text-base font-extrabold text-slate-900">2. Link Khusus Petugas & Link Dashboard Stakeholder</h2>
+        <p class="text-xs text-slate-600">Gunakan dua tautan terpisah berikut sesuai peran pengguna:</p>
+        
+        <div class="space-y-2 pt-1">
+          <label class="block text-xs font-bold text-slate-700">A. Link Petugas Security (Hanya 3 Form Input Operasional — <code class="bg-slate-100 px-1 rounded">?mode=petugas</code>)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="petugasShareLink" readonly class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-mono" />
+            <button type="button" onclick="copyPetugasLink()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">
+              Salin Link Petugas
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-700">B. Link Dashboard Monitoring Stakeholder (Khusus Manajemen, HSE & Supervisor — <code class="bg-slate-100 px-1 rounded">?mode=dashboard</code>)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="dashboardShareLink" readonly class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-mono" />
+            <button type="button" onclick="copyDashboardLink()" class="px-4 py-2 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white text-xs font-bold cursor-pointer shrink-0">
+              Salin Link Dashboard
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1169,24 +1363,35 @@
 
     // ==================== INITIALIZATION ====================
     document.addEventListener("DOMContentLoaded", () => {
-      applyPetugasModeIfRequested();
+      applyUrlModeIfRequested();
       renderStandardAreas();
       prefillDateTime();
       loadCachedState();
       applySettingsToUI();
       applyOnDutyToUI();
+      renderStakeholderDashboard();
       initPhotoUploadListeners();
       setupFormListeners();
       setupAdminTools();
       syncFromGoogleSheet(false);
     });
 
-    function applyPetugasModeIfRequested() {
+    function applyUrlModeIfRequested() {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("mode") === "petugas") {
-        document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
+      const mode = (params.get("mode") || "").toLowerCase();
+
+      if (mode === "petugas") {
+        document.querySelectorAll('[data-admin-only="true"], [data-dashboard-tab="true"]').forEach(el => {
           el.style.display = "none";
         });
+        switchTab("tab-handover");
+      } else if (mode === "dashboard" || mode === "stakeholder") {
+        document.querySelectorAll('[data-admin-only="true"], [data-petugas-only="true"]').forEach(el => {
+          el.style.display = "none";
+        });
+        const navBar = document.getElementById("mainNavBar");
+        if (navBar) navBar.style.display = "none";
+        switchTab("tab-dashboard");
       }
     }
 
@@ -1548,6 +1753,43 @@
       }
     }
 
+    function formatDisplayDate(val) {
+      if (!val || val === "-") return "-";
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const [y, m, d] = s.split("-");
+        return `${d}/${m}/${y}`;
+      }
+      if (/GMT|00:00:00/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const pad = n => String(n).padStart(2, "0");
+          return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+      }
+      return s;
+    }
+
+    function formatDisplayTime(val) {
+      if (!val || val === "-") return "-";
+      const s = String(val).trim();
+      const timeMatch = s.match(/\b(\d{2}:\d{2})(?::\d{2})?\b/);
+      if (/1899|GMT/.test(s) && timeMatch) {
+        return timeMatch[1];
+      }
+      return s;
+    }
+
+    function getNormalizedLogType(item) {
+      if (item.tipe === "barang") return "barang";
+      if (item.tipe === "patrol") return "patrol";
+      const textHint = `${item.keluar1 || ""} ${item.jenis || ""} ${item.foto || ""}`;
+      if (/PATROLI|Shift Malam \(18\.00|Shift Pagi \(06\.00/i.test(textHint)) {
+        return "patrol";
+      }
+      return "serah_terima";
+    }
+
     // ==================== GOOGLE SHEET SYNC (doGet & doPost) ====================
     async function syncFromGoogleSheet(manualToast = false) {
       const url  = getWebhookUrl();
@@ -1586,6 +1828,7 @@
             appState.logs = json.logs;
             localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(json.logs));
             renderAuditLogs();
+            renderStakeholderDashboard();
             updateVolumeDeltaBox();
           }
 
@@ -1727,9 +1970,6 @@
       const manualFotoUrl   = (document.getElementById("handover-foto-manual")?.value || "").trim();
       const photoList       = uploadedPhotos.handover;
       const hasUploadedFoto = photoList.length > 0;
-      const fotoDisplay     = hasUploadedFoto
-        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
-        : manualFotoUrl;
 
       const payload = {
         tipe: "serah_terima",
@@ -1752,10 +1992,8 @@
         kendaraan: getChecked("kendaraan"),
         babyTank: getChecked("babyTank"),
         volume: fd.get("volume"),
-        foto: fotoDisplay,
-        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
-        fotoBase64: hasUploadedFoto ? photoList[0].base64 : "",
-        fotoFileName: hasUploadedFoto ? photoList[0].fileName : "",
+        foto: manualFotoUrl,
+        photos: [],
         pagar: getChecked("pagar"),
         kunci: (fd.get("kunci") || "").trim(),
         inventaris: fd.get("inventaris"),
@@ -1782,8 +2020,21 @@
       }
 
       const btn = document.getElementById("btnSubmitHandover");
-      btn.disabled  = true;
-      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Laporan...</span>`;
+      btn.disabled = true;
+
+      let driveStatus = { urls: [], driveNotConfigured: false, errorReason: "" };
+      if (hasUploadedFoto) {
+        driveStatus = await uploadPhotosSequentiallyToDrive(photoList, (cur, tot) => {
+          btn.innerHTML = `<span>Mengunggah Foto ${cur}/${tot} ke Drive...</span>`;
+        });
+        if (driveStatus.urls.length > 0) {
+          payload.foto = driveStatus.urls.map((u, idx) => `Foto ${idx + 1}: ${u}`).join("\n");
+        } else {
+          payload.foto = `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`;
+        }
+      }
+
+      btn.innerHTML = `<span>Menyimpan Laporan ke Sheet...</span>`;
 
       await postToBackend(payload, () => {
         appState.onDuty = {
@@ -1797,7 +2048,7 @@
         clearSelectedPhoto("handover");
         prefillDateTime();
         updateHandoverProgress();
-      });
+      }, driveStatus);
 
       btn.disabled  = false;
       btn.innerHTML = `<span>Kirim Laporan Serah Terima Shift</span>`;
@@ -1811,9 +2062,6 @@
       const manualPatrolFoto      = (document.getElementById("patrol-foto-manual")?.value || "").trim();
       const photoList             = uploadedPhotos.patrol;
       const hasUploadedPatrolFoto = photoList.length > 0;
-      const fotoDisplay           = hasUploadedPatrolFoto
-        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
-        : manualPatrolFoto;
 
       const payload = {
         tipe: "patrol",
@@ -1827,10 +2075,8 @@
         cctv: fd.get("pCctv"),
         babyTankStatus: fd.get("pBabyTankStatus"),
         volume: fd.get("pVolume"),
-        foto: fotoDisplay,
-        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
-        fotoBase64: hasUploadedPatrolFoto ? photoList[0].base64 : "",
-        fotoFileName: hasUploadedPatrolFoto ? photoList[0].fileName : "",
+        foto: manualPatrolFoto,
+        photos: [],
         gudangUnit: fd.get("pGudangUnit"),
         kantorPagar: fd.get("pKantorPagar"),
         catatan: (fd.get("pCatatan") || "").trim(),
@@ -1851,15 +2097,28 @@
       }
 
       const btn = document.getElementById("btnSubmitPatrol");
-      btn.disabled  = true;
-      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Patroli...</span>`;
+      btn.disabled = true;
+
+      let driveStatus = { urls: [], driveNotConfigured: false, errorReason: "" };
+      if (hasUploadedPatrolFoto) {
+        driveStatus = await uploadPhotosSequentiallyToDrive(photoList, (cur, tot) => {
+          btn.innerHTML = `<span>Mengunggah Foto ${cur}/${tot} ke Drive...</span>`;
+        });
+        if (driveStatus.urls.length > 0) {
+          payload.foto = driveStatus.urls.map((u, idx) => `Foto ${idx + 1}: ${u}`).join("\n");
+        } else {
+          payload.foto = `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`;
+        }
+      }
+
+      btn.innerHTML = `<span>Menyimpan Patroli ke Sheet...</span>`;
 
       await postToBackend(payload, () => {
         form.reset();
         clearSelectedPhoto("patrol");
         prefillDateTime();
         applyOnDutyToUI();
-      });
+      }, driveStatus);
 
       btn.disabled  = false;
       btn.innerHTML = `<span>Kirim Laporan Patroli Rutin</span>`;
@@ -1873,9 +2132,6 @@
       const manualGoodsFoto      = (document.getElementById("goods-foto-manual")?.value || "").trim();
       const photoList            = uploadedPhotos.goods;
       const hasUploadedGoodsFoto = photoList.length > 0;
-      const fotoDisplay          = hasUploadedGoodsFoto
-        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
-        : manualGoodsFoto;
 
       const aktivitas  = fd.get("gAktivitas");
       const isSolar    = aktivitas.includes("Solar");
@@ -1904,10 +2160,8 @@
         rincianBarang: (fd.get("gRincianBarang") || "").trim(),
         keputusan: fd.get("gKeputusan"),
         catatan: (fd.get("gCatatan") || "").trim(),
-        foto: fotoDisplay,
-        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
-        fotoBase64: hasUploadedGoodsFoto ? photoList[0].base64 : "",
-        fotoFileName: hasUploadedGoodsFoto ? photoList[0].fileName : "",
+        foto: manualGoodsFoto,
+        photos: [],
         konfirmasi: !!fd.get("gKonfirmasi")
       };
 
@@ -1925,8 +2179,21 @@
       }
 
       const btn = document.getElementById("btnSubmitGoods");
-      btn.disabled  = true;
-      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Log Barang...</span>`;
+      btn.disabled = true;
+
+      let driveStatus = { urls: [], driveNotConfigured: false, errorReason: "" };
+      if (hasUploadedGoodsFoto) {
+        driveStatus = await uploadPhotosSequentiallyToDrive(photoList, (cur, tot) => {
+          btn.innerHTML = `<span>Mengunggah Foto ${cur}/${tot} ke Drive...</span>`;
+        });
+        if (driveStatus.urls.length > 0) {
+          payload.foto = driveStatus.urls.map((u, idx) => `Foto ${idx + 1}: ${u}`).join("\n");
+        } else {
+          payload.foto = `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`;
+        }
+      }
+
+      btn.innerHTML = `<span>Menyimpan Log Barang...</span>`;
 
       await postToBackend(payload, () => {
         form.reset();
@@ -1935,13 +2202,55 @@
         clearSelectedPhoto("goods");
         prefillDateTime();
         applyOnDutyToUI();
-      });
+      }, driveStatus);
 
       btn.disabled  = false;
       btn.innerHTML = `<span>Kirim Log Keluar-Masuk Barang</span>`;
     }
 
-    async function postToBackend(payload, onSuccessReset) {
+    async function uploadPhotosSequentiallyToDrive(photoList, onProgress) {
+      if (!Array.isArray(photoList) || photoList.length === 0) {
+        return { urls: [], driveNotConfigured: false, errorReason: "" };
+      }
+
+      const uploadedUrls = [];
+      let driveNotConfigured = false;
+      let errorReason = "";
+
+      for (let i = 0; i < photoList.length; i++) {
+        if (typeof onProgress === "function") {
+          onProgress(i + 1, photoList.length);
+        }
+        try {
+          const res = await fetch(getWebhookUrl(), {
+            method: "POST",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "upload_photo",
+              base64: photoList[i].base64,
+              fileName: photoList[i].fileName
+            })
+          });
+          const json = await res.json();
+          if (json.status === "success" && json.driveUrl) {
+            uploadedUrls.push(json.driveUrl);
+          } else {
+            driveNotConfigured = true;
+            errorReason = json.message || "Apps Script belum diperbarui/di-deploy versi baru untuk upload Drive.";
+            break;
+          }
+        } catch (err) {
+          driveNotConfigured = true;
+          errorReason = err.message || String(err);
+          break;
+        }
+      }
+
+      return { urls: uploadedUrls, driveNotConfigured, errorReason };
+    }
+
+    async function postToBackend(payload, onSuccessReset, driveStatus = { urls: [], driveNotConfigured: false, errorReason: "" }) {
       const nowStr   = new Date().toLocaleString("id-ID");
       const copySafe = { ...payload };
       delete copySafe.fotoBase64;
@@ -1965,11 +2274,12 @@
         });
         const json = await res.json();
         if (json.status === "success") {
-          const sentPhotoCount = Array.isArray(payload.photos) ? payload.photos.length : (payload.fotoBase64 ? 1 : 0);
-          if (sentPhotoCount > 0 && json.driveUploadedCount === undefined) {
-            showToast("⚠️ Data masuk ke Sheet, TAPI foto belum terunggah ke Drive! Update & Deploy New Version Code.gs dulu (lihat Tab Integrasi).");
+          if (driveStatus.driveNotConfigured) {
+            showToast("⚠️ Data masuk ke Sheet, TAPI foto belum masuk Drive! Update Code.gs & Deploy 'New version' dulu (lihat Tab Integrasi).");
+          } else if (driveStatus.urls.length > 0) {
+            showToast(`✅ Berhasil! ${driveStatus.urls.length} foto tersimpan ke Google Drive, Sheet & WhatsApp.`);
           } else {
-            showToast("✅ Laporan & foto berhasil tersimpan ke Google Drive, Sheet & WhatsApp!");
+            showToast("✅ Laporan berhasil tersimpan ke Google Sheet & WhatsApp!");
           }
           onSuccessReset();
           syncFromGoogleSheet(false);
@@ -1981,15 +2291,302 @@
         appState.logs.unshift(localEntry);
         localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(appState.logs));
         renderAuditLogs();
+        renderStakeholderDashboard();
         updateVolumeDeltaBox();
         onSuccessReset();
         showToast("⚠️ Tersimpan di perangkat (Mode Lokal). Cek koneksi Google Sheet di tab Integrasi.");
       }
     }
 
+    // ==================== STAKEHOLDER REAL-TIME DASHBOARD ====================
+    function isDateInPeriod(dateStr, period) {
+      if (period === "all" || !dateStr) return true;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const todayId  = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
+      if (period === "today") {
+        return String(dateStr).includes(todayIso) || String(dateStr).includes(todayId);
+      }
+      if (period === "7days") {
+        let parsed = new Date(dateStr);
+        if (isNaN(parsed.getTime()) && String(dateStr).includes("/")) {
+          const parts = String(dateStr).split(/[\/\s]/);
+          if (parts.length >= 3) parsed = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+        }
+        if (isNaN(parsed.getTime())) return true;
+        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        return parsed >= sevenDaysAgo;
+      }
+      return true;
+    }
+
+    function renderStakeholderDashboard() {
+      const periodEl = document.getElementById("dashPeriodFilter");
+      const period   = periodEl ? periodEl.value : "all";
+      const allLogs  = appState.logs || [];
+      const filtered = allLogs.filter(item => isDateInPeriod(item.tanggal || item.timestamp, period));
+
+      const shiftLogs  = filtered.filter(l => l.tipe !== "patrol" && l.tipe !== "barang");
+      const patrolLogs = filtered.filter(l => l.tipe === "patrol");
+      const goodsLogs  = filtered.filter(l => l.tipe === "barang");
+
+      // 1. Update KPI Status Keamanan & Alerts
+      const alerts = filtered.filter(l => {
+        const txt = JSON.stringify(l);
+        return /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam|Ditahan|Ditolak/i.test(txt);
+      });
+
+      const kpiCardStatus = document.getElementById("kpiCardStatus");
+      const kpiStatusText = document.getElementById("kpiStatusText");
+      const kpiStatusSub  = document.getElementById("kpiStatusSub");
+
+      if (alerts.length > 0) {
+        kpiCardStatus.className = "bg-red-50/70 rounded-2xl p-4 shadow-sm border-2 border-red-300 space-y-1.5";
+        kpiStatusText.className = "text-lg font-extrabold text-red-700";
+        kpiStatusText.textContent = `⚠️ ${alerts.length} PERLU PERHATIAN`;
+        kpiStatusSub.textContent  = "Terdapat temuan / kendala pada periode ini";
+      } else {
+        kpiCardStatus.className = "bg-white rounded-2xl p-4 shadow-sm border-2 border-emerald-200 space-y-1.5";
+        kpiStatusText.className = "text-lg font-extrabold text-emerald-700";
+        kpiStatusText.textContent = "✅ AMAN / NORMAL";
+        kpiStatusSub.textContent  = "Seluruh area & operasional terkendali";
+      }
+
+      // Render Panel Alerts
+      const alertBox   = document.getElementById("dashAlertsContainer");
+      const alertList  = document.getElementById("dashAlertsList");
+      const alertBadge = document.getElementById("dashAlertCountBadge");
+      if (alerts.length > 0) {
+        alertBox.classList.remove("hidden");
+        alertBadge.textContent = alerts.length;
+        alertList.innerHTML = alerts.slice(0, 6).map(a => `
+          <div class="bg-white rounded-xl p-3 border border-red-200 text-xs space-y-1">
+            <div class="flex items-center justify-between font-bold text-red-800">
+              <span>${a.tipe === "barang" ? "📦 Log Barang" : a.tipe === "patrol" ? "⏱ Patroli" : "🔁 Serah Terima"}</span>
+              <span>${a.tanggal || "-"} ${a.jam || ""}</span>
+            </div>
+            <div class="text-slate-700">Petugas: <strong>${a.masuk1 || "-"} ${a.masuk2 ? "& " + a.masuk2 : ""}</strong></div>
+            <div class="text-red-700 font-semibold">${a.keputusan || a.status || "⚠️ Ada Masalah"}</div>
+            ${a.catatan ? `<div class="text-slate-600 italic">"${a.catatan}"</div>` : ""}
+          </div>
+        `).join("");
+      } else {
+        alertBox.classList.add("hidden");
+      }
+
+      // 2. KPI Volume Baby Tank Solar
+      const solarRecords = allLogs.filter(l => l.volume && !isNaN(Number(l.volume)));
+      const latestSolar  = solarRecords[0];
+      const prevSolar    = solarRecords[1];
+
+      const kpiSolarVol   = document.getElementById("kpiSolarVol");
+      const kpiSolarDelta = document.getElementById("kpiSolarDelta");
+      const kpiSolarSub   = document.getElementById("kpiSolarSub");
+
+      if (latestSolar) {
+        const curVol = Number(latestSolar.volume);
+        kpiSolarVol.textContent = `${curVol} L`;
+        kpiSolarSub.textContent = `Cek terakhir: ${latestSolar.tanggal || "-"} ${latestSolar.jam || ""}`;
+        if (prevSolar) {
+          const diff = curVol - Number(prevSolar.volume);
+          kpiSolarDelta.textContent = `${diff >= 0 ? "+" + diff : diff} L`;
+          kpiSolarDelta.className = diff < -10
+            ? "text-xs font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+            : "text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
+        } else {
+          kpiSolarDelta.textContent = "Baseline";
+          kpiSolarDelta.className = "text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600";
+        }
+      } else {
+        kpiSolarVol.textContent   = "- L";
+        kpiSolarDelta.textContent = "-";
+        kpiSolarSub.textContent   = "Belum ada data volume solar";
+      }
+
+      // 3. KPI CCTV, Listrik & Cuaca
+      const latestEnv = allLogs.find(l => l.cctv || l.listrik);
+      const kpiCardInfra  = document.getElementById("kpiCardInfra");
+      const kpiCctvText   = document.getElementById("kpiCctvText");
+      const kpiListrikSub = document.getElementById("kpiListrikSub");
+      if (latestEnv) {
+        const cctvVal = latestEnv.cctv || "Semua Aktif";
+        const isCctvWarn = /Mati/i.test(cctvVal);
+        kpiCctvText.textContent = isCctvWarn ? `🚨 ${cctvVal}` : `✅ ${cctvVal}`;
+        kpiCctvText.className   = isCctvWarn ? "text-base font-extrabold text-red-700" : "text-base font-extrabold text-slate-900";
+        kpiCardInfra.className  = isCctvWarn
+          ? "bg-amber-50 rounded-2xl p-4 shadow-sm border-2 border-amber-400 space-y-1.5"
+          : "bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-1.5";
+        kpiListrikSub.textContent = `Listrik: ${latestEnv.listrik || "-"} • Cuaca: ${latestEnv.cuaca || "-"}`;
+      }
+
+      // 4. KPI Patroli & Log Barang
+      document.getElementById("kpiPatrolCount").textContent = patrolLogs.length;
+      document.getElementById("kpiGoodsCount").textContent  = goodsLogs.length;
+
+      // 5. Render Grafik Tren Volume Solar
+      renderSolarTrendChart(solarRecords.slice(0, 10).reverse());
+
+      // 6. Render Ringkasan Serah Terima Terakhir
+      const latestShift = allLogs.find(l => l.tipe !== "patrol" && l.tipe !== "barang");
+      const shiftBox    = document.getElementById("dashLatestShiftBox");
+      const shiftPhoto  = document.getElementById("dashLatestPhotoAction");
+      if (latestShift) {
+        const urls = (latestShift.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
+        shiftBox.innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-500">Waktu:</span><strong>${latestShift.tanggal || "-"} • ${latestShift.jam || "-"}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Shift:</span><strong>${latestShift.jenis || "-"}</strong></div>
+          <div class="border-t border-slate-200 pt-2">
+            <div class="text-slate-500">Petugas Masuk (On Duty):</div>
+            <div class="font-bold text-emerald-800">${latestShift.masuk1 || "-"} ${latestShift.masuk2 ? "& " + latestShift.masuk2 : ""}</div>
+          </div>
+          <div>
+            <div class="text-slate-500">Petugas Keluar:</div>
+            <div class="font-semibold text-slate-700">${latestShift.keluar1 || "-"} ${latestShift.keluar2 ? "& " + latestShift.keluar2 : ""}</div>
+          </div>
+          <div class="border-t border-slate-200 pt-2 flex justify-between">
+            <span class="text-slate-500">Baby Tank:</span><strong>${latestShift.volume || "-"} Liter</strong>
+          </div>
+          ${latestShift.catatan ? `<div class="text-slate-600 italic pt-1">"${latestShift.catatan}"</div>` : ""}
+        `;
+        shiftPhoto.innerHTML = urls.length
+          ? `<a href="${urls[0]}" target="_blank" rel="noopener" class="w-full py-2.5 px-3 rounded-xl bg-[#0f2942] hover:bg-[#1F4E78] text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+              <span>📸 Lihat Foto Bukti Baby Tank (${urls.length} Foto) ↗</span>
+             </a>`
+          : `<div class="text-[11px] text-center text-slate-500 bg-slate-100 py-2 rounded-xl">${latestShift.foto || "Belum ada link foto"}</div>`;
+      }
+
+      // 7. Render Feed Patroli Rutin
+      document.getElementById("dashPatrolBadge").textContent = `${patrolLogs.length} Log`;
+      const patrolFeed = document.getElementById("dashPatrolFeed");
+      if (patrolLogs.length) {
+        patrolFeed.innerHTML = patrolLogs.slice(0, 12).map(p => {
+          const urls = (p.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
+          const warn = (p.status || "").includes("PERHATIAN");
+          return `
+            <div class="p-3 rounded-xl border ${warn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/60"} text-xs space-y-1">
+              <div class="flex items-center justify-between font-bold">
+                <span class="text-slate-800">${p.tanggal || "-"} • ${p.jam || "-"}</span>
+                <span class="${warn ? "text-red-700" : "text-emerald-700"}">${p.status || "✅ AMAN"}</span>
+              </div>
+              <div class="text-slate-600">Petugas: <strong>${p.masuk1 || "-"} ${p.masuk2 ? "& " + p.masuk2 : ""}</strong></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-slate-600">
+                <span>Baby Tank: <strong>${p.volume || "-"} L</strong> • CCTV: <strong>${p.cctv || "-"}</strong></span>
+                ${urls.length ? `<a href="${urls[0]}" target="_blank" rel="noopener" class="text-[#1F4E78] font-bold underline">Foto (${urls.length}) ↗</a>` : ""}
+              </div>
+              ${p.catatan ? `<div class="text-slate-500 italic">${p.catatan}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+      } else {
+        patrolFeed.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Belum ada data patroli pada periode ini.</div>`;
+      }
+
+      // 8. Render Feed Log Keluar-Masuk Barang
+      document.getElementById("dashGoodsBadge").textContent = `${goodsLogs.length} Log`;
+      const goodsFeed = document.getElementById("dashGoodsFeed");
+      if (goodsLogs.length) {
+        goodsFeed.innerHTML = goodsLogs.slice(0, 12).map(g => {
+          const urls = (g.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
+          const warn = (g.keputusan || "").includes("Ditahan");
+          return `
+            <div class="p-3 rounded-xl border ${warn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/60"} text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2 font-bold">
+                <span class="text-indigo-900">${g.jenis || "Log Barang"}</span>
+                <span class="text-slate-600">${g.tanggal || "-"} • ${g.jam || "-"}</span>
+              </div>
+              <div class="text-slate-700">
+                <strong>${g.kendaraan || "-"}</strong> • ${g.pembawa || "-"} (${g.perusahaan || "-"})
+              </div>
+              <div class="text-slate-800 font-medium">${g.rincianBarang || "-"}</div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-slate-600 pt-0.5">
+                <span>SJ: <strong class="font-mono">${g.noSuratJalan || "-"}</strong> • PIC: <strong>${g.pemberiIzin || "-"}</strong></span>
+                ${urls.length ? `<a href="${urls[0]}" target="_blank" rel="noopener" class="text-[#1F4E78] font-bold underline">Bukti Foto (${urls.length}) ↗</a>` : ""}
+              </div>
+              <div class="font-bold ${warn ? "text-red-700" : "text-emerald-700"}">${g.keputusan || "✅ Diizinkan"}</div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        goodsFeed.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Belum ada data keluar-masuk barang pada periode ini.</div>`;
+      }
+    }
+
+    function renderSolarTrendChart(records) {
+      const wrap = document.getElementById("solarChartWrapper");
+      if (!wrap) return;
+      if (!records || records.length === 0) {
+        wrap.innerHTML = `<div class="text-center py-10 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">Belum ada data volume Baby Tank untuk ditampilkan pada grafik.</div>`;
+        return;
+      }
+
+      const values = records.map(r => Number(r.volume));
+      const maxVal = Math.max(...values, 100) * 1.1;
+      const minVal = Math.max(0, Math.min(...values) * 0.85);
+      const range  = Math.max(10, maxVal - minVal);
+
+      const width  = 640;
+      const height = 210;
+      const padL   = 46;
+      const padR   = 24;
+      const padT   = 24;
+      const padB   = 44;
+      const plotW  = width - padL - padR;
+      const plotH  = height - padT - padB;
+
+      const points = records.map((r, i) => {
+        const x = records.length === 1 ? padL + plotW / 2 : padL + (i / (records.length - 1)) * plotW;
+        const y = padT + plotH - ((Number(r.volume) - minVal) / range) * plotH;
+        return { x, y, r };
+      });
+
+      const polylinePts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaPts     = `${points[0].x.toFixed(1)},${padT + plotH} ${polylinePts} ${points[points.length - 1].x.toFixed(1)},${padT + plotH}`;
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full min-w-[500px] h-auto select-none">
+          <defs>
+            <linearGradient id="solarAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Garis Grid Horizontal -->
+          ${[0, 0.5, 1].map(t => {
+            const gy = padT + plotH - t * plotH;
+            const gv = Math.round(minVal + t * range);
+            return `
+              <line x1="${padL}" y1="${gy}" x2="${width - padR}" y2="${gy}" stroke="#e2e8f0" stroke-dasharray="4 4" />
+              <text x="${padL - 8}" y="${gy + 4}" text-anchor="end" font-size="10" fill="#64748b" font-weight="600">${gv}L</text>
+            `;
+          }).join("")}
+
+          <!-- Area & Garis Tren -->
+          ${points.length > 1 ? `<polygon points="${areaPts}" fill="url(#solarAreaGrad)" />` : ""}
+          ${points.length > 1 ? `<polyline fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polylinePts}" />` : ""}
+
+          <!-- Titik Data & Label -->
+          ${points.map(p => {
+            const shortTime = String(p.r.jam || "").slice(0, 5);
+            const shortDate = String(p.r.tanggal || "").slice(5);
+            return `
+              <g>
+                <circle cx="${p.x}" cy="${p.y}" r="5.5" fill="#ffffff" stroke="#b45309" stroke-width="3" />
+                <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${p.r.volume}L</text>
+                <text x="${p.x}" y="${padT + plotH + 16}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">${shortTime}</text>
+                <text x="${p.x}" y="${padT + plotH + 28}" text-anchor="middle" font-size="8.5" fill="#94a3b8">${shortDate}</text>
+              </g>
+            `;
+          }).join("")}
+        </svg>
+      `;
+    }
+
     // ==================== TABS, AUDIT LOG, CSV & ADMIN SETTINGS ====================
     function switchTab(tabId) {
-      ["tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"].forEach(id => {
+      ["tab-dashboard", "tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"].forEach(id => {
         const sec = document.getElementById(id);
         const btn = document.getElementById("btn-" + id);
         if (sec) sec.classList.toggle("hidden", id !== tabId);
@@ -1999,15 +2596,17 @@
         }
       });
       if (tabId === "tab-audit") renderAuditLogs();
+      if (tabId === "tab-dashboard") renderStakeholderDashboard();
     }
 
     function renderAuditLogs() {
       const list   = document.getElementById("auditLogList");
       const filter = document.getElementById("auditFilterType").value;
       const items  = appState.logs.filter(item => {
-        if (filter === "handover") return item.tipe !== "patrol" && item.tipe !== "barang";
-        if (filter === "patrol") return item.tipe === "patrol";
-        if (filter === "barang") return item.tipe === "barang";
+        const normType = getNormalizedLogType(item);
+        if (filter === "handover") return normType === "serah_terima";
+        if (filter === "patrol") return normType === "patrol";
+        if (filter === "barang") return normType === "barang";
         return true;
       });
 
@@ -2017,13 +2616,17 @@
       }
 
       list.innerHTML = items.map(item => {
-        const isPatrol = item.tipe === "patrol";
-        const isBarang = item.tipe === "barang";
+        const normType = getNormalizedLogType(item);
+        const isPatrol = normType === "patrol";
+        const isBarang = normType === "barang";
         const isWarn   = (item.status || "").includes("PERHATIAN") || (item.keputusan || "").includes("Ditahan");
         const urls     = (item.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
         const fotoHtml = urls.length
           ? urls.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-[#1F4E78] font-semibold underline">Foto #${i + 1} ↗</a>`).join(" • ")
           : `<span>Bukti: <strong>${item.foto || "-"}</strong></span>`;
+
+        const dispDate = formatDisplayDate(item.tanggal);
+        const dispTime = formatDisplayTime(item.jam);
 
         const badgeClass = isBarang
           ? "bg-indigo-100 text-indigo-900"
@@ -2072,7 +2675,7 @@
                 <span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase ${badgeClass}">
                   ${badgeLabel}
                 </span>
-                <span class="text-xs font-bold text-slate-700">${item.tanggal || "-"} • ${item.jam || "-"}</span>
+                <span class="text-xs font-bold text-slate-700">${dispDate} • ${dispTime}</span>
               </div>
               <span class="text-xs font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.keputusan || item.status || "✅ AMAN"}</span>
             </div>
@@ -2119,11 +2722,12 @@
       const inpUrl = document.getElementById("inputWebhookUrl");
       if (inpUrl) inpUrl.value = getWebhookUrl();
 
+      const base = window.location.origin + window.location.pathname;
       const shareInp = document.getElementById("petugasShareLink");
-      if (shareInp) {
-        const base = window.location.origin + window.location.pathname;
-        shareInp.value = `${base}?mode=petugas`;
-      }
+      if (shareInp) shareInp.value = `${base}?mode=petugas`;
+
+      const dashInp = document.getElementById("dashboardShareLink");
+      if (dashInp) dashInp.value = `${base}?mode=dashboard`;
 
       const gsArea = document.getElementById("appsScriptSnippet");
       if (gsArea) {
@@ -2135,7 +2739,7 @@ function tesIzinDrive() {
   Logger.log('✅ Izin Google Drive aktif! Folder siap: ' + folder.getUrl());
 }
 
-// 1. Helper simpan 1 atau multiple foto kamera ke Google Drive:
+// 1. Helper simpan foto ke Google Drive (Folder: FOTO BUKTI SECURITY - BKP YARD):
 function simpanFotoKeDrive(base64Data, fileName) {
   if (!base64Data || base64Data.indexOf('base64,') === -1) return '';
   var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
@@ -2153,15 +2757,140 @@ function simpanFotoKeDrive(base64Data, fileName) {
   return file.getUrl();
 }
 
-// 2. Di dalam doPost(e): proses foto, routing Log Barang (LOG_BARANG) vs Shift/Patroli:
+// 2. Di dalam doGet(e): kirim SETTINGS, Shift/Patroli, dan LOG_BARANG ke Web App & Dashboard:
+function doGet(e) {
+  try {
+    var ss = getSpreadsheet();
+    var tz = Session.getScriptTimeZone();
+    var settings = {
+      JUDUL_HEADER: 'FORMULIR SERAH TERIMA JAGAAN SHIFT',
+      SUBJUDUL_HEADER: 'BKP YARD SP. PERAWANG — OMSS PROJECT',
+      NAMA_VENDOR: 'PT. DUTA PENGAMANAN RIAU (PT. DPR)',
+      BADGE_LOKASI: 'BKP YARD • POS SECURITY',
+      AUTO_REFRESH_DETIK: '30'
+    };
+    var sSheet = ss.getSheetByName('SETTINGS');
+    if (sSheet && sSheet.getLastRow() >= 2) {
+      sSheet.getRange(2, 1, sSheet.getLastRow() - 1, 2).getValues().forEach(function (r) {
+        if (r[0]) settings[String(r[0]).trim()] = String(r[1] || '').trim();
+      });
+    }
+
+    var rSheet = ss.getSheetByName('Form Responses 1') || ss.getSheets()[0];
+    var onDuty = null;
+    var logs = [];
+
+    if (rSheet && rSheet.getLastRow() >= 2) {
+      var headers = rSheet.getRange(1, 1, 1, rSheet.getLastColumn()).getValues()[0];
+      var lastRow = rSheet.getLastRow();
+      var startRow = Math.max(2, lastRow - 29);
+      var dataRows = rSheet.getRange(startRow, 1, lastRow - startRow + 1, rSheet.getLastColumn()).getValues();
+      var idx = function (kw) {
+        for (var i = 0; i < headers.length; i++) {
+          if (String(headers[i]).toLowerCase().indexOf(kw.toLowerCase()) > -1) return i;
+        }
+        return -1;
+      };
+
+      var iTs = idx('Timestamp'), iTgl = idx('Tanggal'), iJam = idx('Jam'), iJenis = idx('Jenis');
+      var iKeluar = idx('Shift Keluar'), iMasuk = idx('Shift Masuk'), iCuaca = idx('Cuaca');
+      var iListrik = idx('Listrik'), iCctv = idx('Status CCTV'), iVol = idx('Volume');
+      var iFoto = idx('FOTO'), iCat = idx('Catatan');
+
+      for (var r = dataRows.length - 1; r >= 0; r--) {
+        var row = dataRows[r];
+        var keluarRaw = iKeluar > -1 ? String(row[iKeluar] || '') : '';
+        var masukRaw  = iMasuk > -1 ? String(row[iMasuk] || '') : '';
+        var jenisRaw  = iJenis > -1 ? String(row[iJenis] || '') : '';
+        var fotoRaw   = iFoto > -1 ? String(row[iFoto] || '') : '';
+        var isPatrol  = /PATROLI/i.test(keluarRaw + ' ' + fotoRaw) || (/Shift (Malam|Pagi)/i.test(jenisRaw) && keluarRaw === '-');
+        var masukParts  = masukRaw.split(/\\s*(?:&|\\/|,)\\s*/).filter(Boolean);
+        var keluarParts = keluarRaw.split(/\\s*(?:&|\\/|,)\\s*/).filter(Boolean);
+        var hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(row.join(' '));
+
+        var tglVal = (iTgl > -1 && row[iTgl]) ? (row[iTgl] instanceof Date ? Utilities.formatDate(row[iTgl], tz, 'dd/MM/yyyy') : String(row[iTgl])) : '-';
+        var jamVal = (iJam > -1 && row[iJam]) ? (row[iJam] instanceof Date ? Utilities.formatDate(row[iJam], tz, 'HH:mm') : String(row[iJam])) : '-';
+
+        var item = {
+          tipe: isPatrol ? 'patrol' : 'serah_terima',
+          timestamp: iTs > -1 && row[iTs] ? Utilities.formatDate(new Date(row[iTs]), tz, 'dd/MM/yyyy HH:mm') : '-',
+          tanggal: tglVal,
+          jam: jamVal,
+          jenis: jenisRaw || '-',
+          keluar1: isPatrol ? '' : (keluarParts[0] || keluarRaw || '-'),
+          keluar2: isPatrol ? '' : (keluarParts[1] || ''),
+          masuk1: masukParts[0] || masukRaw || '-',
+          masuk2: masukParts[1] || '',
+          cuaca: iCuaca > -1 ? String(row[iCuaca] || '-') : '-',
+          listrik: iListrik > -1 ? String(row[iListrik] || '-') : '-',
+          cctv: iCctv > -1 ? String(row[iCctv] || '-') : '-',
+          volume: iVol > -1 ? String(row[iVol] || '-') : '-',
+          foto: fotoRaw,
+          catatan: iCat > -1 ? String(row[iCat] || '') : '',
+          status: hasIssue ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL'
+        };
+        logs.push(item);
+        if (!onDuty && !isPatrol) onDuty = item;
+      }
+    }
+
+    // Ambil juga 20 data terbaru dari tab LOG_BARANG
+    var bSheet = ss.getSheetByName('LOG_BARANG');
+    if (bSheet && bSheet.getLastRow() >= 2) {
+      var bLast = bSheet.getLastRow();
+      var bStart = Math.max(2, bLast - 19);
+      var bRows = bSheet.getRange(bStart, 1, bLast - bStart + 1, 15).getValues();
+      for (var b = bRows.length - 1; b >= 0; b--) {
+        var br = bRows[b];
+        var pemParts = String(br[4] || '').split(/\\s*&\\s*/);
+        logs.push({
+          tipe: 'barang',
+          timestamp: br[0] ? Utilities.formatDate(new Date(br[0]), tz, 'dd/MM/yyyy HH:mm') : '-',
+          tanggal: br[1] instanceof Date ? Utilities.formatDate(br[1], tz, 'dd/MM/yyyy') : String(br[1] || '-'),
+          jam: br[2] instanceof Date ? Utilities.formatDate(br[2], tz, 'HH:mm') : String(br[2] || '-'),
+          jenis: String(br[3] || '-'),
+          masuk1: pemParts[0] || '-',
+          masuk2: pemParts[1] || '',
+          pembawa: String(br[5] || '-'),
+          perusahaan: String(br[6] || '-'),
+          kendaraan: String(br[7] || '-'),
+          noSuratJalan: String(br[8] || '-'),
+          pemberiIzin: String(br[9] || '-'),
+          rincianBarang: String(br[10] || '-'),
+          literSolar: String(br[11] || ''),
+          keputusan: String(br[12] || '-'),
+          catatan: String(br[13] || ''),
+          foto: String(br[14] || ''),
+          status: /Ditahan|Ditolak/i.test(String(br[12])) ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL'
+        });
+      }
+    }
+
+    return jsonResponse({ status: 'success', settings: settings, onDuty: onDuty, logs: logs });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+// 3. Di dalam doPost(e): upload foto per file ke Drive, routing Log Barang vs Shift/Patroli:
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
+
+    // === ENDPOINT KHUSUS UPLOAD 1 FOTO KE GOOGLE DRIVE ===
+    if (payload.action === 'upload_photo') {
+      var driveUrl = simpanFotoKeDrive(payload.base64, payload.fileName);
+      if (!driveUrl) {
+        return jsonResponse({ status: 'error', message: 'Data base64 foto kosong atau izin Drive belum aktif.' });
+      }
+      return jsonResponse({ status: 'success', driveUrl: driveUrl });
+    }
+
     var ss = getSpreadsheet();
     var now = new Date();
     var waktuStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
 
-    // Upload multi-foto ke Google Drive jika ada
+    // Fallback jika ada foto dikirim langsung dalam payload utama
     var finalFotoUrl = payload.foto || '-';
     var uploadedUrls = [];
     if (Array.isArray(payload.photos) && payload.photos.length > 0) {
@@ -2202,7 +2931,6 @@ function doPost(e) {
         infoSolar, payload.keputusan || '-', payload.catatan || '-', finalFotoUrl
       ]);
 
-      // Cek apakah kejadian di jam malam (18:00 - 05:59)
       var jamNum = Number(String(payload.jam || '12:00').split(':')[0]);
       var labelMalam = (jamNum >= 18 || jamNum < 6) ? '\\n🚨 *AKTIVITAS JAM MALAM*' : '';
 
@@ -2292,7 +3020,7 @@ function doPost(e) {
   }
 }
 
-// 3. Auto-hapus foto berumur > 30 hari (1 bulan) di Google Drive:
+// 4. Auto-hapus foto berumur > 30 hari (1 bulan) di Google Drive:
 function hapusFotoLama() {
   var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
   var folders = DriveApp.getFoldersByName(folderName);
@@ -2321,6 +3049,62 @@ function pasangTriggerHapusFotoLama() {
   ScriptApp.newTrigger('hapusFotoLama').timeBased().everyDays(1).atHour(2).create();
   Logger.log('✅ Trigger otomatis hapus foto lama aktif setiap hari pukul 02.00 WIB.');
 }`;
+      }
+    }
+
+    async function testDrivePhotoUpload() {
+      const btn = document.getElementById("btnTestDrive");
+      const diag = document.getElementById("diagnosticBox");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menguji Upload ke Drive...";
+      }
+
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 120;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#0f2942";
+        ctx.fillRect(0, 0, 320, 120);
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText("TES DRIVE BKP YARD", 20, 50);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(new Date().toLocaleString("id-ID"), 20, 80);
+
+        const base64 = canvas.toDataURL("image/jpeg", 0.8);
+        const res = await fetch(getWebhookUrl(), {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "upload_photo",
+            base64,
+            fileName: `Tes_Koneksi_Drive_${Date.now()}.jpg`
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success" && json.driveUrl) {
+          if (diag) {
+            diag.textContent = `✅ BERHASIL! Foto tes otomatis masuk ke folder Google Drive:\nFolder: FOTO BUKTI SECURITY - BKP YARD\nLink File Tes: ${json.driveUrl}`;
+          }
+          showToast("✅ Sukses! Google Drive sudah aktif menerima foto.");
+        } else {
+          if (diag) {
+            diag.textContent = `❌ GAGAL UPLOAD KE DRIVE.\nPenyebab: ${json.message || "Apps Script belum diperbarui atau belum di-Deploy 'New version'."}\n\nSolusi Wajib:\n1. Salin kode dari Bagian 3 di bawah ke Code.gs di Google Apps Script.\n2. Jalankan fungsi tesIzinDrive() 1x lalu klik Allow.\n3. Klik Deploy > Manage deployments > Edit (ikon pensil) > pilih Version: New version > klik Deploy.`;
+          }
+          showToast("⚠️ Drive belum aktif. Ikuti 3 langkah di kotak status.");
+        }
+      } catch (err) {
+        if (diag) diag.textContent = `❌ Error koneksi saat tes Drive: ${err.message}`;
+        showToast("⚠️ Gagal terhubung ke Apps Script.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "📸 Tes Upload Foto ke Drive";
+        }
       }
     }
 
@@ -2353,6 +3137,10 @@ function pasangTriggerHapusFotoLama() {
 
     function copyPetugasLink() {
       copyTextSafely(document.getElementById("petugasShareLink"), "✅ Link khusus petugas (?mode=petugas) berhasil disalin!");
+    }
+
+    function copyDashboardLink() {
+      copyTextSafely(document.getElementById("dashboardShareLink"), "✅ Link Dashboard Stakeholder (?mode=dashboard) berhasil disalin!");
     }
 
     function copyAppsScriptCode() {
