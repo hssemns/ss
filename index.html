@@ -1325,18 +1325,40 @@
       updateHandoverProgress();
     }
 
+    function isValidRealYear(y) {
+      const yr = parseInt(y, 10);
+      return !isNaN(yr) && yr >= 2020 && yr <= 2100;
+    }
+
     function normalizeIsoDate(tanggal, timestamp) {
       const candidates = [String(tanggal || "").trim(), String(timestamp || "").trim()];
       for (const raw of candidates) {
-        if (!raw || raw === "-") continue;
-        const mIso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
-        const mDmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-        if (mDmy) {
-          return `${mDmy[3]}-${mDmy[2].padStart(2, "0")}-${mDmy[1].padStart(2, "0")}`;
+        if (!raw || raw === "-" || raw.includes("@")) continue;
+
+        // 1. Format ISO: YYYY-MM-DD (tolak tahun 1899/1900)
+        const mIso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (mIso && isValidRealYear(mIso[1])) {
+          return `${mIso[1]}-${mIso[2].padStart(2, "0")}-${mIso[3].padStart(2, "0")}`;
         }
+
+        // 2. Format DD/MM/YYYY atau DD-MM-YYYY (tolak 30/12/1899)
+        const mDmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (mDmy && isValidRealYear(mDmy[3])) {
+          let d = parseInt(mDmy[1], 10);
+          let m = parseInt(mDmy[2], 10);
+          if (m > 12 && d <= 12) {
+            const tmp = d;
+            d = m;
+            m = tmp;
+          }
+          if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            return `${mDmy[3]}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          }
+        }
+
+        // 3. Format Date.toString() dari Google Apps Script (misal: "Wed Dec 02 2026 ...")
         const parsed = new Date(raw);
-        if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 2000) {
+        if (!isNaN(parsed.getTime()) && isValidRealYear(parsed.getFullYear())) {
           const pad = (n) => String(n).padStart(2, "0");
           return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
         }
@@ -1344,26 +1366,44 @@
       return "";
     }
 
-    function extractCleanTime(jam, timestamp) {
-      const candidates = [String(jam || "").trim(), String(timestamp || "").trim()];
+    function extractCleanTime(jam, timestamp, tanggalFallback) {
+      const candidates = [
+        String(jam || "").trim(),
+        String(tanggalFallback || "").trim(),
+        String(timestamp || "").trim()
+      ];
       for (const raw of candidates) {
-        if (!raw || raw === "-") continue;
-        const m1899 = raw.match(/1899\s+(\d{2}):(\d{2})/);
-        if (m1899) return `${m1899[1]}:${m1899[2]}`;
-        const mTime = raw.match(/(?:^|\s|T)(\d{2}):(\d{2})(?::\d{2})?/);
-        if (mTime) return `${mTime[1]}:${mTime[2]}`;
+        if (!raw || raw === "-" || raw.includes("@")) continue;
+        // Jika string hanya berisi tanggal murni tanpa jam (misal "2026-12-02" atau "02/12/2026")
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw) || /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(raw)) continue;
+
+        const m1899 = raw.match(/1899\s+(\d{1,2}):(\d{2})/);
+        if (m1899) return `${m1899[1].padStart(2, "0")}:${m1899[2]}`;
+
+        const mTime = raw.match(/(?:^|\s|T)(\d{1,2}):(\d{2})(?::\d{2})?/);
+        if (mTime) {
+          const hh = parseInt(mTime[1], 10);
+          const mm = parseInt(mTime[2], 10);
+          if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+            return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+          }
+        }
       }
       return "";
     }
 
     function formatCleanDateTime(tanggal, jam, timestamp) {
       const iso = normalizeIsoDate(tanggal, timestamp);
-      const tm = extractCleanTime(jam, timestamp);
+      const tm = extractCleanTime(jam, timestamp, tanggal);
       if (iso) {
         const [y, m, d] = iso.split("-");
         return tm ? `${d}/${m}/${y} ${tm}` : `${d}/${m}/${y}`;
       }
-      return tm || String(tanggal || timestamp || "-");
+      if (tm) return tm;
+
+      const fallback = String(tanggal || timestamp || "").trim();
+      if (!fallback || fallback.includes("1899") || fallback.includes("GMT")) return "-";
+      return fallback;
     }
 
     function cleanShiftLabel(rawShift, jamStr) {
@@ -1381,7 +1421,14 @@
     function isLikelyPersonName(val) {
       const s = String(val || "").trim();
       if (!s || s === "-" || s.includes("@") || s.includes("1899") || s.includes("GMT")) return false;
-      const badWords = ["cerah", "hujan", "mendung", "normal", "semua aktif", "aman", "pagi", "malam"];
+      if (/^\d{1,4}[\/\-:]\d{1,2}/.test(s)) return false;
+      const badWords = [
+        "cerah", "hujan", "mendung", "mendung / petir",
+        "normal", "normal (pln)", "padam", "genset aktif",
+        "semua aktif", "sebagian cctv mati", "semua cctv mati",
+        "aman", "aman / normal", "perlu perhatian", "pagi", "malam",
+        "pagi → malam (18.00)", "malam → pagi (06.00)"
+      ];
       return !badWords.includes(s.toLowerCase());
     }
 
@@ -1446,15 +1493,63 @@
 
     function normalizeIncomingRecord(rec) {
       const copy = { ...rec };
-      const [m1, m2] = splitCombinedNames(copy.masuk1 || copy.petugas1, copy.masuk2 || copy.petugas2);
-      const [k1, k2] = splitCombinedNames(copy.keluar1, copy.keluar2);
+
+      // Dukungan alias kolom dari pembaruan Code.gs
+      copy.timestamp = copy.timestamp || copy.waktuInput || copy.createdAt || "";
+      copy.tanggal = copy.tanggal || copy.tgl || "";
+      copy.jam = copy.jam || copy.waktu || "";
+      copy.foto = copy.foto || copy.linkFoto || copy.fotoUrl || "";
+      copy.volume = (copy.volume !== undefined && copy.volume !== null && copy.volume !== "")
+        ? copy.volume
+        : (copy.volumeSolar || "");
+
+      const rawMasuk1 = copy.masuk1 || copy.petugasMasuk1 || copy.petugas1 || "";
+      const rawMasuk2 = copy.masuk2 || copy.petugasMasuk2 || copy.petugas2 || "";
+      const rawKeluar1 = copy.keluar1 || copy.petugasKeluar1 || "";
+      const rawKeluar2 = copy.keluar2 || copy.petugasKeluar2 || "";
+
+      let [m1, m2] = splitCombinedNames(rawMasuk1, rawMasuk2);
+      const [k1, k2] = splitCombinedNames(rawKeluar1, rawKeluar2);
+      if (m1 === "-" && k1 !== "-") {
+        m1 = k1;
+        m2 = k2;
+      }
+
       copy.masuk1 = m1;
       copy.masuk2 = m2;
-      if (copy.petugas1 !== undefined) copy.petugas1 = m1;
-      if (copy.petugas2 !== undefined) copy.petugas2 = m2;
+      if (copy.petugas1 !== undefined || rawMasuk1) copy.petugas1 = m1;
+      if (copy.petugas2 !== undefined || rawMasuk2) copy.petugas2 = m2;
       copy.keluar1 = k1;
       copy.keluar2 = k2;
-      copy.jam = extractCleanTime(copy.jam, copy.timestamp) || copy.jam || "";
+
+      // Bersihkan nilai CCTV & Status jika tergeser dari kolom Cuaca/Listrik lama
+      const cctvRaw = String(copy.cctv || "").trim();
+      if (/^(normal|padam|genset)/i.test(cctvRaw)) {
+        if (!copy.listrik) copy.listrik = cctvRaw;
+        copy.cctv = "Semua Aktif";
+      }
+
+      const rawStatus = String(copy.status || copy.statusValidasi || "").trim();
+      const cuacaWords = ["cerah", "hujan", "mendung", "mendung / petir"];
+      if (!rawStatus || cuacaWords.includes(rawStatus.toLowerCase())) {
+        if (!copy.cuaca && cuacaWords.includes(rawStatus.toLowerCase())) {
+          copy.cuaca = rawStatus;
+        }
+        const hasIssue = String(copy.catatan || "").toLowerCase().includes("masalah")
+          || String(copy.babyTank || "").includes("⚠️")
+          || (copy.cctv && copy.cctv !== "Semua Aktif");
+        copy.status = hasIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
+      } else {
+        copy.status = rawStatus;
+      }
+
+      // Perbaiki tanggal & jam jika tertukar/berformat 1899
+      const cleanIso = normalizeIsoDate(copy.tanggal, copy.timestamp);
+      const cleanTm = extractCleanTime(copy.jam, copy.timestamp, copy.tanggal);
+      if (cleanIso) copy.tanggal = cleanIso;
+      else if (String(copy.tanggal).includes("1899") || String(copy.tanggal).includes("@")) copy.tanggal = "";
+
+      copy.jam = cleanTm || "";
       copy.jenis = cleanShiftLabel(copy.jenis, copy.jam);
       return copy;
     }
@@ -1555,7 +1650,7 @@
 
       const reqNames = ["tanggal", "jam", "jenis", "keluar1", "keluar2", "masuk1", "masuk2", "volume", "kunci"];
       let filled = 0;
-      let total = reqNames.length + STANDARD_AREAS.length + 3; // + babyTank + photo + pernyataan
+      let total = reqNames.length + STANDARD_AREAS.length + 3;
 
       reqNames.forEach(n => {
         const el = form.querySelector(`[name="${n}"]`);
@@ -1925,6 +2020,8 @@
           jenis: `Patroli Rutin (${fd.get("pShift")})`,
           masuk1: fd.get("pPetugas1").trim(),
           masuk2: fd.get("pPetugas2").trim(),
+          petugas1: fd.get("pPetugas1").trim(),
+          petugas2: fd.get("pPetugas2").trim(),
           cuaca: fd.get("pCuaca"),
           listrik: fd.get("pListrik"),
           cctv: fd.get("pCctv"),
@@ -2547,7 +2644,7 @@
             : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`;
           const detailLine = kind === "goods"
             ? `${item.jenisAktivitas || ""} • ${item.nopol || "-"} • SJ: ${item.noSj || "-"}`
-            : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "Belum diisi"}`;
+            : `CCTV: ${item.cctv || "Semua Aktif"} • Baby Tank: ${item.volume ? item.volume + " L" : "Belum diisi"}`;
           const thumbGallery = renderInlineEvidenceGallery(item);
 
           return `
@@ -2556,7 +2653,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   ${badge}
                   <span class="font-bold text-slate-700 tabular-nums">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
-                  <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "AMAN / NORMAL"}</span>
+                  <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
                 </div>
                 <div class="font-semibold text-slate-800">Petugas: ${petugas}</div>
                 <div class="text-slate-600">${detailLine}</div>
@@ -2600,7 +2697,7 @@
 
         const extraStr = kind === "goods"
           ? `Aktivitas: ${item.jenisAktivitas || "-"} • Kendaraan: ${item.nopol || "-"} • SJ: ${item.noSj || "-"} • PIC: ${item.pic || "-"}`
-          : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "- L"}`;
+          : `CCTV: ${item.cctv || "Semua Aktif"} • Baby Tank: ${item.volume ? item.volume + " L" : "- L"}`;
 
         return `
           <div class="p-4 rounded-xl border ${isWarn ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white"} space-y-1.5 text-xs">
@@ -2702,9 +2799,8 @@
           appState.settings = { ...appState.settings, ...json.settings };
           applySettingsToUI();
         }
-        if (Array.isArray(json.logs)) {
-          appState.logs = json.logs.map(normalizeIncomingRecord);
-        }
+        const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
+        appState.logs = rawList.map(normalizeIncomingRecord);
         appState.onDuty = resolveLatestOnDuty(json.onDuty, appState.logs, appState.onDuty);
         applyOnDutyToUI();
 
@@ -2852,6 +2948,7 @@
       "  SHEET_BARANG: 'LOG_BARANG',",
       "  SHEET_SETTINGS: 'SETTINGS',",
       "  DRIVE_FOLDER_NAME: 'FOTO BUKTI SECURITY - BKP YARD',",
+      "  TZ: 'Asia/Jakarta',",
       "  FONNTE_TOKEN: '', // Isi token Fonnte jika ingin notifikasi WA otomatis",
       "  WA_TARGET: ''     // Isi nomor WA atau ID Grup WA (misal: 120363xxxx@g.us)",
       "};",
@@ -2864,6 +2961,32 @@
       "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
       "}",
       "function jsonResponse(obj) { return outJson(obj); }",
+      "",
+      "function formatCellDate(val) {",
+      "  if (val === '' || val === null || val === undefined) return '';",
+      "  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {",
+      "    if (val.getFullYear() < 2020) return '';",
+      "    return Utilities.formatDate(val, CONFIG.TZ, 'yyyy-MM-dd');",
+      "  }",
+      "  const s = String(val).trim();",
+      "  if (s.indexOf('1899') !== -1 || s.indexOf('@') !== -1) return '';",
+      "  return s;",
+      "}",
+      "",
+      "function formatCellTime(val) {",
+      "  if (val === '' || val === null || val === undefined) return '';",
+      "  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {",
+      "    return Utilities.formatDate(val, CONFIG.TZ, 'HH:mm');",
+      "  }",
+      "  return String(val).trim();",
+      "}",
+      "",
+      "function formatCellTimestamp(val) {",
+      "  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {",
+      "    return Utilities.formatDate(val, CONFIG.TZ, \"yyyy-MM-dd'T'HH:mm:ssXXX\");",
+      "  }",
+      "  return String(val || '').trim();",
+      "}",
       "",
       "// Jalankan fungsi ini 1x di editor Apps Script untuk mengaktifkan izin Sheet & Drive",
       "function tesIzinSemua() {",
@@ -2908,7 +3031,7 @@
       "    if (sheetShift && sheetShift.getLastRow() >= 2) {",
       "      const data = sheetShift.getDataRange().getValues();",
       "      const headers = data[0].map(h => String(h || '').toLowerCase().trim());",
-      "      const hasEmailCol = headers[1] && headers[1].indexOf('email') !== -1;",
+      "      const hasEmailCol = headers[1] && (headers[1].indexOf('email') !== -1 || headers[1].indexOf('alamat') !== -1);",
       "      const off = hasEmailCol ? 1 : 0;",
       "      const findCol = (keywords, fallback) => {",
       "        for (let k = 0; k < keywords.length; k++) {",
@@ -2950,15 +3073,16 @@
       "        const keluar1Val = r[cKeluar1] ? String(r[cKeluar1]).trim() : '';",
       "        const fotoVal = r[cFoto] ? String(r[cFoto]).trim() : '';",
       "        const volRaw = (r[cVol] !== '' && r[cVol] !== null && r[cVol] !== undefined) ? String(r[cVol]).trim() : '';",
-      "        let tglVal = r[cTgl] ? String(r[cTgl]).trim() : '';",
-      "        if (tglVal.indexOf('@') !== -1) tglVal = '';",
+      "        const tsStr = formatCellTimestamp(r[0]);",
+      "        const tglVal = formatCellDate(r[cTgl]) || formatCellDate(r[0]);",
+      "        const jamVal = formatCellTime(r[cJam]) || formatCellTime(r[0]);",
       "",
       "        if (!isValidName(masuk1Val) && !isValidName(keluar1Val) && !fotoVal && !volRaw) continue;",
       "",
       "        const entry = {",
-      "          timestamp: r[0] ? String(r[0]) : '',",
+      "          timestamp: tsStr,",
       "          tanggal: tglVal,",
-      "          jam: r[cJam] ? String(r[cJam]) : '',",
+      "          jam: jamVal,",
       "          jenis: r[cJenis] ? String(r[cJenis]) : '',",
       "          keluar1: keluar1Val,",
       "          keluar2: r[cKeluar2] ? String(r[cKeluar2]) : '',",
@@ -2992,9 +3116,9 @@
       "        const b = bData[i];",
       "        logs.push({",
       "          tipe: 'log_barang',",
-      "          timestamp: b[0] ? String(b[0]) : '',",
-      "          tanggal: b[1] ? String(b[1]) : '',",
-      "          jam: b[2] ? String(b[2]) : '',",
+      "          timestamp: formatCellTimestamp(b[0]),",
+      "          tanggal: formatCellDate(b[1]) || formatCellDate(b[0]),",
+      "          jam: formatCellTime(b[2]) || formatCellTime(b[0]),",
       "          jenisAktivitas: b[3] ? String(b[3]) : '',",
       "          petugas1: b[4] ? String(b[4]) : '',",
       "          petugas2: b[5] ? String(b[5]) : '',",
@@ -3032,7 +3156,7 @@
       "        sb = ss.insertSheet(CONFIG.SHEET_BARANG);",
       "        sb.appendRow(['Timestamp', 'Tanggal', 'Jam', 'Jenis Aktivitas', 'Petugas 1', 'Petugas 2', 'Driver', 'Asal/Tujuan', 'Nopol', 'No. Surat Jalan', 'PIC Pemberi Izin', 'Rincian Barang', 'Link Foto Drive', 'Status Validasi', 'Catatan']);",
       "      }",
-      "      sb.appendRow([new Date(), payload.tanggal, payload.jam, payload.jenisAktivitas, payload.petugas1, payload.petugas2, payload.driver, payload.asalTujuan, payload.nopol, payload.noSj, payload.pic, payload.rincian, payload.foto, payload.status, payload.catatan]);",
+      "      sb.appendRow([new Date(), \"'\" + payload.tanggal, \"'\" + payload.jam, payload.jenisAktivitas, payload.petugas1, payload.petugas2, payload.driver, payload.asalTujuan, payload.nopol, payload.noSj, payload.pic, payload.rincian, payload.foto, payload.status, payload.catatan]);",
       "      kirimNotifikasiWA('📦 *LOG BARANG BKP YARD*\\nAktivitas: ' + payload.jenisAktivitas + '\\nWaktu: ' + payload.tanggal + ' ' + payload.jam + '\\nNopol: ' + payload.nopol + ' | SJ: ' + payload.noSj + '\\nRincian: ' + payload.rincian + '\\nStatus: ' + payload.status + '\\nFoto: ' + payload.foto);",
       "      return outJson({ status: 'success' });",
       "    }",
@@ -3043,10 +3167,10 @@
       "      targetShiftSheet.appendRow(['Timestamp', 'Tanggal', 'Jam', 'Jenis Serah Terima', 'Petugas Keluar 1', 'Petugas Keluar 2', 'Petugas Masuk 1', 'Petugas Masuk 2', 'Cuaca', 'Listrik', 'Status CCTV', 'Alasan CCTV', 'SOP CCTV', 'Kantor', 'Mess', 'Gudang Material', 'Gudang Ban', 'Kendaraan', 'Volume Baby Tank (L)', 'Link Foto Drive', 'Pagar', 'Kunci', 'Inventaris', 'Jurnal', 'Catatan', 'Baby Tank Status', 'Status Validasi']);",
       "    }",
       "    const headers = targetShiftSheet.getRange(1, 1, 1, targetShiftSheet.getLastColumn()).getValues()[0].map(h => String(h || '').toLowerCase());",
-      "    const hasEmailCol = headers[1] && headers[1].indexOf('email') !== -1;",
+      "    const hasEmailCol = headers[1] && (headers[1].indexOf('email') !== -1 || headers[1].indexOf('alamat') !== -1);",
       "    const row = hasEmailCol",
-      "      ? [new Date(), '', payload.tanggal, payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL']",
-      "      : [new Date(), payload.tanggal, payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL'];",
+      "      ? [new Date(), '', \"'\" + payload.tanggal, \"'\" + payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL']",
+      "      : [new Date(), \"'\" + payload.tanggal, \"'\" + payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL'];",
       "    targetShiftSheet.appendRow(row);",
       "",
       "    kirimNotifikasiWA('🛡️ *LAPORAN SECURITY BKP YARD*\\nJenis: ' + payload.jenis + '\\nWaktu: ' + payload.tanggal + ' ' + payload.jam + '\\nPetugas: ' + payload.masuk1 + ' & ' + payload.masuk2 + '\\nBaby Tank: ' + (payload.volume || '-') + ' L | CCTV: ' + payload.cctv + '\\nStatus: ' + payload.status + '\\nFoto: ' + payload.foto);",
