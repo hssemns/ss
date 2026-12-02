@@ -1254,7 +1254,22 @@ function doPost(e) {
   <script>
     // Opsional: Isi langsung URL Web App Google Apps Script di bawah ini sebelum push ke GitHub
     const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzMBmXU4J27nX-QehF4ZfaIqacW-OkjM0dU2NYMt72LzbVwAd6Cu9Bgcr7DRZ0Pw0wbow/exec";
-
+// Mode Khusus Petugas (?mode=petugas) -> sembunyikan tab & tombol menu admin
+  if (new URLSearchParams(window.location.search).get('mode') === 'petugas') {
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('button, a, [role="tab"]').forEach(el => {
+        const label = ((el.textContent || '') + ' ' + (el.title || '')).trim();
+        if (/Audit Log|Riwayat|Integrasi|Setup Sheet|Pengaturan|Webhook/i.test(label)) {
+          el.style.display = 'none';
+        }
+        if (/^Formulir Serah Terima/i.test((el.textContent || '').trim())) {
+          if (el.parentElement && el.parentElement.children.length <= 5) {
+            el.parentElement.style.display = 'none';
+          }
+        }
+      });
+    });
+  }
     const STORAGE_KEY_RECORDS = "bkp_yard_handover_records_v2";
     const STORAGE_KEY_WEBHOOK = "bkp_yard_webhook_url_v2";
     const STORAGE_KEY_SETTINGS = "bkp_yard_header_settings_v2";
