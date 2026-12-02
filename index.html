@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORMULIR SERAH TERIMA JAGAAN SHIFT — BKP YARD (OMSS)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1F4E78',
+              900: '#163857',
+              950: '#0F273D',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    .option-card input:checked + .card-content {
+      border-color: #1F4E78;
+      background-color: #eff6ff;
+      box-shadow: 0 0 0 1px #1F4E78;
+    }
+    .option-card-danger input:checked + .card-content {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+      box-shadow: 0 0 0 1px #dc2626;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY INDUSTRIAL HEADER + REAL-TIME 2 PETUGAS ON DUTY CARD           -->
+  <!-- ===================================================================== -->
+  <header class="bg-[#163857] text-white shadow-xl sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+
+        <!-- Left: Dynamic Editable Header Title (from Google Sheet SETTINGS tab) -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="bg-emerald-500/20 p-2.5 rounded-2xl border border-emerald-400/30 shrink-0 mt-0.5 sm:mt-0">
+            <i data-lucide="shield-check" class="w-7 h-7 text-emerald-300"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="header-badge-lokasi" class="text-[11px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-md shadow-xs">
+                BKP YARD &bull; POS SECURITY
+              </span>
+              <span id="header-nama-vendor" class="text-xs text-blue-100 font-semibold truncate">
+                PT. DUTA PENGAMANAN RIAU (PT. DPR)
+              </span>
+            </div>
+            <h1 id="header-judul-utama" class="text-base sm:text-xl font-extrabold tracking-tight mt-1 leading-snug text-white">
+              FORMULIR SERAH TERIMA JAGAAN SHIFT
+            </h1>
+            <p id="header-subjudul" class="text-xs text-blue-200 mt-0.5">
+              BKP YARD SP. PERAWANG &mdash; OMSS PROJECT
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Real-Time 2 Petugas On Duty Status Card -->
+        <div class="bg-[#0F273D] border border-emerald-400/30 rounded-2xl p-3 sm:px-4 sm:py-2.5 shadow-inner flex flex-col sm:flex-row sm:items-center justify-between gap-3 lg:min-w-[410px]">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+              </span>
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
+                PETUGAS ON DUTY SAAT INI (2 PERSONIL)
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-xs sm:text-sm font-bold text-white">
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="text-[10px] bg-white/15 text-blue-200 px-1.5 py-0.5 rounded font-semibold">1</span>
+                <span id="header-onduty-1" class="truncate">Menunggu Data...</span>
+              </div>
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="text-[10px] bg-white/15 text-blue-200 px-1.5 py-0.5 rounded font-semibold">2</span>
+                <span id="header-onduty-2" class="truncate">Menunggu Data...</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-blue-200 pt-0.5">
+              <span id="header-shift-aktif" class="font-medium text-amber-300">Shift: -</span>
+              <span>&bull;</span>
+              <span id="header-waktu-duty">Update: -</span>
+            </div>
+          </div>
+
+          <!-- Sync Status & Manual Refresh -->
+          <div class="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 sm:border-l border-white/10 pt-2 sm:pt-0 sm:pl-3 gap-1.5 shrink-0">
+            <div id="sync-status-pill" class="inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span>Mode Lokal</span>
+            </div>
+            <button type="button" onclick="syncFromGoogleSheet(true)" id="btn-refresh-sync"
+              class="inline-flex items-center gap-1 text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 rounded-lg transition cursor-pointer"
+              title="Sinkronkan Nama Petugas On Duty & Judul dari Google Sheet">
+              <i data-lucide="refresh-cw" id="refresh-icon" class="w-3 h-3"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex gap-2 mt-3 pt-2.5 border-t border-white/15 overflow-x-auto pb-0.5">
+        <button type="button" onclick="switchTab('form')" id="tab-btn-form"
+          class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-white text-[#163857] shadow">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>Formulir Serah Terima</span>
+        </button>
+        <button type="button" onclick="switchTab('dashboard')" id="tab-btn-dashboard"
+          class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-blue-100 hover:bg-white/10">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Riwayat &amp; Audit Log</span>
+          <span id="history-count-badge" class="bg-blue-950/90 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" onclick="switchTab('integration')" id="tab-btn-integration"
+          class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-blue-100 hover:bg-white/10">
+          <i data-lucide="sliders" class="w-4 h-4"></i>
+          <span>Integrasi &amp; Setup Sheet</span>
+          <span id="webhook-indicator" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: FORMULIR SERAH TERIMA                                          -->
+    <!-- ===================================================================== -->
+    <section id="view-form" class="space-y-6">
+
+      <!-- Live Progress & Status Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600 mb-2">
+          <span class="flex items-center gap-1.5">
+            <i data-lucide="list-checks" class="w-4 h-4 text-[#1F4E78]"></i>
+            Kelengkapan Pengisian Formulir SOP (Ref: Job Desc No. 3, 12, 13, 24, 25)
+          </span>
+          <div class="flex items-center gap-3">
+            <span id="live-form-status" class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              ✅ AMAN / NORMAL
+            </span>
+            <span id="progress-text" class="text-[#1F4E78] font-extrabold">0% Lengkap</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progress-bar" class="bg-[#1F4E78] h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- SOP Warning Banner -->
+      <div class="bg-amber-50 border-l-4 border-amber-500 rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-200">
+        <div class="flex items-start gap-3">
+          <div class="bg-amber-100 p-2 rounded-xl text-amber-700 shrink-0 mt-0.5">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <div class="space-y-1.5 text-sm text-amber-950">
+            <h2 class="font-bold text-base text-amber-900">KETENTUAN WAJIB SERAH TERIMA SHIFT (SOP PT. DPR)</h2>
+            <ul class="space-y-1 text-xs sm:text-sm text-amber-900">
+              <li class="flex items-start gap-2">
+                <span class="font-bold text-amber-600">⚠️</span>
+                <span>Serah terima <strong>WAJIB</strong> dilakukan oleh <strong>2 personel shift keluar &amp; 2 personel shift masuk</strong> dengan rolling/keliling bersama ke seluruh area, termasuk area belakang (Baby Tank).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="font-bold text-amber-600">⚠️</span>
+                <span><strong>Link foto bukti area Baby Tank wajib diisi</strong> (Catatan Wajib No. 15 &amp; 17). Tanpa link foto baru, serah terima dianggap tidak sah.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="font-bold text-amber-600">⚠️</span>
+                <span>Data tercatat otomatis dengan timestamp &amp; diaudit oleh <strong>HSE BKP &amp; Supervisor PT. DPR</strong> minimal 2x per hari.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Validation Error Alert Box -->
+      <div id="form-error-box" class="hidden bg-red-50 border-l-4 border-red-600 rounded-2xl p-4 border border-red-200 text-red-900">
+        <div class="flex items-start gap-3">
+          <i data-lucide="x-circle" class="w-6 h-6 text-red-600 shrink-0 mt-0.5"></i>
+          <div>
+            <h3 class="font-bold text-sm">Formulir Belum Dapat Dikirim &mdash; Periksa Kolom Wajib Berikut:</h3>
+            <ul id="form-error-list" class="list-disc list-inside text-xs sm:text-sm mt-1.5 space-y-1"></ul>
+          </div>
+        </div>
+      </div>
+
+      <form id="handover-form" novalidate class="space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN A: IDENTITAS PETUGAS (2 PERSONIL/SHIFT) & KONDISI UMUM   -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base tracking-wide">A. IDENTITAS PETUGAS (2 PERSONIL / SHIFT) &amp; KONDISI UMUM</h3>
+              <p class="text-xs text-slate-300">Isi nama lengkap kedua petugas shift keluar dan kedua petugas shift masuk.</p>
+            </div>
+            <span class="bg-white/15 text-xs font-semibold px-2.5 py-1 rounded-lg">Bagian 1/4</span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Tanggal, Jam & Jenis Serah Terima -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Tanggal Serah Terima <span class="text-red-600">*</span>
+                </label>
+                <input type="date" id="field-tanggal" name="tanggal" required
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Jam Serah Terima <span class="text-red-600">*</span>
+                </label>
+                <input type="time" id="field-jam" name="jam" required
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+                  Jenis Serah Terima <span class="text-red-600">*</span>
+                </label>
+                <select id="field-jenis" name="jenis" required
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1F4E78]">
+                  <option value="">-- Pilih Pergantian Shift --</option>
+                  <option value="Pagi → Malam (18.00)">Pagi &rarr; Malam (18.00)</option>
+                  <option value="Malam → Pagi (06.00)">Malam &rarr; Pagi (06.00)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 2 PETUGAS SHIFT KELUAR & 2 PETUGAS SHIFT MASUK -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Box Shift Keluar (2 Orang) -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <div class="flex items-center gap-2">
+                    <div class="bg-amber-100 text-amber-800 p-1.5 rounded-lg">
+                      <i data-lucide="user-minus" class="w-4 h-4"></i>
+                    </div>
+                    <h4 class="font-bold text-sm text-slate-900">REGU SHIFT KELUAR (MENYERAHKAN)</h4>
+                  </div>
+                  <span class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded">2 Petugas</span>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Petugas Shift Keluar 1 (Danru / Utama) <span class="text-red-600">*</span>
+                  </label>
+                  <input type="text" id="field-keluar-1" name="keluar1" required
+                    placeholder="Nama lengkap petugas keluar 1"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Petugas Shift Keluar 2 (Anggota) <span class="text-red-600">*</span>
+                  </label>
+                  <input type="text" id="field-keluar-2" name="keluar2" required
+                    placeholder="Nama lengkap petugas keluar 2"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+                </div>
+              </div>
+
+              <!-- Box Shift Masuk (2 Orang) -->
+              <div class="bg-blue-50/60 border border-blue-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-blue-200 pb-2">
+                  <div class="flex items-center gap-2">
+                    <div class="bg-emerald-100 text-emerald-800 p-1.5 rounded-lg">
+                      <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    </div>
+                    <h4 class="font-bold text-sm text-slate-900">REGU SHIFT MASUK (ON DUTY BERIKUTNYA)</h4>
+                  </div>
+                  <span class="text-[11px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">Tampil di Header</span>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Petugas Shift Masuk 1 (Danru / Utama) <span class="text-red-600">*</span>
+                  </label>
+                  <input type="text" id="field-masuk-1" name="masuk1" required
+                    placeholder="Nama lengkap petugas masuk 1"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Petugas Shift Masuk 2 (Anggota) <span class="text-red-600">*</span>
+                  </label>
+                  <input type="text" id="field-masuk-2" name="masuk2" required
+                    placeholder="Nama lengkap petugas masuk 2"
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Cuaca Saat Ini -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-2">
+                Cuaca Saat Ini <span class="text-red-600">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="cuaca" value="Cerah" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+                    <span class="font-semibold text-sm">Cerah</span>
+                  </div>
+                </label>
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="cuaca" value="Hujan" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="cloud-rain" class="w-5 h-5 text-blue-600"></i>
+                    <span class="font-semibold text-sm">Hujan</span>
+                  </div>
+                </label>
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="cuaca" value="Mendung / Petir" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="cloud-lightning" class="w-5 h-5 text-purple-600"></i>
+                    <span class="font-semibold text-sm">Mendung / Petir</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Status Listrik Yard -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-2">
+                Status Listrik Yard <span class="text-red-600">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="listrik" value="Normal (PLN)" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="zap" class="w-5 h-5 text-emerald-600"></i>
+                    <span class="font-semibold text-sm">Normal (PLN)</span>
+                  </div>
+                </label>
+                <label class="option-card-danger cursor-pointer">
+                  <input type="radio" name="listrik" value="Padam" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="zap-off" class="w-5 h-5 text-red-600"></i>
+                    <span class="font-semibold text-sm">Padam</span>
+                  </div>
+                </label>
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="listrik" value="Genset Aktif" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="battery-charging" class="w-5 h-5 text-amber-600"></i>
+                    <span class="font-semibold text-sm">Genset Aktif</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Status CCTV -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-2">
+                Status CCTV <span class="text-red-600">*</span>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label class="option-card cursor-pointer">
+                  <input type="radio" name="cctv" value="Semua Aktif" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="video" class="w-5 h-5 text-emerald-600"></i>
+                    <span class="font-semibold text-sm">Semua Aktif</span>
+                  </div>
+                </label>
+                <label class="option-card-danger cursor-pointer">
+                  <input type="radio" name="cctv" value="Sebagian CCTV Mati" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="video-off" class="w-5 h-5 text-amber-600"></i>
+                    <span class="font-semibold text-sm">Sebagian CCTV Mati</span>
+                  </div>
+                </label>
+                <label class="option-card-danger cursor-pointer">
+                  <input type="radio" name="cctv" value="Semua CCTV Mati" class="sr-only" required />
+                  <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                    <i data-lucide="alert-octagon" class="w-5 h-5 text-red-600"></i>
+                    <span class="font-semibold text-sm">Semua CCTV Mati</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- CONDITIONAL BRANCH: DETAIL CCTV TIDAK BEROPERASI -->
+            <div id="cctv-contingency-branch" class="hidden bg-red-50 border-2 border-red-300 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-start gap-3">
+                <div class="bg-red-600 text-white p-2 rounded-xl shrink-0">
+                  <i data-lucide="siren" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="font-extrabold text-red-900 text-sm sm:text-base">
+                    ⚠️ DETAIL CCTV TIDAK BEROPERASI
+                  </h4>
+                  <p class="text-xs sm:text-sm text-red-800 mt-0.5">
+                    Wajib jalankan <strong>SOP Contingency</strong>: patroli fisik minimal 1 jam sekali ke area vital.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-bold text-red-950 mb-1.5">
+                  Area CCTV yang mati &amp; alasan <span class="text-red-600">*</span>
+                </label>
+                <textarea id="field-cctv-detail" name="cctvDetail" rows="2"
+                  placeholder="Contoh: CCTV area baby tank &amp; gudang mati karena listrik padam/petir."
+                  class="w-full rounded-xl border border-red-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-sm font-bold text-red-950 mb-2">
+                  Konfirmasi SOP Contingency CCTV Mati (Wajib centang semua) <span class="text-red-600">*</span>
+                </label>
+                <div class="space-y-2.5 bg-white p-3.5 rounded-xl border border-red-200">
+                  <label class="flex items-start gap-3 cursor-pointer text-sm text-slate-800">
+                    <input type="checkbox" name="cctvSop" value="Saya akan patroli fisik ke Baby Tank, Gudang & area belakang setiap 1 jam"
+                      class="mt-1 w-4 h-4 rounded text-red-600 focus:ring-red-500 border-slate-300" />
+                    <span>Saya akan patroli fisik ke Baby Tank, Gudang &amp; area belakang setiap 1 jam</span>
+                  </label>
+                  <label class="flex items-start gap-3 cursor-pointer text-sm text-slate-800">
+                    <input type="checkbox" name="cctvSop" value="Saya akan mencatat setiap patroli di buku jurnal & kirim foto di grup laporan"
+                      class="mt-1 w-4 h-4 rounded text-red-600 focus:ring-red-500 border-slate-300" />
+                    <span>Saya akan mencatat setiap patroli di buku jurnal &amp; kirim foto di grup laporan</span>
+                  </label>
+                  <label class="flex items-start gap-3 cursor-pointer text-sm text-slate-800">
+                    <input type="checkbox" name="cctvSop" value="Supervisor / HSE sudah diberitahu kondisi CCTV mati"
+                      class="mt-1 w-4 h-4 rounded text-red-600 focus:ring-red-500 border-slate-300" />
+                    <span>Supervisor / HSE sudah diberitahu kondisi CCTV mati</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN B: PENGECEKAN FISIK AREA (WAJIB ROLLING BERSAMA)         -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base tracking-wide">B. PENGECEKAN FISIK AREA (WAJIB ROLLING BERSAMA)</h3>
+              <p class="text-xs text-amber-300 font-medium">Centang hanya jika SUDAH dicek langsung di lokasi. Dilarang mencentang dari pos saja.</p>
+            </div>
+            <span class="bg-white/15 text-xs font-semibold px-2.5 py-1 rounded-lg">Bagian 2/4</span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Standard Areas Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="area-checklist-container"></div>
+
+            <!-- ⭐ AREA VITAL: BABY TANK SOLAR -->
+            <div class="bg-amber-50/70 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="bg-amber-500 text-slate-950 p-2 rounded-xl">
+                    <i data-lucide="fuel" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">
+                      ⭐ AREA VITAL: BABY TANK SOLAR
+                    </h4>
+                    <p class="text-xs text-amber-900">Objek pengawasan kritis &mdash; Catatan Wajib No. 15 &amp; 17</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="checkAllNormal('babyTankCheck')"
+                    class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition cursor-pointer">
+                    Centang Normal
+                  </button>
+                  <span class="text-[11px] font-bold uppercase bg-red-600 text-white px-2.5 py-1 rounded-lg">Audit Kritis</span>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-bold text-slate-800 mb-2">
+                  Hasil Pemeriksaan Fisik Baby Tank <span class="text-red-600">*</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white p-3.5 rounded-xl border border-amber-200" id="babytank-checks"></div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                <div class="bg-white p-4 rounded-xl border border-amber-200">
+                  <label class="block text-sm font-bold text-slate-800 mb-1">
+                    Indikator / Volume Baby Tank Saat Serah Terima (liter) <span class="text-red-600">*</span>
+                  </label>
+                  <p class="text-xs text-slate-500 mb-2">
+                    Contoh: 700. Wajib diisi angka agar penyusutan tidak wajar langsung terdeteksi.
+                  </p>
+                  <div class="relative">
+                    <input type="number" id="field-volume" name="volume" min="0" step="any" required
+                      placeholder="Masukkan angka dalam liter (misal: 700)"
+                      class="w-full rounded-xl border border-slate-300 pl-3.5 pr-14 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">LITER</span>
+                  </div>
+                  <div id="volume-delta-box" class="mt-2.5 text-xs p-2.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                    Memuat perbandingan volume terakhir...
+                  </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-amber-200">
+                  <label class="block text-sm font-bold text-slate-800 mb-1">
+                    📸 LINK FOTO BUKTI AREA BABY TANK (WAJIB) <span class="text-red-600">*</span>
+                  </label>
+                  <input type="url" id="field-foto" name="foto" required
+                    placeholder="https://drive.google.com/... atau https://photos.app.goo.gl/..."
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78] mt-1" />
+                  <div class="mt-2 text-[11px] text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <p>1. Foto gembok/valve + indikator baby tank jarak dekat (<strong>foto BARU</strong>, bukan foto lama).</p>
+                    <p>2. Upload ke Google Drive / Google Photos &rarr; klik <strong>"Bagikan"</strong> &rarr; <strong>"Salin link"</strong> &rarr; tempel di atas.</p>
+                    <p class="text-red-700 font-semibold">⚠️ Catatan Wajib No. 15: Dilarang mengirim foto lama. Tanpa link foto, serah terima dianggap TIDAK SAH.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pagar Keliling & Gate Utama -->
+            <div id="pagar-checklist-container"></div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN C: SERAH TERIMA INVENTARIS POS                           -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base tracking-wide">C. SERAH TERIMA INVENTARIS POS</h3>
+              <p class="text-xs text-slate-300">Pastikan seluruh kunci, peralatan jaga, dan buku jurnal diperiksa bersama.</p>
+            </div>
+            <span class="bg-white/15 text-xs font-semibold px-2.5 py-1 rounded-lg">Bagian 3/4</span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1">
+                Jumlah &amp; Kondisi Kunci (Gudang, Kantor, Gate, Kendaraan) <span class="text-red-600">*</span>
+              </label>
+              <p class="text-xs text-slate-500 mb-1.5">Contoh: Lengkap 8 buah, tag kunci sesuai papan.</p>
+              <input type="text" id="field-kunci" name="kunci" required
+                placeholder="Contoh: Lengkap 8 buah, tag kunci sesuai papan."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-2">
+                  Kondisi Inventaris (HT, Senter, APAR, Jam, Buku) <span class="text-red-600">*</span>
+                </label>
+                <div class="space-y-2.5">
+                  <label class="option-card cursor-pointer block">
+                    <input type="radio" name="inventaris" value="Semua Baik & Lengkap" class="sr-only" required />
+                    <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                      <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                      <span class="font-semibold text-sm">Semua Baik &amp; Lengkap</span>
+                    </div>
+                  </label>
+                  <label class="option-card-danger cursor-pointer block">
+                    <input type="radio" name="inventaris" value="⚠️ Ada yang Rusak / Kurang" class="sr-only" required />
+                    <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                      <i data-lucide="alert-circle" class="w-5 h-5 text-red-600"></i>
+                      <span class="font-semibold text-sm">⚠️ Ada yang Rusak / Kurang</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-2">
+                  Buku Jurnal Patroli Shift Sebelumnya <span class="text-red-600">*</span>
+                </label>
+                <div class="space-y-2.5">
+                  <label class="option-card cursor-pointer block">
+                    <input type="radio" name="jurnal" value="Sudah diisi lengkap sesuai jam patroli" class="sr-only" required />
+                    <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                      <i data-lucide="book-open-check" class="w-5 h-5 text-emerald-600"></i>
+                      <span class="font-semibold text-sm">Sudah diisi lengkap sesuai jam patroli</span>
+                    </div>
+                  </label>
+                  <label class="option-card-danger cursor-pointer block">
+                    <input type="radio" name="jurnal" value="⚠️ Belum diisi / Tidak lengkap" class="sr-only" required />
+                    <div class="card-content rounded-xl border-2 border-slate-200 p-3 flex items-center gap-2.5 hover:border-slate-300 transition">
+                      <i data-lucide="book-x" class="w-5 h-5 text-red-600"></i>
+                      <span class="font-semibold text-sm">⚠️ Belum diisi / Tidak lengkap</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN D: CATATAN & PERNYATAAN TANGGUNG JAWAB                   -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base tracking-wide">D. CATATAN &amp; PERNYATAAN TANGGUNG JAWAB</h3>
+              <p class="text-xs text-slate-300">Dokumentasi temuan lapangan &amp; komitmen kepatuhan SOP.</p>
+            </div>
+            <span class="bg-white/15 text-xs font-semibold px-2.5 py-1 rounded-lg">Bagian 4/4</span>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label class="block text-sm font-semibold text-slate-800">
+                  Catatan Kejadian / Instruksi Khusus / Detail Temuan "Ada Masalah"
+                  <span id="catatan-required-star" class="text-red-600 hidden">*</span>
+                </label>
+                <span id="catatan-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  Opsional (Wajib jika ada temuan masalah)
+                </span>
+              </div>
+              <textarea id="field-catatan" name="catatan" rows="3"
+                placeholder="Wajib diisi jika ada salah satu centang 'Ada Masalah', listrik padam, CCTV mati, atau inventaris kurang..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1.5">
+                Email Pengisi / Pos Security <span class="text-xs font-normal text-slate-500">(Opsional)</span>
+              </label>
+              <input type="email" id="field-email" name="email"
+                placeholder="pos.security.bkp@gmail.com"
+                class="w-full md:w-1/2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+            </div>
+
+            <!-- Pernyataan Tanggung Jawab -->
+            <div class="bg-blue-50/80 border-2 border-[#1F4E78]/30 rounded-2xl p-4">
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-[#1F4E78] mb-2">
+                PERNYATAAN TANGGUNG JAWAB <span class="text-red-600">*</span>
+              </label>
+              <label class="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" id="field-pernyataan" name="pernyataan" required
+                  class="mt-1 w-5 h-5 rounded text-[#1F4E78] focus:ring-[#1F4E78] border-slate-400 shrink-0" />
+                <span class="text-sm font-medium text-slate-800 leading-relaxed">
+                  Kami menyatakan telah melakukan serah terima &amp; pengecekan fisik secara mendetail di seluruh area yard BKP sesuai SOP PT. DPR (Job Desc No. 3 &amp; Catatan Wajib No. 17), dan bertanggung jawab atas kebenaran data ini.
+                </span>
+              </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-200">
+              <button type="button" onclick="resetFormConfirm()"
+                class="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>Reset Formulir</span>
+              </button>
+
+              <button type="submit" id="submit-btn"
+                class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5 cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Kirim Serah Terima &amp; Update Petugas On Duty</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: RIWAYAT & AUDIT LOG                                            -->
+    <!-- ===================================================================== -->
+    <section id="view-dashboard" class="hidden space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Total Serah Terima</span>
+            <div class="bg-blue-50 text-[#1F4E78] p-2 rounded-xl"><i data-lucide="clipboard-list" class="w-5 h-5"></i></div>
+          </div>
+          <div id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-2">0</div>
+          <p class="text-xs text-slate-500 mt-1">Tercatat di sistem</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Status Aman / Normal</span>
+            <div class="bg-emerald-50 text-emerald-600 p-2 rounded-xl"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+          </div>
+          <div id="kpi-normal" class="text-2xl font-extrabold text-emerald-600 mt-2">0</div>
+          <p class="text-xs text-slate-500 mt-1">Tidak ada temuan anomali</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Perlu Perhatian</span>
+            <div class="bg-red-50 text-red-600 p-2 rounded-xl"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+          </div>
+          <div id="kpi-alert" class="text-2xl font-extrabold text-red-600 mt-2">0</div>
+          <p class="text-xs text-slate-500 mt-1">Memiliki temuan khusus</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase">Volume Baby Tank Terakhir</span>
+            <div class="bg-amber-50 text-amber-600 p-2 rounded-xl"><i data-lucide="fuel" class="w-5 h-5"></i></div>
+          </div>
+          <div id="kpi-volume" class="text-2xl font-extrabold text-slate-900 mt-2">- L</div>
+          <p id="kpi-volume-sub" class="text-xs text-slate-500 mt-1">Belum ada data</p>
+        </div>
+      </div>
+
+      <!-- Baby Tank Solar Monitoring -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+              <i data-lucide="trending-down" class="w-5 h-5 text-amber-600"></i>
+              Riwayat Volume Baby Tank Solar &amp; Deteksi Penyusutan
+            </h3>
+            <p class="text-xs text-slate-500">Memantau selisih volume antar shift untuk deteksi dini kehilangan/kebocoran solar.</p>
+          </div>
+          <div id="babytank-alert-pill" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+            ✅ Volume Stabil
+          </div>
+        </div>
+        <div id="babytank-chart" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3 pt-2"></div>
+      </div>
+
+      <!-- Filter, Search & Export Toolbar -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-history" placeholder="Cari nama petugas, tanggal, atau catatan..."
+                oninput="renderDashboard()"
+                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+            </div>
+            <select id="filter-status" onchange="renderDashboard()"
+              class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1F4E78]">
+              <option value="ALL">Semua Status</option>
+              <option value="NORMAL">✅ Aman / Normal</option>
+              <option value="ALERT">⚠️ Perlu Perhatian</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportCSV()"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Ekspor CSV</span>
+            </button>
+            <button type="button" onclick="clearSampleData()"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+              <span>Hapus Data Sampel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4 font-bold">Waktu / Shift</th>
+                <th class="py-3 px-4 font-bold">Regu Keluar (2) &rarr; Regu Masuk (2)</th>
+                <th class="py-3 px-4 font-bold">Kondisi / CCTV</th>
+                <th class="py-3 px-4 font-bold">Baby Tank</th>
+                <th class="py-3 px-4 font-bold">Status</th>
+                <th class="py-3 px-4 font-bold text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: INTEGRASI & SETUP SHEET (TAB "SETTINGS" + APPS SCRIPT)         -->
+    <!-- ===================================================================== -->
+    <section id="view-integration" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+        <div class="flex items-start gap-3.5 border-b border-slate-200 pb-4">
+          <div class="bg-[#1F4E78] text-white p-3 rounded-xl shrink-0">
+            <i data-lucide="database" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Integrasi Google Sheet, Tab "SETTINGS" &amp; Notifikasi WhatsApp</h2>
+            <p class="text-sm text-slate-600 mt-0.5">
+              Hubungkan aplikasi ini dengan Google Apps Script Anda agar <strong>Judul Header dapat diedit langsung dari tab "SETTINGS"</strong> di Google Sheet, nama <strong>2 Petugas On Duty</strong> sinkron otomatis ke semua perangkat, dan notifikasi Fonnte WA / Email berjalan di server Google.
+            </p>
+          </div>
+        </div>
+
+        <!-- Webhook URL Form & Test Connection -->
+        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-800 mb-1.5">
+              URL Web App Google Apps Script (<code class="text-xs bg-slate-200 px-1.5 py-0.5 rounded">https://script.google.com/macros/s/.../exec</code>)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="url" id="webhook-url-input"
+                placeholder="Tempel URL Web App Google Apps Script Anda di sini..."
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E78]" />
+              <button type="button" onclick="saveWebhookConfig()"
+                class="px-5 py-2.5 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan URL</span>
+              </button>
+              <button type="button" onclick="syncFromGoogleSheet(true)"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Tes Koneksi &amp; Sinkron Header</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="webhook-status-text" class="text-xs text-slate-600 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4 text-blue-600"></i>
+            <span>Saat ini menggunakan penyimpanan lokal browser.</span>
+          </div>
+
+          <!-- Shareable URL Generator (?api=...) -->
+          <div id="shareable-link-box" class="hidden pt-3 border-t border-slate-200 space-y-2">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-[#1F4E78]">
+              🔗 Link Siap Pakai untuk Petugas Lapangan (Otomatis Terhubung Tanpa Setting di HP)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="shareable-url-output" readonly
+                class="flex-1 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-mono text-slate-800" />
+              <button type="button" onclick="copyShareableUrl()"
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Salin Link Petugas</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Bagikan link di atas ke grup WhatsApp Security. Saat petugas membuka link tersebut di HP, URL API langsung aktif otomatis.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tab SETTINGS Preview Table -->
+        <div class="space-y-2.5">
+          <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+            <i data-lucide="table" class="w-4 h-4 text-[#1F4E78]"></i>
+            Struktur Tab <code class="bg-slate-100 px-1.5 py-0.5 rounded text-sm">SETTINGS</code> di Google Sheet (Editable oleh Admin/Supervisor)
+          </h3>
+          <p class="text-xs text-slate-600">
+            Setelah menjalankan fungsi <code class="font-mono font-bold">buatTabSettings()</code> sekali di Apps Script, tab baru bernama <strong>SETTINGS</strong> akan muncul di spreadsheet Anda. Cukup ubah nilai di <strong>Kolom B</strong> untuk mengganti judul header tanpa menyentuh kode:
+          </p>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Kolom A (Kunci Parameter)</th>
+                  <th class="py-2.5 px-3 font-bold">Kolom B (Nilai — Edit di Google Sheet)</th>
+                  <th class="py-2.5 px-3 font-bold">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 font-mono">
+                <tr>
+                  <td class="py-2 px-3 font-bold text-[#1F4E78]">JUDUL_HEADER</td>
+                  <td class="py-2 px-3">FORMULIR SERAH TERIMA JAGAAN SHIFT</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Judul utama besar pada header web app</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-bold text-[#1F4E78]">SUBJUDUL_HEADER</td>
+                  <td class="py-2 px-3">BKP YARD SP. PERAWANG — OMSS PROJECT</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Subjudul lokasi &amp; proyek di bawah judul utama</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-bold text-[#1F4E78]">NAMA_VENDOR</td>
+                  <td class="py-2 px-3">PT. DUTA PENGAMANAN RIAU (PT. DPR)</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Nama perusahaan vendor pengamanan</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-3 font-bold text-[#1F4E78]">BADGE_LOKASI</td>
+                  <td class="py-2 px-3">BKP YARD • POS SECURITY</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Teks pada lencana kuning di sudut kiri atas</td>
+                </tr>
+                <tr class="bg-emerald-50/50">
+                  <td class="py-2 px-3 font-bold text-emerald-800">ON_DUTY_1</td>
+                  <td class="py-2 px-3">Rudi Hartono</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Terupdate otomatis saat submit (atau bisa diedit manual)</td>
+                </tr>
+                <tr class="bg-emerald-50/50">
+                  <td class="py-2 px-3 font-bold text-emerald-800">ON_DUTY_2</td>
+                  <td class="py-2 px-3">Dedi Kurniawan</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Terupdate otomatis saat submit (atau bisa diedit manual)</td>
+                </tr>
+                <tr class="bg-emerald-50/50">
+                  <td class="py-2 px-3 font-bold text-emerald-800">SHIFT_AKTIF</td>
+                  <td class="py-2 px-3">Malam → Pagi (06.00)</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Keterangan shift yang sedang berjalan</td>
+                </tr>
+                <tr class="bg-emerald-50/50">
+                  <td class="py-2 px-3 font-bold text-emerald-800">WAKTU_UPDATE_DUTY</td>
+                  <td class="py-2 px-3">02/12/2026 06:04</td>
+                  <td class="py-2 px-3 font-sans text-slate-600">Timestamp serah terima terakhir</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Complete Google Apps Script Code Snippet -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-base text-slate-900">
+              Kode Google Apps Script (<code class="text-sm bg-slate-100 px-1.5 py-0.5 rounded">Code.gs</code>) — <code class="text-sm bg-slate-100 px-1.5 py-0.5 rounded">buatTabSettings()</code>, <code class="text-sm bg-slate-100 px-1.5 py-0.5 rounded">doGet()</code> &amp; <code class="text-sm bg-slate-100 px-1.5 py-0.5 rounded">doPost()</code>
+            </h3>
+            <button type="button" onclick="copyAppsScriptCode()"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Salin Kode Apps Script</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            1. Buka file <code class="font-mono font-bold">Code.gs</code> di Google Apps Script Anda &rarr; tempelkan kode di bawah ini di bagian paling bawah.<br>
+            2. Pilih fungsi <code class="font-mono font-bold">buatTabSettings</code> lalu klik <strong>Run</strong> (sekali saja) untuk membuat tab <strong>SETTINGS</strong> di Google Sheet Anda.<br>
+            3. Klik <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), lalu salin URL Web App ke kotak di atas.
+          </p>
+
+          <pre id="apps-script-snippet" class="bg-slate-900 text-emerald-300 text-xs p-4 rounded-2xl overflow-x-auto leading-relaxed font-mono">/*************************************************************
+ * 9. TAB "SETTINGS" + ENDPOINT WEB APP (doGet & doPost)
+ *    Mendukung 2 Petugas/Shift, Header Editable & Real-time On Duty
+ *************************************************************/
+function getOrCreateSpreadsheet() {
+  var ssId = PROP.getProperty('SS_ID');
+  if (ssId) {
+    try { return SpreadsheetApp.openById(ssId); } catch (e) {}
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create(CONFIG.NAMA_SPREADSHEET);
+  PROP.setProperty('SS_ID', ss.getId());
+  return ss;
+}
+
+function buatTabSettings() {
+  var ss = getOrCreateSpreadsheet();
+  var sheet = ss.getSheetByName('SETTINGS');
+  if (!sheet) {
+    sheet = ss.insertSheet('SETTINGS');
+  } else {
+    sheet.clear();
+  }
+
+  var rows = [
+    ['PARAMETER (JANGAN UBAH KOLOM A)', 'NILAI (EDIT DI KOLOM B)', 'KETERANGAN'],
+    ['JUDUL_HEADER', 'FORMULIR SERAH TERIMA JAGAAN SHIFT', 'Judul utama pada header web app'],
+    ['SUBJUDUL_HEADER', 'BKP YARD SP. PERAWANG — OMSS PROJECT', 'Subjudul lokasi & proyek'],
+    ['NAMA_VENDOR', 'PT. DUTA PENGAMANAN RIAU (PT. DPR)', 'Nama vendor pengamanan'],
+    ['BADGE_LOKASI', 'BKP YARD • POS SECURITY', 'Badge lokasi di header'],
+    ['ON_DUTY_1', 'Petugas 1 (Belum Serah Terima)', 'Otomatis terisi dari Petugas Shift Masuk 1'],
+    ['ON_DUTY_2', 'Petugas 2 (Belum Serah Terima)', 'Otomatis terisi dari Petugas Shift Masuk 2'],
+    ['SHIFT_AKTIF', '-', 'Otomatis terisi saat serah terima'],
+    ['WAKTU_UPDATE_DUTY', '-', 'Timestamp serah terima terakhir']
+  ];
+
+  sheet.getRange(1, 1, rows.length, 3).setValues(rows);
+  sheet.getRange('A1:C1').setFontWeight('bold').setBackground('#1F4E78').setFontColor('#FFFFFF');
+  sheet.getRange('A2:A9').setFontWeight('bold').setBackground('#F1F5F9');
+  sheet.setColumnWidth(1, 240).setColumnWidth(2, 380).setColumnWidth(3, 300);
+  Logger.log('✅ Tab SETTINGS berhasil dibuat di: ' + ss.getUrl());
+}
+
+function bacaSettings() {
+  var ss = getOrCreateSpreadsheet();
+  var sheet = ss.getSheetByName('SETTINGS');
+  if (!sheet) {
+    buatTabSettings();
+    sheet = ss.getSheetByName('SETTINGS');
+  }
+  var values = sheet.getDataRange().getValues();
+  var cfg = {};
+  for (var i = 1; i < values.length; i++) {
+    var key = String(values[i][0] || '').trim();
+    if (key) cfg[key] = String(values[i][1] || '');
+  }
+  return cfg;
+}
+
+function updateOnDutySettings(petugas1, petugas2, shiftAktif, waktuUpdate) {
+  var ss = getOrCreateSpreadsheet();
+  var sheet = ss.getSheetByName('SETTINGS');
+  if (!sheet) {
+    buatTabSettings();
+    sheet = ss.getSheetByName('SETTINGS');
+  }
+  var values = sheet.getDataRange().getValues();
+  for (var i = 1; i < values.length; i++) {
+    var key = String(values[i][0] || '').trim();
+    if (key === 'ON_DUTY_1') sheet.getRange(i + 1, 2).setValue(petugas1);
+    if (key === 'ON_DUTY_2') sheet.getRange(i + 1, 2).setValue(petugas2);
+    if (key === 'SHIFT_AKTIF') sheet.getRange(i + 1, 2).setValue(shiftAktif);
+    if (key === 'WAKTU_UPDATE_DUTY') sheet.getRange(i + 1, 2).setValue(waktuUpdate);
+  }
+}
+
+// Endpoint GET: Mengirim konfigurasi Header & Petugas On Duty ke Web App
+function doGet(e) {
+  try {
+    var settings = bacaSettings();
+    var ss = getOrCreateSpreadsheet();
+    var logSheet = ss.getSheetByName('WEBAPP_LOG');
+    var recentLogs = [];
+
+    if (logSheet && logSheet.getLastRow() > 1) {
+      var lastRow = logSheet.getLastRow();
+      var startRow = Math.max(2, lastRow - 19);
+      var data = logSheet.getRange(startRow, 1, lastRow - startRow + 1, 26).getValues();
+      data.forEach(function(r) {
+        if (r[25]) {
+          try { recentLogs.push(JSON.parse(r[25])); } catch (err) {}
+        }
+      });
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      settings: settings,
+      logs: recentLogs
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: String(err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// Endpoint POST: Menerima submit dari Web App, simpan ke Sheet, update On Duty & kirim WA/Email
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = getOrCreateSpreadsheet();
+    var sheet = ss.getSheetByName('WEBAPP_LOG');
+
+    if (!sheet) {
+      sheet = ss.insertSheet('WEBAPP_LOG');
+      var headers = [
+        'Timestamp', 'Email', 'Tanggal', 'Jam', 'Jenis Shift',
+        'Petugas Keluar 1', 'Petugas Keluar 2', 'Petugas Masuk 1', 'Petugas Masuk 2',
+        'Cuaca', 'Listrik', 'Status CCTV', 'Detail CCTV', 'SOP Contingency',
+        'Kantor 1 & 2', 'Mess Lt.2', 'Gudang Material', 'Gudang Ban',
+        'Kendaraan', 'Baby Tank Check', 'Volume (L)', 'Link Foto',
+        'Pagar & Gate', 'Kunci', 'Inventaris & Jurnal', 'JSON_RAW'
+      ];
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers])
+           .setFontWeight('bold').setBackground('#1F4E78').setFontColor('#FFFFFF');
+    }
+
+    var waktuStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
+
+    sheet.appendRow([
+      new Date(),
+      payload.email || '-',
+      payload.tanggal || '-',
+      payload.jam || '-',
+      payload.jenis || '-',
+      payload.keluar1 || '-',
+      payload.keluar2 || '-',
+      payload.masuk1 || '-',
+      payload.masuk2 || '-',
+      payload.cuaca || '-',
+      payload.listrik || '-',
+      payload.cctv || '-',
+      payload.cctvDetail || '-',
+      (payload.cctvSop || []).join(', '),
+      (payload.kantor || []).join(', '),
+      (payload.mess || []).join(', '),
+      (payload.gudangMaterial || []).join(', '),
+      (payload.gudangBan || []).join(', '),
+      (payload.kendaraan || []).join(', '),
+      (payload.babyTankCheck || []).join(', '),
+      payload.volume || '-',
+      payload.foto || '-',
+      (payload.pagar || []).join(', '),
+      payload.kunci || '-',
+      (payload.inventaris || '-') + ' | ' + (payload.jurnal || '-') + ' | Catatan: ' + (payload.catatan || '-'),
+      JSON.stringify(payload)
+    ]);
+
+    // Update otomatis 2 Petugas On Duty di Tab SETTINGS
+    updateOnDutySettings(
+      payload.masuk1 || '-',
+      payload.masuk2 || '-',
+      payload.jenis || '-',
+      payload.tanggal + ' ' + payload.jam
+    );
+
+    // Format data untuk fungsi pesanWA() & kirimEmail() bawaan Code.gs
+    var dataNotif = {
+      id: payload.id || String(new Date().getTime()),
+      waktu: waktuStr,
+      email: payload.email || '-',
+      tanggal: payload.tanggal || '-',
+      jam: payload.jam || '-',
+      jenis: payload.jenis || '-',
+      keluar: (payload.keluar1 || '-') + ' & ' + (payload.keluar2 || '-'),
+      masuk: (payload.masuk1 || '-') + ' & ' + (payload.masuk2 || '-'),
+      cuaca: payload.cuaca || '-',
+      listrik: payload.listrik || '-',
+      cctv: payload.cctv || '-',
+      volume: payload.volume || '-',
+      foto: payload.foto || '-',
+      jurnal: payload.jurnal || '-',
+      invent: payload.inventaris || '-',
+      catatan: payload.catatan || '-',
+      masalah: payload.masalah || [],
+      status: payload.status || '✅ AMAN / NORMAL'
+    };
+
+    if (CONFIG.KIRIM_WA)    kirimWAsemuaTarget(pesanWA(dataNotif));
+    if (CONFIG.KIRIM_EMAIL) kirimEmail(dataNotif);
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'success',
+      settings: bacaSettings()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: String(err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-5 px-4 mt-10">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <div>
+        <strong class="text-slate-200">SISTEM SERAH TERIMA SHIFT SECURITY &mdash; BKP YARD (OMSS)</strong> &bull; PT. Duta Pengamanan Riau (PT. DPR)
+      </div>
+      <div>
+        Diaudit oleh HSE BKP &amp; Supervisor PT. DPR &mdash; Minimal 2x per hari
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: KONFIRMASI & RINGKASAN WHATSAPP                                -->
+  <!-- ===================================================================== -->
+  <div id="wa-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div id="wa-modal-header" class="bg-emerald-700 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="check-circle" class="w-6 h-6"></i>
+          <div>
+            <h3 class="font-bold text-base">Serah Terima Shift Tercatat &amp; Petugas On Duty Diperbarui!</h3>
+            <p class="text-xs text-emerald-100">Header telah diperbarui dengan 2 personel shift masuk terbaru.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('wa-modal')" class="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="webhook-sync-banner" class="text-xs p-3 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 text-blue-600"></i>
+          <span>Tersimpan di riwayat lokal. Gunakan tombol di bawah untuk kirim ke WhatsApp.</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Preview Pesan WhatsApp (Format Standar HSE BKP / Fonnte)
+          </label>
+          <textarea id="wa-preview-text" readonly rows="13"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3.5 text-xs font-mono text-slate-800 leading-relaxed focus:outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" onclick="copyWAMessage()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>Salin Pesan WA</span>
+        </button>
+        <a id="wa-direct-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Kirim Langsung via WhatsApp</span>
+        </a>
+        <button type="button" onclick="closeModal('wa-modal'); switchTab('dashboard');"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Lihat Riwayat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: DETAIL RIWAYAT                                                 -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-[#1F4E78] text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base">Detail Laporan Serah Terima Shift</h3>
+        <button type="button" onclick="closeModal('detail-modal')" class="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-modal-content" class="p-5 overflow-y-auto space-y-3 text-sm"></div>
+      <div class="p-4 bg-slate-100 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeModal('detail-modal')"
+          class="px-5 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-white/10">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-message">Berhasil!</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // Opsional: Isi langsung URL Web App Google Apps Script di bawah ini sebelum push ke GitHub
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzMBmXU4J27nX-QehF4ZfaIqacW-OkjM0dU2NYMt72LzbVwAd6Cu9Bgcr7DRZ0Pw0wbow/exec";
+
+    const STORAGE_KEY_RECORDS = "bkp_yard_handover_records_v2";
+    const STORAGE_KEY_WEBHOOK = "bkp_yard_webhook_url_v2";
+    const STORAGE_KEY_SETTINGS = "bkp_yard_header_settings_v2";
+
+    const DEFAULT_SETTINGS = {
+      JUDUL_HEADER: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
+      SUBJUDUL_HEADER: "BKP YARD SP. PERAWANG — OMSS PROJECT",
+      NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. DPR)",
+      BADGE_LOKASI: "BKP YARD • POS SECURITY",
+      ON_DUTY_1: "Rudi Hartono",
+      ON_DUTY_2: "Dedi Kurniawan",
+      SHIFT_AKTIF: "Malam → Pagi (06.00)",
+      WAKTU_UPDATE_DUTY: "02/12/2026 06:04"
+    };
+
+    const STANDARD_AREAS = [
+      {
+        id: "kantor",
+        title: "1. Kantor 1 & Kantor 2",
+        icon: "building-2",
+        options: [
+          "Pintu & jendela terkunci",
+          "AC / lampu / listrik dimatikan",
+          "Tidak ada orang asing",
+          "⚠️ Ada Masalah"
+        ]
+      },
+      {
+        id: "mess",
+        title: "2. Mess Karyawan (Lantai 2)",
+        icon: "home",
+        options: [
+          "Pintu terkunci",
+          "Tidak ada orang asing / tamu menginap",
+          "⚠️ Ada Masalah"
+        ]
+      },
+      {
+        id: "gudangMaterial",
+        title: "3. Gudang Material",
+        icon: "warehouse",
+        options: [
+          "Pintu / pagar terkunci",
+          "Segel utuh",
+          "Tidak ada barang hilang",
+          "⚠️ Ada Masalah"
+        ]
+      },
+      {
+        id: "gudangBan",
+        title: "4. Gudang Ban",
+        icon: "disc",
+        options: [
+          "Pintu / pagar terkunci",
+          "Segel utuh",
+          "Jumlah ban sesuai",
+          "⚠️ Ada Masalah"
+        ]
+      },
+      {
+        id: "kendaraan",
+        title: "5. Kendaraan Bermalam (LV, Minibus, Truck/HV)",
+        icon: "truck",
+        fullWidth: true,
+        options: [
+          "Semua unit terkunci",
+          "Kunci tangki solar terpasang",
+          "Parkir rapi",
+          "Kunci unit sesuai inventaris pos",
+          "⚠️ Ada Masalah"
+        ]
+      }
+    ];
+
+    const BABYTANK_OPTIONS = [
+      "Gembok / valve lock utuh",
+      "Tidak ada jejak manipulasi / selang",
+      "Tidak ada ceceran solar",
+      "Area sekitar bersih & terpantau",
+      "⚠️ Ada Masalah"
+    ];
+
+    const PAGAR_AREA = {
+      id: "pagar",
+      title: "9. Pagar Keliling & Gate Utama",
+      icon: "fence",
+      options: [
+        "Pagar utuh / tidak berlubang",
+        "Gate tertutup & terkunci",
+        "Area belakang tidak kosong",
+        "⚠️ Ada Masalah"
+      ]
+    };
+
+    // Data sampel dengan 2 petugas per shift
+    const SAMPLE_RECORDS = [
+      {
+        id: "SAMPLE-001",
+        isSample: true,
+        waktu: "01/12/2026 18:02:14",
+        email: "pos.security.bkp@gmail.com",
+        tanggal: "2026-12-01",
+        jam: "18:00",
+        jenis: "Pagi → Malam (18.00)",
+        keluar1: "Andi Saputra",
+        keluar2: "Bambang Wijaya",
+        masuk1: "Rudi Hartono",
+        masuk2: "Eko Prasetyo",
+        cuaca: "Cerah",
+        listrik: "Normal (PLN)",
+        cctv: "Semua Aktif",
+        cctvDetail: "-",
+        cctvSop: [],
+        kantor: ["Pintu & jendela terkunci", "AC / lampu / listrik dimatikan", "Tidak ada orang asing"],
+        mess: ["Pintu terkunci", "Tidak ada orang asing / tamu menginap"],
+        gudangMaterial: ["Pintu / pagar terkunci", "Segel utuh", "Tidak ada barang hilang"],
+        gudangBan: ["Pintu / pagar terkunci", "Segel utuh", "Jumlah ban sesuai"],
+        kendaraan: ["Semua unit terkunci", "Kunci tangki solar terpasang", "Parkir rapi", "Kunci unit sesuai inventaris pos"],
+        babyTankCheck: ["Gembok / valve lock utuh", "Tidak ada jejak manipulasi / selang", "Tidak ada ceceran solar", "Area sekitar bersih & terpantau"],
+        volume: 750,
+        foto: "https://drive.google.com/file/d/contoh-foto-babytank-sore/view",
+        pagar: ["Pagar utuh / tidak berlubang", "Gate tertutup & terkunci", "Area belakang tidak kosong"],
+        kunci: "Lengkap 8 buah, tag kunci sesuai papan.",
+        inventaris: "Semua Baik & Lengkap",
+        jurnal: "Sudah diisi lengkap sesuai jam patroli",
+        catatan: "-",
+        pernyataan: true,
+        masalah: [],
+        status: "✅ AMAN / NORMAL"
+      },
+      {
+        id: "SAMPLE-002",
+        isSample: true,
+        waktu: "02/12/2026 06:04:39",
+        email: "pos.security.bkp@gmail.com",
+        tanggal: "2026-12-02",
+        jam: "06:00",
+        jenis: "Malam → Pagi (06.00)",
+        keluar1: "Rudi Hartono",
+        keluar2: "Eko Prasetyo",
+        masuk1: "Rudi Hartono",
+        masuk2: "Dedi Kurniawan",
+        cuaca: "Mendung / Petir",
+        listrik: "Normal (PLN)",
+        cctv: "Sebagian CCTV Mati",
+        cctvDetail: "CCTV kamera 4 area belakang gudang ban berkedip setelah hujan petir pukul 02.30 WIB.",
+        cctvSop: [
+          "Saya akan patroli fisik ke Baby Tank, Gudang & area belakang setiap 1 jam",
+          "Saya akan mencatat setiap patroli di buku jurnal & kirim foto di grup laporan",
+          "Supervisor / HSE sudah diberitahu kondisi CCTV mati"
+        ],
+        kantor: ["Pintu & jendela terkunci", "AC / lampu / listrik dimatikan", "Tidak ada orang asing"],
+        mess: ["Pintu terkunci", "Tidak ada orang asing / tamu menginap"],
+        gudangMaterial: ["Pintu / pagar terkunci", "Segel utuh", "Tidak ada barang hilang"],
+        gudangBan: ["Pintu / pagar terkunci", "Segel utuh", "Jumlah ban sesuai"],
+        kendaraan: ["Semua unit terkunci", "Kunci tangki solar terpasang", "Parkir rapi", "Kunci unit sesuai inventaris pos"],
+        babyTankCheck: ["Gembok / valve lock utuh", "Tidak ada jejak manipulasi / selang", "Tidak ada ceceran solar", "Area sekitar bersih & terpantau"],
+        volume: 745,
+        foto: "https://drive.google.com/file/d/contoh-foto-babytank-pagi/view",
+        pagar: ["Pagar utuh / tidak berlubang", "Gate tertutup & terkunci", "Area belakang tidak kosong"],
+        kunci: "Lengkap 8 buah, tag kunci sesuai papan.",
+        inventaris: "Semua Baik & Lengkap",
+        jurnal: "Sudah diisi lengkap sesuai jam patroli",
+        catatan: "Patroli fisik tiap jam sudah dijalankan dan dicatat di jurnal pos. Mohon tim IT cek kamera 4.",
+        pernyataan: true,
+        masalah: ["• Status CCTV → Sebagian CCTV Mati"],
+        status: "⚠️ PERLU PERHATIAN"
+      }
+    ];
+
+    // =========================================================================
+    // INITIALIZATION & URL QUERY PARAMETER (?api=...)
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      checkUrlQueryApiParam();
+      initSeedData();
+      renderChecklists();
+      setDefaultDateTime();
+      loadWebhookConfig();
+      applyHeaderSettings(getSavedSettings());
+
+      const form = document.getElementById("handover-form");
+      form.addEventListener("change", handleFormLiveUpdate);
+      form.addEventListener("input", handleFormLiveUpdate);
+      form.addEventListener("submit", handleFormSubmit);
+
+      handleFormLiveUpdate();
+      renderDashboard();
+      lucide.createIcons();
+
+      // Sinkron awal & auto-polling tiap 30 detik jika URL API aktif
+      if (getActiveWebhookUrl()) {
+        syncFromGoogleSheet(false);
+      }
+      setInterval(() => {
+        if (getActiveWebhookUrl()) {
+          syncFromGoogleSheet(false);
+        }
+      }, 30000);
+    });
+
+    function checkUrlQueryApiParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const apiParam = params.get("api");
+        if (apiParam && apiParam.startsWith("https://")) {
+          localStorage.setItem(STORAGE_KEY_WEBHOOK, apiParam.trim());
+        }
+      } catch (e) {}
+    }
+
+    function initSeedData() {
+      if (!localStorage.getItem(STORAGE_KEY_RECORDS)) {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(SAMPLE_RECORDS));
+      }
+      if (!localStorage.getItem(STORAGE_KEY_SETTINGS)) {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
+      }
+    }
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+      renderDashboard();
+    }
+
+    function getSavedSettings() {
+      try {
+        return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS)) || {}) };
+      } catch (e) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings(newSettings) {
+      const merged = { ...getSavedSettings(), ...newSettings };
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(merged));
+      applyHeaderSettings(merged);
+    }
+
+    // =========================================================================
+    // HEADER DYNAMIC RENDERING (EDITABLE TITLE + REAL-TIME 2 PETUGAS ON DUTY)
+    // =========================================================================
+    function applyHeaderSettings(cfg) {
+      document.getElementById("header-judul-utama").textContent = cfg.JUDUL_HEADER || DEFAULT_SETTINGS.JUDUL_HEADER;
+      document.getElementById("header-subjudul").textContent = cfg.SUBJUDUL_HEADER || DEFAULT_SETTINGS.SUBJUDUL_HEADER;
+      document.getElementById("header-nama-vendor").textContent = cfg.NAMA_VENDOR || DEFAULT_SETTINGS.NAMA_VENDOR;
+      document.getElementById("header-badge-lokasi").textContent = cfg.BADGE_LOKASI || DEFAULT_SETTINGS.BADGE_LOKASI;
+      document.title = `${cfg.JUDUL_HEADER || DEFAULT_SETTINGS.JUDUL_HEADER} — BKP YARD`;
+
+      document.getElementById("header-onduty-1").textContent = cfg.ON_DUTY_1 || "-";
+      document.getElementById("header-onduty-2").textContent = cfg.ON_DUTY_2 || "-";
+      document.getElementById("header-shift-aktif").textContent = `Shift: ${cfg.SHIFT_AKTIF || "-"}`;
+      document.getElementById("header-waktu-duty").textContent = `Update: ${cfg.WAKTU_UPDATE_DUTY || "-"}`;
+    }
+
+    async function syncFromGoogleSheet(showNotification = false) {
+      const url = getActiveWebhookUrl();
+      if (!url) {
+        if (showNotification) showToast("Masukkan URL Web App Google Apps Script terlebih dahulu.");
+        return;
+      }
+
+      const icon = document.getElementById("refresh-icon");
+      if (icon) icon.classList.add("animate-spin");
+
+      try {
+        const res = await fetch(url, { method: "GET" });
+        const json = await res.json();
+
+        if (json && json.status === "ok" && json.settings) {
+          saveSettings(json.settings);
+
+          // Gabungkan log terbaru dari server jika tersedia
+          if (Array.isArray(json.logs) && json.logs.length > 0) {
+            const localRecords = getRecords();
+            const mapById = new Map();
+            localRecords.forEach(r => mapById.set(r.id, r));
+            json.logs.forEach(serverRec => {
+              if (serverRec && serverRec.id) mapById.set(serverRec.id, serverRec);
+            });
+            saveRecords(Array.from(mapById.values()));
+          }
+
+          setSyncStatusPill(true);
+          if (showNotification) showToast("✅ Header & 2 Petugas On Duty tersinkron dari Google Sheet!");
+        } else {
+          setSyncStatusPill(false);
+          if (showNotification) showToast("⚠️ Respon server tidak valid. Pastikan doGet() sudah di-deploy.");
+        }
+      } catch (err) {
+        setSyncStatusPill(false);
+        if (showNotification) showToast("❌ Gagal terhubung ke Google Sheet: " + err.message);
+      } finally {
+        if (icon) icon.classList.remove("animate-spin");
+      }
+    }
+
+    function setSyncStatusPill(isOnline) {
+      const pill = document.getElementById("sync-status-pill");
+      if (isOnline) {
+        pill.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Online Sync</span>`;
+      } else {
+        pill.className = "inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30";
+        pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Mode Lokal</span>`;
+      }
+    }
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+
+      document.getElementById("field-tanggal").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("field-jam").value = `${hh}:${min}`;
+    }
+
+    // =========================================================================
+    // RENDER CHECKLIST CARDS + HELPER "CENTANG NORMAL"
+    // =========================================================================
+    function createChecklistCardHTML(area) {
+      const colSpan = area.fullWidth ? "md:col-span-2" : "";
+      const gridCols = area.fullWidth ? "sm:grid-cols-2" : "grid-cols-1";
+      const itemsHTML = area.options.map(opt => {
+        const isIssue = opt.includes("Ada Masalah");
+        return `
+          <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer transition ${isIssue ? 'hover:bg-red-50 text-red-700 font-semibold' : 'hover:bg-slate-100 text-slate-700'}">
+            <input type="checkbox" name="${area.id}" value="${opt}"
+              class="mt-0.5 w-4 h-4 rounded ${isIssue ? 'text-red-600 focus:ring-red-500' : 'text-[#1F4E78] focus:ring-[#1F4E78]'} border-slate-300" />
+            <span class="text-sm leading-snug">${opt}</span>
+          </label>
+        `;
+      }).join("");
+
+      return `
+        <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/60 ${colSpan}">
+          <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <i data-lucide="${area.icon}" class="w-4 h-4 text-[#1F4E78]"></i>
+              <h4 class="font-bold text-sm text-slate-900">${area.title} <span class="text-red-600">*</span></h4>
+            </div>
+            <button type="button" onclick="checkAllNormal('${area.id}')"
+              class="text-[11px] font-bold text-[#1F4E78] hover:text-white hover:bg-[#1F4E78] border border-[#1F4E78]/30 px-2.5 py-1 rounded-lg transition cursor-pointer shrink-0">
+              Centang Normal
+            </button>
+          </div>
+          <div class="grid ${gridCols} gap-1">
+            ${itemsHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    function checkAllNormal(groupName) {
+      const checkboxes = document.querySelectorAll(`input[name="${groupName}"]`);
+      checkboxes.forEach(cb => {
+        if (cb.value.includes("Ada Masalah")) {
+          cb.checked = false;
+        } else {
+          cb.checked = true;
+        }
+      });
+      handleFormLiveUpdate();
+    }
+
+    function renderChecklists() {
+      const container = document.getElementById("area-checklist-container");
+      container.innerHTML = STANDARD_AREAS.map(createChecklistCardHTML).join("");
+
+      const babyContainer = document.getElementById("babytank-checks");
+      babyContainer.innerHTML = BABYTANK_OPTIONS.map(opt => {
+        const isIssue = opt.includes("Ada Masalah");
+        return `
+          <label class="flex items-start gap-2.5 p-2 rounded-lg cursor-pointer transition ${isIssue ? 'hover:bg-red-50 text-red-700 font-semibold' : 'hover:bg-amber-50/60 text-slate-800'}">
+            <input type="checkbox" name="babyTankCheck" value="${opt}"
+              class="mt-0.5 w-4 h-4 rounded ${isIssue ? 'text-red-600 focus:ring-red-500' : 'text-amber-600 focus:ring-amber-500'} border-slate-300" />
+            <span class="text-sm leading-snug">${opt}</span>
+          </label>
+        `;
+      }).join("");
+
+      document.getElementById("pagar-checklist-container").innerHTML = createChecklistCardHTML(PAGAR_AREA);
+    }
+
+    // =========================================================================
+    // LIVE FORM STATE, ANOMALY DETECTOR & PROGRESS BAR
+    // =========================================================================
+    function getCheckedValues(name) {
+      return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+    }
+
+    function getRadioValue(name) {
+      const el = document.querySelector(`input[name="${name}"]:checked`);
+      return el ? el.value : "";
+    }
+
+    function detectAnomalies(formDataObj) {
+      const regex = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i;
+      const masalah = [];
+
+      const checkPairs = [
+        ["Status Listrik Yard", formDataObj.listrik],
+        ["Status CCTV", formDataObj.cctv],
+        ["Kantor 1 & Kantor 2", formDataObj.kantor.join(", ")],
+        ["Mess Karyawan (Lantai 2)", formDataObj.mess.join(", ")],
+        ["Gudang Material", formDataObj.gudangMaterial.join(", ")],
+        ["Gudang Ban", formDataObj.gudangBan.join(", ")],
+        ["Kendaraan Bermalam", formDataObj.kendaraan.join(", ")],
+        ["AREA VITAL: BABY TANK SOLAR", formDataObj.babyTankCheck.join(", ")],
+        ["Pagar Keliling & Gate Utama", formDataObj.pagar.join(", ")],
+        ["Kondisi Inventaris", formDataObj.inventaris],
+        ["Buku Jurnal Patroli", formDataObj.jurnal]
+      ];
+
+      checkPairs.forEach(([label, val]) => {
+        if (val && regex.test(val)) {
+          masalah.push(`• ${label} → ${val}`);
+        }
+      });
+
+      return masalah;
+    }
+
+    function collectCurrentFormState() {
+      return {
+        email: document.getElementById("field-email").value.trim(),
+        tanggal: document.getElementById("field-tanggal").value,
+        jam: document.getElementById("field-jam").value,
+        jenis: document.getElementById("field-jenis").value,
+        keluar1: document.getElementById("field-keluar-1").value.trim(),
+        keluar2: document.getElementById("field-keluar-2").value.trim(),
+        masuk1: document.getElementById("field-masuk-1").value.trim(),
+        masuk2: document.getElementById("field-masuk-2").value.trim(),
+        cuaca: getRadioValue("cuaca"),
+        listrik: getRadioValue("listrik"),
+        cctv: getRadioValue("cctv"),
+        cctvDetail: document.getElementById("field-cctv-detail").value.trim(),
+        cctvSop: getCheckedValues("cctvSop"),
+        kantor: getCheckedValues("kantor"),
+        mess: getCheckedValues("mess"),
+        gudangMaterial: getCheckedValues("gudangMaterial"),
+        gudangBan: getCheckedValues("gudangBan"),
+        kendaraan: getCheckedValues("kendaraan"),
+        babyTankCheck: getCheckedValues("babyTankCheck"),
+        volume: document.getElementById("field-volume").value.trim(),
+        foto: document.getElementById("field-foto").value.trim(),
+        pagar: getCheckedValues("pagar"),
+        kunci: document.getElementById("field-kunci").value.trim(),
+        inventaris: getRadioValue("inventaris"),
+        jurnal: getRadioValue("jurnal"),
+        catatan: document.getElementById("field-catatan").value.trim(),
+        pernyataan: document.getElementById("field-pernyataan").checked
+      };
+    }
+
+    function handleFormLiveUpdate() {
+      const state = collectCurrentFormState();
+
+      // 1. Conditional CCTV Branch
+      const isCctvMati = state.cctv === "Sebagian CCTV Mati" || state.cctv === "Semua CCTV Mati";
+      const cctvBranch = document.getElementById("cctv-contingency-branch");
+      if (isCctvMati) {
+        cctvBranch.classList.remove("hidden");
+      } else {
+        cctvBranch.classList.add("hidden");
+      }
+
+      // 2. Anomaly Detection & Dynamic Required on Catatan
+      const masalah = detectAnomalies(state);
+      const hasAnomaly = masalah.length > 0;
+
+      const liveFormStatus = document.getElementById("live-form-status");
+      if (hasAnomaly) {
+        liveFormStatus.className = "font-bold text-red-800 bg-red-100 border border-red-300 px-2.5 py-0.5 rounded-full";
+        liveFormStatus.textContent = `⚠️ PERLU PERHATIAN (${masalah.length})`;
+      } else {
+        liveFormStatus.className = "font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full";
+        liveFormStatus.textContent = "✅ AMAN / NORMAL";
+      }
+
+      const catatanStar = document.getElementById("catatan-required-star");
+      const catatanBadge = document.getElementById("catatan-badge");
+      const catatanField = document.getElementById("field-catatan");
+      if (hasAnomaly) {
+        catatanStar.classList.remove("hidden");
+        catatanBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300";
+        catatanBadge.textContent = "WAJIB DIISI (Terdeteksi Temuan / Anomali)";
+        catatanField.classList.add("border-red-400", "bg-red-50/30");
+      } else {
+        catatanStar.classList.add("hidden");
+        catatanBadge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+        catatanBadge.textContent = "Opsional (Wajib jika ada temuan masalah)";
+        catatanField.classList.remove("border-red-400", "bg-red-50/30");
+      }
+
+      // 3. Volume Delta
+      updateVolumeDelta(state.volume);
+
+      // 4. Progress Bar Calculation
+      let totalSteps = 22;
+      let completedSteps = 0;
+
+      if (state.tanggal) completedSteps++;
+      if (state.jam) completedSteps++;
+      if (state.jenis) completedSteps++;
+      if (state.keluar1) completedSteps++;
+      if (state.keluar2) completedSteps++;
+      if (state.masuk1) completedSteps++;
+      if (state.masuk2) completedSteps++;
+      if (state.cuaca) completedSteps++;
+      if (state.listrik) completedSteps++;
+      if (state.cctv) completedSteps++;
+
+      if (isCctvMati) {
+        totalSteps += 2;
+        if (state.cctvDetail) completedSteps++;
+        if (state.cctvSop.length === 3) completedSteps++;
+      }
+
+      if (state.kantor.length > 0) completedSteps++;
+      if (state.mess.length > 0) completedSteps++;
+      if (state.gudangMaterial.length > 0) completedSteps++;
+      if (state.gudangBan.length > 0) completedSteps++;
+      if (state.kendaraan.length > 0) completedSteps++;
+      if (state.babyTankCheck.length > 0) completedSteps++;
+      if (state.volume !== "" && !isNaN(Number(state.volume))) completedSteps++;
+      if (state.foto) completedSteps++;
+      if (state.pagar.length > 0) completedSteps++;
+      if (state.kunci) completedSteps++;
+      if (state.inventaris) completedSteps++;
+      if (state.jurnal) completedSteps++;
+      if (state.pernyataan) completedSteps++;
+
+      if (hasAnomaly) {
+        totalSteps += 1;
+        if (state.catatan) completedSteps++;
+      }
+
+      const pct = Math.min(100, Math.round((completedSteps / totalSteps) * 100));
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+      document.getElementById("progress-text").textContent = `${pct}% Lengkap`;
+    }
+
+    function updateVolumeDelta(currentVolumeStr) {
+      const box = document.getElementById("volume-delta-box");
+      const records = getRecords();
+      if (!records.length) {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200";
+        box.innerHTML = "Belum ada riwayat sebelumnya sebagai pembanding.";
+        return;
+      }
+
+      const lastRecord = records[records.length - 1];
+      const prevVol = Number(lastRecord.volume);
+
+      if (currentVolumeStr === "" || isNaN(Number(currentVolumeStr))) {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200";
+        box.innerHTML = `Volume shift terakhir (${lastRecord.tanggal} ${lastRecord.jam}): <strong>${prevVol} liter</strong>`;
+        return;
+      }
+
+      const currVol = Number(currentVolumeStr);
+      const diff = currVol - prevVol;
+
+      if (diff === 0) {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium";
+        box.innerHTML = `✅ Sama persis dengan shift terakhir (<strong>${prevVol} L</strong> &rarr; selisih 0 L).`;
+      } else if (diff > 0) {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-medium";
+        box.innerHTML = `ℹ️ Bertambah <strong>+${diff} liter</strong> dari shift terakhir (${prevVol} L).`;
+      } else if (diff >= -15) {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-medium";
+        box.innerHTML = `⚠️ Berkurang <strong>${diff} liter</strong> dari shift terakhir (${prevVol} L). Pastikan sesuai pemakaian operasional.`;
+      } else {
+        box.className = "mt-2.5 text-xs p-2.5 rounded-lg bg-red-50 text-red-900 border border-red-300 font-bold";
+        box.innerHTML = `🚨 PENYUSUTAN SIGNIFIKAN: <strong>${diff} liter</strong> dari shift terakhir (${prevVol} L)! Wajib jelaskan di catatan.`;
+      }
+    }
+
+    // =========================================================================
+    // FORM VALIDATION & SUBMISSION
+    // =========================================================================
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const state = collectCurrentFormState();
+      const masalah = detectAnomalies(state);
+      const isCctvMati = state.cctv === "Sebagian CCTV Mati" || state.cctv === "Semua CCTV Mati";
+
+      const errors = [];
+      if (!state.tanggal) errors.push("Tanggal Serah Terima wajib diisi.");
+      if (!state.jam) errors.push("Jam Serah Terima wajib diisi.");
+      if (!state.jenis) errors.push("Jenis Serah Terima (Pagi/Malam) wajib dipilih.");
+      if (!state.keluar1) errors.push("Nama Petugas Shift Keluar 1 (Danru / Utama) wajib diisi.");
+      if (!state.keluar2) errors.push("Nama Petugas Shift Keluar 2 (Anggota) wajib diisi.");
+      if (!state.masuk1) errors.push("Nama Petugas Shift Masuk 1 (Danru / Utama) wajib diisi.");
+      if (!state.masuk2) errors.push("Nama Petugas Shift Masuk 2 (Anggota) wajib diisi.");
+      if (!state.cuaca) errors.push("Cuaca Saat Ini wajib dipilih.");
+      if (!state.listrik) errors.push("Status Listrik Yard wajib dipilih.");
+      if (!state.cctv) errors.push("Status CCTV wajib dipilih.");
+
+      if (isCctvMati) {
+        if (!state.cctvDetail) errors.push("Area CCTV yang mati & alasan wajib diisi.");
+        if (state.cctvSop.length < 3) errors.push("Seluruh 3 poin Konfirmasi SOP Contingency CCTV Mati wajib dicentang.");
+      }
+
+      if (state.kantor.length === 0) errors.push("Checklist area Kantor 1 & Kantor 2 minimal pilih 1.");
+      if (state.mess.length === 0) errors.push("Checklist area Mess Karyawan (Lantai 2) minimal pilih 1.");
+      if (state.gudangMaterial.length === 0) errors.push("Checklist area Gudang Material minimal pilih 1.");
+      if (state.gudangBan.length === 0) errors.push("Checklist area Gudang Ban minimal pilih 1.");
+      if (state.kendaraan.length === 0) errors.push("Checklist area Kendaraan Bermalam minimal pilih 1.");
+      if (state.babyTankCheck.length === 0) errors.push("Checklist AREA VITAL: BABY TANK SOLAR minimal pilih 1.");
+      if (state.volume === "" || isNaN(Number(state.volume))) errors.push("Indikator / Volume Baby Tank (liter) wajib diisi angka.");
+      if (!state.foto) errors.push("Link Foto Bukti Area Baby Tank wajib diisi.");
+      if (state.pagar.length === 0) errors.push("Checklist Pagar Keliling & Gate Utama minimal pilih 1.");
+      if (!state.kunci) errors.push("Jumlah & Kondisi Kunci wajib diisi.");
+      if (!state.inventaris) errors.push("Kondisi Inventaris wajib dipilih.");
+      if (!state.jurnal) errors.push("Buku Jurnal Patroli Shift Sebelumnya wajib dipilih.");
+
+      if (masalah.length > 0 && !state.catatan) {
+        errors.push("Catatan Kejadian / Detail Temuan wajib diisi karena terdeteksi kondisi bermasalah/padam/mati.");
+      }
+
+      if (!state.pernyataan) {
+        errors.push("Kotak centang PERNYATAAN TANGGUNG JAWAB wajib dicentang.");
+      }
+
+      const errorBox = document.getElementById("form-error-box");
+      const errorList = document.getElementById("form-error-list");
+
+      if (errors.length > 0) {
+        errorList.innerHTML = errors.map(err => `<li>${err}</li>`).join("");
+        errorBox.classList.remove("hidden");
+        errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      errorBox.classList.add("hidden");
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const formattedTimestamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      const record = {
+        id: "BKP-" + now.getTime(),
+        isSample: false,
+        waktu: formattedTimestamp,
+        ...state,
+        email: state.email || "pos.security.bkp@gmail.com",
+        volume: Number(state.volume),
+        catatan: state.catatan || "-",
+        masalah: masalah,
+        status: masalah.length > 0 ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
+      };
+
+      // 1. Simpan ke riwayat lokal
+      const records = getRecords();
+      records.push(record);
+      saveRecords(records);
+
+      // 2. Update Real-Time 2 Petugas On Duty di Header secara instan
+      saveSettings({
+        ON_DUTY_1: record.masuk1,
+        ON_DUTY_2: record.masuk2,
+        SHIFT_AKTIF: record.jenis,
+        WAKTU_UPDATE_DUTY: `${record.tanggal} ${record.jam}`
+      });
+
+      // 3. Siapkan Preview WhatsApp
+      const waText = formatWhatsAppMessage(record);
+      document.getElementById("wa-preview-text").value = waText;
+      document.getElementById("wa-direct-link").href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+
+      const modalHeader = document.getElementById("wa-modal-header");
+      modalHeader.className = record.masalah.length > 0
+        ? "bg-amber-600 text-white px-5 py-4 flex items-center justify-between"
+        : "bg-emerald-700 text-white px-5 py-4 flex items-center justify-between";
+
+      // 4. Kirim ke Google Apps Script Webhook (jika URL dikonfigurasi)
+      sendToWebhookIfConfigured(record);
+
+      // 5. Tampilkan Modal Konfirmasi
+      document.getElementById("wa-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function formatWhatsAppMessage(d) {
+      const reguKeluar = `${d.keluar1} & ${d.keluar2}`;
+      const reguMasuk = `${d.masuk1} & ${d.masuk2}`;
+
+      let p =
+        `🔔 *SERAH TERIMA SHIFT SECURITY*\n` +
+        `🏢 BKP Yard Sp. Perawang — OMSS\n` +
+        `━━━━━━━━━━━━━━━━━━\n` +
+        `📅 Tanggal : ${d.tanggal}\n` +
+        `🕐 Jam     : ${d.jam}\n` +
+        `🔁 Shift   : ${d.jenis}\n\n` +
+        `👤 Keluar (2) : ${reguKeluar}\n` +
+        `👤 Masuk  (2) : ${reguMasuk}\n\n` +
+        `🌤️ Cuaca   : ${d.cuaca}\n` +
+        `⚡ Listrik : ${d.listrik}\n` +
+        `📹 CCTV    : ${d.cctv}\n` +
+        `⛽ Baby Tank : ${d.volume} liter\n` +
+        `📒 Jurnal  : ${d.jurnal}\n\n` +
+        `📌 STATUS: *${d.status}*\n`;
+
+      if (d.masalah && d.masalah.length > 0) {
+        p += `\n⚠️ *Temuan yang harus ditindaklanjuti:*\n${d.masalah.join("\n")}\n`;
+      }
+
+      if (/Mati/i.test(d.cctv)) {
+        p +=
+          `\n🚨 *CCTV TIDAK BEROPERASI!*\n` +
+          `Wajib jalankan SOP Contingency:\n` +
+          `✅ Patroli fisik tiap 1 jam (Catatan Wajib No. 12)\n` +
+          `✅ Cek Baby Tank, Gudang & area belakang (No. 17)\n` +
+          `✅ Foto BARU tiap patroli (No. 15)\n`;
+      }
+
+      if (d.catatan && d.catatan !== "-") {
+        p += `\n📝 Catatan: ${d.catatan}\n`;
+      }
+
+      p +=
+        `\n📸 Foto bukti: ${d.foto}` +
+        `\n🧑‍💻 Pengisi: ${d.email}` +
+        `\n🕒 Tercatat: ${d.waktu}` +
+        `\n━━━━━━━━━━━━━━━━━━\n_Notifikasi otomatis Sistem HSE BKP_`;
+
+      return p;
+    }
+
+    async function sendToWebhookIfConfigured(record) {
+      const url = getActiveWebhookUrl();
+      const banner = document.getElementById("webhook-sync-banner");
+
+      if (!url) {
+        banner.className = "text-xs p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 flex items-center gap-2";
+        banner.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 shrink-0 text-amber-600"></i><span>Webhook Google Sheet belum diatur. Header diperbarui di perangkat ini — silakan klik <strong>Kirim Langsung via WhatsApp</strong> di bawah.</span>`;
+        return;
+      }
+
+      banner.className = "text-xs p-3 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 flex items-center gap-2";
+      banner.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 shrink-0 text-blue-600 animate-spin"></i><span>Mengirim data ke Google Sheet, memperbarui Tab SETTINGS &amp; memicu WA Fonnte...</span>`;
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        });
+        banner.className = "text-xs p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 flex items-center gap-2 font-medium";
+        banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i><span>✅ Terkirim ke Google Sheet, Tab SETTINGS (2 Petugas On Duty) &amp; Notifikasi WhatsApp Fonnte!</span>`;
+        setSyncStatusPill(true);
+      } catch (err) {
+        banner.className = "text-xs p-3 rounded-xl bg-red-50 text-red-900 border border-red-200 flex items-center gap-2";
+        banner.innerHTML = `<i data-lucide="x-circle" class="w-4 h-4 shrink-0 text-red-600"></i><span>Gagal menghubungi Google Script (${err.message}). Gunakan tombol WhatsApp manual di bawah.</span>`;
+      }
+      lucide.createIcons();
+    }
+
+    function resetFormConfirm() {
+      document.getElementById("handover-form").reset();
+      document.getElementById("form-error-box").classList.add("hidden");
+      setDefaultDateTime();
+      handleFormLiveUpdate();
+      showToast("Formulir berhasil di-reset.");
+    }
+
+    // =========================================================================
+    // DASHBOARD & RIWAYAT RENDERING
+    // =========================================================================
+    function renderDashboard() {
+      const records = getRecords();
+      document.getElementById("history-count-badge").textContent = records.length;
+
+      const total = records.length;
+      const alertCount = records.filter(r => r.masalah && r.masalah.length > 0).length;
+      const normalCount = total - alertCount;
+
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-normal").textContent = normalCount;
+      document.getElementById("kpi-alert").textContent = alertCount;
+
+      if (total > 0) {
+        const latest = records[records.length - 1];
+        document.getElementById("kpi-volume").textContent = `${latest.volume} L`;
+        document.getElementById("kpi-volume-sub").textContent = `${latest.tanggal} (${latest.jam})`;
+      } else {
+        document.getElementById("kpi-volume").textContent = "- L";
+        document.getElementById("kpi-volume-sub").textContent = "Belum ada data";
+      }
+
+      // Baby Tank Chart
+      const chartEl = document.getElementById("babytank-chart");
+      const alertPill = document.getElementById("babytank-alert-pill");
+      const recentSix = records.slice(-6);
+
+      if (recentSix.length === 0) {
+        chartEl.innerHTML = `<div class="col-span-full text-center text-xs text-slate-500 py-4">Belum ada data volume Baby Tank.</div>`;
+        alertPill.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600";
+        alertPill.textContent = "Menunggu Data";
+      } else {
+        const maxVol = Math.max(...recentSix.map(r => Number(r.volume) || 1), 1000);
+        let dropDetected = false;
+
+        chartEl.innerHTML = recentSix.map((r, idx) => {
+          const vol = Number(r.volume) || 0;
+          const pct = Math.min(100, Math.max(12, Math.round((vol / maxVol) * 100)));
+          let deltaBadge = `<span class="text-[10px] text-slate-400">Awal</span>`;
+          let barColor = "bg-emerald-500";
+
+          if (idx > 0) {
+            const prev = Number(recentSix[idx - 1].volume) || 0;
+            const diff = vol - prev;
+            if (diff < -15) {
+              dropDetected = true;
+              barColor = "bg-red-500";
+              deltaBadge = `<span class="text-[10px] font-bold text-red-600">${diff} L</span>`;
+            } else if (diff < 0) {
+              barColor = "bg-amber-500";
+              deltaBadge = `<span class="text-[10px] font-semibold text-amber-700">${diff} L</span>`;
+            } else if (diff > 0) {
+              barColor = "bg-blue-500";
+              deltaBadge = `<span class="text-[10px] font-semibold text-blue-600">+${diff} L</span>`;
+            } else {
+              deltaBadge = `<span class="text-[10px] text-emerald-600">0 L</span>`;
+            }
+          }
+
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-slate-800">${vol} L</span>
+                ${deltaBadge}
+              </div>
+              <div class="w-full h-16 bg-slate-200 rounded-lg flex items-end overflow-hidden p-0.5">
+                <div class="${barColor} w-full rounded-md transition-all" style="height: ${pct}%"></div>
+              </div>
+              <div class="text-[10px] text-slate-500 mt-2 truncate">${r.tanggal} &bull; ${r.jam}</div>
+            </div>
+          `;
+        }).join("");
+
+        if (dropDetected) {
+          alertPill.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-red-100 text-red-800 border border-red-300";
+          alertPill.textContent = "🚨 Terdeteksi Penyusutan > 15 Liter";
+        } else {
+          alertPill.className = "text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200";
+          alertPill.textContent = "✅ Volume Terpantau Normal";
+        }
+      }
+
+      // Filter & Search Table
+      const query = (document.getElementById("search-history").value || "").toLowerCase();
+      const statusFilter = document.getElementById("filter-status").value;
+
+      const filtered = [...records].reverse().filter(r => {
+        const isAlert = r.masalah && r.masalah.length > 0;
+        if (statusFilter === "NORMAL" && isAlert) return false;
+        if (statusFilter === "ALERT" && !isAlert) return false;
+
+        if (query) {
+          const hay = `${r.tanggal} ${r.keluar1} ${r.keluar2} ${r.masuk1} ${r.masuk2} ${r.catatan} ${r.cctv}`.toLowerCase();
+          return hay.includes(query);
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("history-table-body");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-sm">Tidak ada riwayat serah terima yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const isAlert = r.masalah && r.masalah.length > 0;
+        const badgeClass = isAlert
+          ? "bg-red-100 text-red-800 border border-red-200"
+          : "bg-emerald-100 text-emerald-800 border border-emerald-200";
+        const sampleTag = r.isSample ? `<span class="ml-1.5 text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">Sampel</span>` : "";
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${r.tanggal} &bull; ${r.jam}${sampleTag}</div>
+              <div class="text-xs text-slate-500">${r.jenis}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs text-slate-500">Keluar: <strong class="text-slate-800">${r.keluar1} &amp; ${r.keluar2}</strong></div>
+              <div class="text-xs text-slate-500">Masuk: <strong class="text-emerald-800">${r.masuk1} &amp; ${r.masuk2}</strong></div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-medium text-slate-800">${r.cuaca} &bull; ${r.listrik}</div>
+              <div class="text-xs ${/Mati/i.test(r.cctv) ? 'text-red-600 font-bold' : 'text-slate-500'}">CCTV: ${r.cctv}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${r.volume} Liter</div>
+              <a href="${r.foto}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-600 hover:underline inline-flex items-center gap-1">
+                <span>Foto Bukti</span><i data-lucide="external-link" class="w-3 h-3"></i>
+              </a>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-lg ${badgeClass}">
+                ${r.status}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="openDetailModal('${r.id}')"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+                Detail
+              </button>
+              <button type="button" onclick="reopenWAModal('${r.id}')"
+                class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition cursor-pointer" title="Lihat Format WA">
+                WA
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      lucide.createIcons();
+    }
+
+    function openDetailModal(id) {
+      const record = getRecords().find(r => r.id === id);
+      if (!record) return;
+
+      const row = (k, v) => `
+        <div class="grid grid-cols-1 sm:grid-cols-3 py-2 border-b border-slate-100 gap-1">
+          <div class="font-semibold text-slate-600">${k}</div>
+          <div class="sm:col-span-2 text-slate-900">${v}</div>
+        </div>
+      `;
+
+      const masalahHTML = (record.masalah && record.masalah.length > 0)
+        ? `<div class="bg-red-50 border border-red-200 rounded-xl p-3 text-red-900 text-xs space-y-1">
+             <div class="font-bold">⚠️ Temuan Perlu Tindak Lanjut:</div>
+             <div>${record.masalah.join("<br>")}</div>
+           </div>`
+        : "";
+
+      document.getElementById("detail-modal-content").innerHTML = `
+        <div class="flex items-center justify-between bg-slate-100 p-3 rounded-xl">
+          <span class="font-bold text-slate-800">${record.status}</span>
+          <span class="text-xs text-slate-500">Tercatat: ${record.waktu}</span>
+        </div>
+        ${masalahHTML}
+        <div class="divide-y divide-slate-100">
+          ${row("Tanggal & Jam", `${record.tanggal} — ${record.jam}`)}
+          ${row("Jenis Shift", record.jenis)}
+          ${row("Regu Keluar (2 Orang)", `1. ${record.keluar1} &nbsp;|&nbsp; 2. ${record.keluar2}`)}
+          ${row("Regu Masuk (2 Orang)", `1. ${record.masuk1} &nbsp;|&nbsp; 2. ${record.masuk2}`)}
+          ${row("Cuaca / Listrik / CCTV", `${record.cuaca} / ${record.listrik} / ${record.cctv}`)}
+          ${record.cctvDetail && record.cctvDetail !== "-" ? row("Detail CCTV Mati", record.cctvDetail) : ""}
+          ${row("Kantor 1 & 2", (record.kantor || []).join(", "))}
+          ${row("Mess Karyawan", (record.mess || []).join(", "))}
+          ${row("Gudang Material", (record.gudangMaterial || []).join(", "))}
+          ${row("Gudang Ban", (record.gudangBan || []).join(", "))}
+          ${row("Kendaraan Bermalam", (record.kendaraan || []).join(", "))}
+          ${row("⭐ Baby Tank Solar", `${(record.babyTankCheck || []).join(", ")} (<strong>${record.volume} liter</strong>)`)}
+          ${row("Link Foto Bukti", `<a href="${record.foto}" target="_blank" class="text-blue-600 underline break-all">${record.foto}</a>`)}
+          ${row("Pagar & Gate Utama", (record.pagar || []).join(", "))}
+          ${row("Kunci & Inventaris", `${record.kunci} | ${record.inventaris}`)}
+          ${row("Buku Jurnal Patroli", record.jurnal)}
+          ${row("Catatan Khusus", record.catatan)}
+          ${row("Email Pengisi", record.email || "-")}
+        </div>
+      `;
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function reopenWAModal(id) {
+      const record = getRecords().find(r => r.id === id);
+      if (!record) return;
+      const waText = formatWhatsAppMessage(record);
+      document.getElementById("wa-preview-text").value = waText;
+      document.getElementById("wa-direct-link").href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+      document.getElementById("wa-modal").classList.remove("hidden");
+    }
+
+    function clearSampleData() {
+      const nonSample = getRecords().filter(r => !r.isSample);
+      saveRecords(nonSample);
+      showToast("Data sampel berhasil dihapus.");
+    }
+
+    function exportCSV() {
+      const records = getRecords();
+      if (!records.length) {
+        showToast("Tidak ada data untuk diekspor.");
+        return;
+      }
+
+      const headers = [
+        "Timestamp", "Tanggal", "Jam", "Shift",
+        "Petugas Keluar 1", "Petugas Keluar 2", "Petugas Masuk 1", "Petugas Masuk 2",
+        "Cuaca", "Listrik", "Status CCTV", "Detail CCTV", "Kantor", "Mess", "Gudang Material",
+        "Gudang Ban", "Kendaraan", "Baby Tank Check", "Volume (L)", "Link Foto", "Pagar & Gate",
+        "Kunci", "Inventaris", "Jurnal", "Catatan", "Email", "Status"
+      ];
+
+      const esc = val => `"${String(val || "").replace(/"/g, '""')}"`;
+
+      const rows = records.map(r => [
+        r.waktu, r.tanggal, r.jam, r.jenis,
+        r.keluar1, r.keluar2, r.masuk1, r.masuk2,
+        r.cuaca, r.listrik, r.cctv, r.cctvDetail,
+        (r.kantor || []).join("; "), (r.mess || []).join("; "),
+        (r.gudangMaterial || []).join("; "), (r.gudangBan || []).join("; "),
+        (r.kendaraan || []).join("; "), (r.babyTankCheck || []).join("; "),
+        r.volume, r.foto, (r.pagar || []).join("; "),
+        r.kunci, r.inventaris, r.jurnal, r.catatan, r.email, r.status
+      ].map(esc).join(","));
+
+      const csvContent = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `SERAH_TERIMA_SHIFT_BKP_YARD_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV berhasil diunduh.");
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION, WEBHOOK CONFIG, SHAREABLE URL & CLIPBOARD
+    // =========================================================================
+    function switchTab(tabName) {
+      ["form", "dashboard", "integration"].forEach(name => {
+        const view = document.getElementById(`view-${name}`);
+        const btn = document.getElementById(`tab-btn-${name}`);
+        if (name === tabName) {
+          view.classList.remove("hidden");
+          btn.className = "nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap bg-white text-[#163857] shadow";
+        } else {
+          view.classList.add("hidden");
+          btn.className = "nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap text-blue-100 hover:bg-white/10";
+        }
+      });
+      if (tabName === "dashboard") renderDashboard();
+    }
+
+    function getActiveWebhookUrl() {
+      return localStorage.getItem(STORAGE_KEY_WEBHOOK) || DEFAULT_WEBHOOK_URL || "";
+    }
+
+    function loadWebhookConfig() {
+      const url = getActiveWebhookUrl();
+      document.getElementById("webhook-url-input").value = url;
+      const dot = document.getElementById("webhook-indicator");
+      const statusText = document.getElementById("webhook-status-text");
+      const shareBox = document.getElementById("shareable-link-box");
+      const shareInput = document.getElementById("shareable-url-output");
+
+      if (url) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        statusText.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i><span class="text-emerald-700 font-semibold">URL Web App Google Apps Script terpasang.</span>`;
+        const baseUrl = window.location.origin + window.location.pathname;
+        shareInput.value = `${baseUrl}?api=${encodeURIComponent(url)}`;
+        shareBox.classList.remove("hidden");
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        statusText.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-blue-600"></i><span>Belum ada URL Webhook. Data disimpan secara lokal di browser.</span>`;
+        shareBox.classList.add("hidden");
+      }
+    }
+
+    function saveWebhookConfig() {
+      const val = document.getElementById("webhook-url-input").value.trim();
+      localStorage.setItem(STORAGE_KEY_WEBHOOK, val);
+      loadWebhookConfig();
+      lucide.createIcons();
+      showToast(val ? "URL Webhook Google Apps Script disimpan!" : "URL Webhook dikosongkan.");
+      if (val) syncFromGoogleSheet(true);
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const temp = document.createElement("textarea");
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+      showToast(successMsg);
+    }
+
+    function copyWAMessage() {
+      copyTextFallback(document.getElementById("wa-preview-text").value, "Pesan WhatsApp berhasil disalin!");
+    }
+
+    function copyAppsScriptCode() {
+      copyTextFallback(document.getElementById("apps-script-snippet").textContent, "Kode Google Apps Script berhasil disalin!");
+    }
+
+    function copyShareableUrl() {
+      copyTextFallback(document.getElementById("shareable-url-output").value, "Link siap pakai untuk petugas berhasil disalin!");
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add("hidden");
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
