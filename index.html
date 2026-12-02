@@ -1805,8 +1805,27 @@ LANGKAH PERBAIKAN CEPAT:
       return "handover";
     }
 
+    function toLocalIsoDate(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      const dmyMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      return "";
+    }
+
     function renderDashboard() {
-      const logs = appState.logs || [];
+      const logs = (appState.logs || []).filter(item =>
+        (item.masuk1 && item.masuk1 !== "-") ||
+        (item.keluar1 && item.keluar1 !== "-") ||
+        (item.foto && String(item.foto).trim() !== "") ||
+        (item.volume && String(item.volume).trim() !== "")
+      );
       const latest = logs[0];
 
       // Status Yard
@@ -1817,10 +1836,14 @@ LANGKAH PERBAIKAN CEPAT:
         statusEl.textContent = isWarn ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
         statusEl.className = `text-lg font-extrabold mt-1 ${isWarn ? "text-red-700" : "text-emerald-700"}`;
         cctvEl.textContent = `CCTV: ${latest.cctv || "Semua Aktif"} • Listrik: ${latest.listrik || "Normal"}`;
+      } else {
+        statusEl.textContent = "✅ AMAN / NORMAL";
+        statusEl.className = "text-lg font-extrabold text-emerald-700 mt-1";
+        cctvEl.textContent = "Menunggu laporan masuk dari pos";
       }
 
       // Volume Baby Tank & Delta
-      const volLogs = logs.filter(l => l.volume && !isNaN(Number(l.volume)));
+      const volLogs = logs.filter(l => l.volume !== undefined && l.volume !== null && String(l.volume).trim() !== "" && !isNaN(Number(l.volume)));
       const volEl = document.getElementById("dashSolarVol");
       const deltaEl = document.getElementById("dashSolarDelta");
       const timeEl = document.getElementById("dashSolarTime");
@@ -1833,7 +1856,14 @@ LANGKAH PERBAIKAN CEPAT:
           const diff = curVol - prevVol;
           deltaEl.textContent = `${diff >= 0 ? "+" : ""}${diff} L`;
           deltaEl.className = `text-xs font-bold px-2 py-0.5 rounded ${diff < -20 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`;
+        } else {
+          deltaEl.textContent = "Tercatat";
+          deltaEl.className = "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700";
         }
+      } else {
+        volEl.textContent = "- L";
+        deltaEl.textContent = "0 L";
+        timeEl.textContent = "Belum ada angka volume tercatat";
       }
 
       // Grafik Batang Volume
@@ -1843,33 +1873,40 @@ LANGKAH PERBAIKAN CEPAT:
         const maxVal = Math.max(...recent.map(r => Number(r.volume)), 100);
         chartBox.innerHTML = recent.map(r => {
           const v = Number(r.volume);
-          const pct = Math.max(15, Math.round((v / maxVal) * 100));
+          const pct = Math.max(18, Math.round((v / maxVal) * 100));
           const lbl = formatCleanDateTime(r.tanggal, r.jam, "").split(" ").pop() || "-";
           return `
-            <div class="flex-1 min-w-[44px] flex flex-col items-center gap-1">
+            <div class="flex-1 min-w-[48px] flex flex-col items-center gap-1">
               <span class="text-[10px] font-extrabold text-slate-700">${v}L</span>
-              <div class="w-full max-w-[34px] bg-slate-200 rounded-t-lg h-24 flex items-end overflow-hidden">
+              <div class="w-full max-w-[36px] bg-slate-200 rounded-t-lg h-24 flex items-end overflow-hidden">
                 <div class="w-full bg-amber-500 rounded-t-lg transition-all" style="height: ${pct}%"></div>
               </div>
               <span class="text-[10px] text-slate-500 font-medium">${lbl}</span>
             </div>
           `;
         }).join("");
+      } else {
+        chartBox.innerHTML = `<div class="w-full text-center text-xs text-slate-400 my-auto">Belum ada data volume Baby Tank.</div>`;
       }
 
-      // Hitung aktivitas hari ini & alerts
-      const todayIso = new Date().toISOString().slice(0, 10);
-      let cShift = 0, cPatrol = 0, cGoods = 0, cAlerts = 0;
+      // Hitung aktivitas hari ini, total keseluruhan & alerts
+      const todayIso = toLocalIsoDate(new Date());
+      let cToday = 0, cShift = 0, cPatrol = 0, cGoods = 0, cAlerts = 0;
       const alertsHtml = [];
 
       logs.forEach(item => {
         const type = inferLogType(item);
         const dtStr = formatCleanDateTime(item.tanggal, item.jam, item.timestamp);
-        if (String(item.tanggal || "").includes(todayIso) || dtStr.includes(todayIso)) {
-          if (type === "handover") cShift++;
-          else if (type === "patrol") cPatrol++;
-          else cGoods++;
+        const itemIso = toLocalIsoDate(item.tanggal) || toLocalIsoDate(item.timestamp);
+
+        if (type === "handover") cShift++;
+        else if (type === "patrol") cPatrol++;
+        else cGoods++;
+
+        if (itemIso === todayIso) {
+          cToday++;
         }
+
         if (String(item.status || "").includes("PERHATIAN")) {
           cAlerts++;
           if (alertsHtml.length < 5) {
@@ -1883,19 +1920,21 @@ LANGKAH PERBAIKAN CEPAT:
         }
       });
 
-      document.getElementById("dashTodayCount").textContent = `${cShift + cPatrol + cGoods} Laporan`;
-      document.getElementById("dashTodayBreakdown").textContent = `Shift: ${cShift} • Patroli: ${cPatrol} • Gate: ${cGoods}`;
+      document.getElementById("dashTodayCount").textContent = `${cToday} Hari Ini`;
+      document.getElementById("dashTodayBreakdown").textContent = `Total: ${logs.length} (Shift: ${cShift} • Patroli: ${cPatrol} • Gate: ${cGoods})`;
       const alertCountEl = document.getElementById("dashAlertCount");
       alertCountEl.textContent = `${cAlerts} Temuan`;
       alertCountEl.className = `text-2xl font-extrabold mt-1 ${cAlerts > 0 ? "text-red-700" : "text-emerald-700"}`;
-      if (alertsHtml.length) {
-        document.getElementById("dashAlertsList").innerHTML = alertsHtml.join("");
-      }
+      document.getElementById("dashAlertsList").innerHTML = alertsHtml.length
+        ? alertsHtml.join("")
+        : `<div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Tidak ada peringatan aktif.</div>`;
 
-      // Feed 6 aktivitas terbaru
+      // Feed 8 aktivitas terbaru
       const feedEl = document.getElementById("dashFeedList");
       if (logs.length) {
-        feedEl.innerHTML = logs.slice(0, 6).map(item => buildLogCardHtml(item)).join("");
+        feedEl.innerHTML = logs.slice(0, 8).map(item => buildLogCardHtml(item)).join("");
+      } else {
+        feedEl.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">Belum ada aktivitas operasional tercatat.</div>`;
       }
     }
 
@@ -2192,24 +2231,56 @@ function doGet(e) {
     const sShift = ss.getSheetByName(CONFIG.SHEET_SHIFT);
     if (sShift && sShift.getLastRow() > 1) {
       const data = sShift.getDataRange().getValues();
+      const headers = data[0].map(h => String(h || "").toLowerCase());
+      const findCol = (keywords, fallback) => {
+        for (let k = 0; k < keywords.length; k++) {
+          const idx = headers.findIndex(h => h.indexOf(keywords[k]) !== -1);
+          if (idx !== -1) return idx;
+        }
+        return fallback;
+      };
+
+      const cTgl = findCol(["tanggal"], 1);
+      const cJam = findCol(["jam serah", "jam patroli", "jam"], 2);
+      const cJenis = findCol(["jenis serah", "jenis", "shift"], 3);
+      const cKeluar1 = findCol(["keluar 1"], 4);
+      const cKeluar2 = findCol(["keluar 2"], 5);
+      const cMasuk1 = findCol(["masuk 1", "petugas 1"], 6);
+      const cMasuk2 = findCol(["masuk 2", "petugas 2"], 7);
+      const cCuaca = findCol(["cuaca"], 8);
+      const cListrik = findCol(["listrik"], 9);
+      const cCctv = findCol(["status cctv", "cctv"], 10);
+      const cVol = findCol(["volume", "indikator"], 18);
+      const cFoto = findCol(["foto"], 19);
+      const cCat = findCol(["catatan"], 24);
+      const cStat = findCol(["status validasi", "status akhir", "status"], 26);
+
       for (let i = data.length - 1; i >= 1 && logs.length < 40; i--) {
         const r = data[i];
+        const masuk1Val = r[cMasuk1] ? String(r[cMasuk1]) : (r[6] ? String(r[6]) : "");
+        const keluar1Val = r[cKeluar1] ? String(r[cKeluar1]) : (r[4] ? String(r[4]) : "");
+        const fotoVal = r[cFoto] ? String(r[cFoto]) : (r[19] ? String(r[19]) : "");
+        const volRaw = (r[cVol] !== "" && r[cVol] !== null && r[cVol] !== undefined) ? String(r[cVol]) : (r[18] ? String(r[18]) : "");
+
+        // Lewati baris kosong sisa tes form lama
+        if (!masuk1Val && !keluar1Val && !fotoVal && !volRaw) continue;
+
         const entry = {
           timestamp: r[0] ? String(r[0]) : "",
-          tanggal: r[1] ? String(r[1]) : "",
-          jam: r[2] ? String(r[2]) : "",
-          jenis: r[3] ? String(r[3]) : "",
-          keluar1: r[4] ? String(r[4]) : "",
-          keluar2: r[5] ? String(r[5]) : "",
-          masuk1: r[6] ? String(r[6]) : "",
-          masuk2: r[7] ? String(r[7]) : "",
-          cuaca: r[8] ? String(r[8]) : "",
-          listrik: r[9] ? String(r[9]) : "",
-          cctv: r[10] ? String(r[10]) : "",
-          volume: r[18] ? String(r[18]) : "",
-          foto: r[19] ? String(r[19]) : "",
-          catatan: r[24] ? String(r[24]) : "",
-          status: r[26] ? String(r[26]) : "✅ AMAN / NORMAL"
+          tanggal: r[cTgl] ? String(r[cTgl]) : (r[1] ? String(r[1]) : ""),
+          jam: r[cJam] ? String(r[cJam]) : (r[2] ? String(r[2]) : ""),
+          jenis: r[cJenis] ? String(r[cJenis]) : (r[3] ? String(r[3]) : ""),
+          keluar1: keluar1Val,
+          keluar2: r[cKeluar2] ? String(r[cKeluar2]) : (r[5] ? String(r[5]) : ""),
+          masuk1: masuk1Val,
+          masuk2: r[cMasuk2] ? String(r[cMasuk2]) : (r[7] ? String(r[7]) : ""),
+          cuaca: r[cCuaca] ? String(r[cCuaca]) : (r[8] ? String(r[8]) : ""),
+          listrik: r[cListrik] ? String(r[cListrik]) : (r[9] ? String(r[9]) : ""),
+          cctv: r[cCctv] ? String(r[cCctv]) : (r[10] ? String(r[10]) : ""),
+          volume: volRaw,
+          foto: fotoVal,
+          catatan: r[cCat] ? String(r[cCat]) : (r[24] ? String(r[24]) : ""),
+          status: r[cStat] ? String(r[cStat]) : (r[26] ? String(r[26]) : "✅ AMAN / NORMAL")
         };
         logs.push(entry);
         if (!onDuty && entry.keluar1 && entry.masuk1) {
