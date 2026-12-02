@@ -1177,19 +1177,18 @@
     <!-- TAB 5: INTEGRASI & SETUP GOOGLE SHEET (ADMIN)                    -->
     <!-- ================================================================ -->
     <section id="tab-setup" class="hidden space-y-5">
-      <!-- Panduan Wajib Agar Foto Masuk ke Google Drive -->
+      <!-- Panduan Wajib Perbaikan Koneksi & Penyimpanan Foto Google Drive -->
       <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-amber-950 space-y-2">
         <h2 class="font-extrabold text-amber-900 uppercase tracking-wide">
-          📸 Cara Mengaktifkan Penyimpanan Foto Otomatis ke Google Drive
+          🔧 Langkah Wajib Menghubungkan Google Sheet & Google Drive (Full Code.gs)
         </h2>
-        <p>Jika di Google Sheet / Audit Log masih muncul teks <em>"📷 12 Foto Kamera/Galeri (...)"</em> dan belum muncul link <code>https://drive.google.com/...</code>, lakukan 4 langkah berikut di Google Apps Script Anda:</p>
+        <p>Penyebab munculnya <strong>Mode Lokal / Gagal terhubung</strong> setelah update skrip biasanya karena fungsi pembantu (<code>getSpreadsheet</code> / <code>jsonResponse</code>) ikut terhapus saat menimpa <code>Code.gs</code>, atau deployment belum diperbarui ke <strong>New version</strong>. Ikuti 4 langkah ini:</p>
         <ol class="list-decimal ml-5 space-y-1 font-medium">
           <li>Buka Google Sheet &rarr; klik menu <strong>Extensions (Ekstensi) &rarr; Apps Script</strong>.</li>
-          <li>Salin kode terbaru pada kotak <strong>Bagian 3</strong> di bawah ini, tempelkan ke file <strong>Code.gs</strong> (ganti fungsi <code>doGet</code> dan <code>doPost</code> yang lama), lalu klik <strong>Save (ikon disket)</strong>.</li>
-          <li><strong>Wajib Beri Izin Drive:</strong> Di bagian atas editor Apps Script, pilih fungsi <code>tesIzinDrive</code> pada dropdown sebelah tombol Run, lalu klik <strong>Run &rarr; Review Permissions &rarr; Advanced &rarr; Allow</strong>.</li>
-          <li><strong>Wajib Deploy Versi Baru:</strong> Klik tombol biru <strong>Deploy &rarr; Manage deployments &rarr; klik ikon Pensil (Edit) &rarr; pada Version pilih <code>New version</code> &rarr; klik Deploy</strong>.</li>
+          <li>Hapus semua isi lama di file <strong>Code.gs</strong>, salin kode lengkap dari kotak <strong>Bagian 3</strong> di bawah ini, tempelkan ke <strong>Code.gs</strong>, lalu klik <strong>Save (ikon disket)</strong>.</li>
+          <li><strong>Wajib Beri Izin Sheet & Drive:</strong> Di bagian atas editor Apps Script, pilih fungsi <code>tesIzinDrive</code> pada dropdown sebelah tombol Run, lalu klik <strong>Run &rarr; Review Permissions &rarr; Advanced &rarr; Allow</strong>.</li>
+          <li><strong>Wajib Deploy Versi Baru:</strong> Klik tombol biru <strong>Deploy &rarr; Manage deployments &rarr; klik ikon Pensil (Edit) &rarr; pada Version pilih <code>New version</code> &rarr; pastikan Who has access: <code>Anyone</code> &rarr; klik Deploy</strong>. <em>(Catatan: Jika Anda mengklik "New deployment" dan mendapat URL <code>/exec</code> baru, tempel URL baru tersebut pada kotak Bagian 1 di bawah lalu klik Simpan & Uji Koneksi).</em></li>
         </ol>
-        <p class="text-xs text-amber-800 pt-1">Setelah selesai, gunakan tombol <strong>Tes Upload Foto ke Drive</strong> di bawah untuk memastikan foto langsung masuk ke folder <strong>FOTO BUKTI SECURITY - BKP YARD</strong>.</p>
       </div>
 
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
@@ -1245,14 +1244,14 @@
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">3. Kode Google Apps Script (Support Tab LOG_BARANG + Foto Drive + Auto-Hapus 30 Hari)</h2>
-            <p class="text-xs text-slate-600">Tempelkan ke <code class="font-bold">Code.gs</code>, lalu klik <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong>.</p>
+            <h2 class="text-base font-extrabold text-slate-900">3. Kode Lengkap Google Apps Script (Full Code.gs — Siap Pakai)</h2>
+            <p class="text-xs text-slate-600">Timpa seluruh isi <code class="font-bold">Code.gs</code> dengan kode lengkap ini, jalankan <code class="font-bold">tesIzinDrive</code> 1x, lalu klik <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong>.</p>
           </div>
           <button type="button" onclick="copyAppsScriptCode()" class="px-4 py-2 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white text-xs font-bold cursor-pointer">
-            Salin Kode Apps Script
+            Salin Kode Lengkap
           </button>
         </div>
-        <textarea id="appsScriptSnippet" readonly rows="14" class="w-full rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 p-3.5 text-xs font-mono leading-relaxed"></textarea>
+        <textarea id="appsScriptSnippet" readonly rows="16" class="w-full rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 p-3.5 text-xs font-mono leading-relaxed"></textarea>
       </div>
     </section>
 
@@ -1290,7 +1289,7 @@
   <!-- ================================================================ -->
   <script>
     // URL Deployment Google Apps Script (/exec)
-    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzwytc-6AzWLm4GwkgJgVj5h7lydLYPwmlhAJHSyFRzbh5zc3Rjny9oHHC8Td9pFENLMg/exec";
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzMBmXU4J27nX-QehF4ZfaIqacW-OkjM0dU2NYMt72LzbVwAd6Cu9Bgcr7DRZ0Pw0wbow/exec";
 
     const STORAGE_KEY_RECORDS  = "bkp_yard_records_v5";
     const STORAGE_KEY_WEBHOOK  = "bkp_yard_webhook_v5";
@@ -1791,6 +1790,25 @@
     }
 
     // ==================== GOOGLE SHEET SYNC (doGet & doPost) ====================
+    async function parseAppsScriptJson(res) {
+      const rawText = await res.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (e) {
+        if (rawText.includes("accounts.google.com") || rawText.includes("ServiceLogin")) {
+          throw new Error("Akses ditolak Google. Pastikan saat Deploy dipilih 'Who has access: Anyone'.");
+        }
+        const errMatch = rawText.match(/(ReferenceError|TypeError|SyntaxError|Exception):[^<\n]+/);
+        if (errMatch) {
+          throw new Error(`Error di Code.gs Apps Script -> ${errMatch[0].trim()}`);
+        }
+        if (rawText.includes("Script function not found")) {
+          throw new Error("Fungsi doGet/doPost belum ditemukan di Code.gs. Timpa Code.gs dengan kode lengkap di Tab Integrasi.");
+        }
+        throw new Error(`Respon bukan JSON (HTTP ${res.status}). Pastikan Code.gs sudah di-Deploy versi terbaru.`);
+      }
+    }
+
     async function syncFromGoogleSheet(manualToast = false) {
       const url  = getWebhookUrl();
       const icon = document.getElementById("iconRefresh");
@@ -1801,8 +1819,7 @@
           method: "GET",
           redirect: "follow"
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
+        const json = await parseAppsScriptJson(res);
 
         if (json.status === "success") {
           appState.isOnline  = true;
@@ -1842,7 +1859,7 @@
         appState.lastError = err.message || String(err);
         updateSyncBadge(false, "Mode Lokal");
         if (manualToast) {
-          showToast("⚠️ Gagal terhubung ke Google Sheet. Pastikan Apps Script sudah di-Deploy versi terbaru (Anyone).");
+          showToast(`⚠️ Gagal terhubung: ${appState.lastError}`);
         }
       } finally {
         if (icon) icon.classList.remove("animate-spin");
@@ -2232,7 +2249,7 @@
               fileName: photoList[i].fileName
             })
           });
-          const json = await res.json();
+          const json = await parseAppsScriptJson(res);
           if (json.status === "success" && json.driveUrl) {
             uploadedUrls.push(json.driveUrl);
           } else {
@@ -2272,7 +2289,7 @@
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
-        const json = await res.json();
+        const json = await parseAppsScriptJson(res);
         if (json.status === "success") {
           if (driveStatus.driveNotConfigured) {
             showToast("⚠️ Data masuk ke Sheet, TAPI foto belum masuk Drive! Update Code.gs & Deploy 'New version' dulu (lihat Tab Integrasi).");
@@ -2731,20 +2748,46 @@
 
       const gsArea = document.getElementById("appsScriptSnippet");
       if (gsArea) {
-        gsArea.value = `// 0. JALANKAN FUNGSI INI 1X DI EDITOR APPS SCRIPT UNTUK MEMBERI IZIN GOOGLE DRIVE:
+        gsArea.value = `// ============================================================================
+// KODE LENGKAP GOOGLE APPS SCRIPT — BKP YARD SECURITY (SHEET + DRIVE + WA)
+// ============================================================================
+var CONFIG = {
+  SPREADSHEET_ID: '', // Kosongkan jika script dibuka langsung dari Extensions > Apps Script di Google Sheet
+  FOLDER_FOTO_DRIVE: 'FOTO BUKTI SECURITY - BKP YARD',
+  KIRIM_WA: false, // Ubah menjadi true jika sudah mengisi FONNTE_TOKEN & WA_TARGETS
+  FONNTE_TOKEN: 'ISI_TOKEN_FONNTE_ANDA',
+  WA_TARGETS: ['62812XXXXXXXX'], // Nomor HP / ID Grup tujuan WA
+  KIRIM_EMAIL: false,
+  EMAIL_TARGETS: ''
+};
+
+function getSpreadsheet() {
+  if (CONFIG.SPREADSHEET_ID && CONFIG.SPREADSHEET_ID.trim() !== '') {
+    return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID.trim());
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// 0. JALANKAN FUNGSI INI 1X DI EDITOR APPS SCRIPT UNTUK MEMBERI IZIN SHEET & DRIVE:
 function tesIzinDrive() {
-  var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
-  var folders = DriveApp.getFoldersByName(folderName);
-  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-  Logger.log('✅ Izin Google Drive aktif! Folder siap: ' + folder.getUrl());
+  var ss = getSpreadsheet();
+  var folders = DriveApp.getFoldersByName(CONFIG.FOLDER_FOTO_DRIVE);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.FOLDER_FOTO_DRIVE);
+  Logger.log('✅ Sheet terhubung: ' + ss.getName());
+  Logger.log('✅ Folder Google Drive siap: ' + folder.getUrl());
 }
 
 // 1. Helper simpan foto ke Google Drive (Folder: FOTO BUKTI SECURITY - BKP YARD):
 function simpanFotoKeDrive(base64Data, fileName) {
   if (!base64Data || base64Data.indexOf('base64,') === -1) return '';
-  var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
-  var folders = DriveApp.getFoldersByName(folderName);
-  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+  var folders = DriveApp.getFoldersByName(CONFIG.FOLDER_FOTO_DRIVE);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.FOLDER_FOTO_DRIVE);
 
   var parts = base64Data.split(',');
   var mimeMatch = parts[0].match(/:(.*?);/);
@@ -2757,7 +2800,7 @@ function simpanFotoKeDrive(base64Data, fileName) {
   return file.getUrl();
 }
 
-// 2. Di dalam doGet(e): kirim SETTINGS, Shift/Patroli, dan LOG_BARANG ke Web App & Dashboard:
+// 2. Endpoint GET: kirim SETTINGS, Shift/Patroli, dan LOG_BARANG ke Web App & Dashboard:
 function doGet(e) {
   try {
     var ss = getSpreadsheet();
@@ -2785,17 +2828,20 @@ function doGet(e) {
       var lastRow = rSheet.getLastRow();
       var startRow = Math.max(2, lastRow - 29);
       var dataRows = rSheet.getRange(startRow, 1, lastRow - startRow + 1, rSheet.getLastColumn()).getValues();
-      var idx = function (kw) {
-        for (var i = 0; i < headers.length; i++) {
-          if (String(headers[i]).toLowerCase().indexOf(kw.toLowerCase()) > -1) return i;
+      var idx = function (keywords) {
+        var list = Array.isArray(keywords) ? keywords : [keywords];
+        for (var k = 0; k < list.length; k++) {
+          for (var i = 0; i < headers.length; i++) {
+            if (String(headers[i]).toLowerCase().indexOf(list[k].toLowerCase()) > -1) return i;
+          }
         }
         return -1;
       };
 
-      var iTs = idx('Timestamp'), iTgl = idx('Tanggal'), iJam = idx('Jam'), iJenis = idx('Jenis');
-      var iKeluar = idx('Shift Keluar'), iMasuk = idx('Shift Masuk'), iCuaca = idx('Cuaca');
-      var iListrik = idx('Listrik'), iCctv = idx('Status CCTV'), iVol = idx('Volume');
-      var iFoto = idx('FOTO'), iCat = idx('Catatan');
+      var iTs = idx(['Timestamp', 'Waktu']), iTgl = idx(['Tanggal']), iJam = idx(['Jam']);
+      var iJenis = idx(['Jenis']), iKeluar = idx(['Shift Keluar', 'Keluar']), iMasuk = idx(['Shift Masuk', 'Masuk']);
+      var iCuaca = idx(['Cuaca']), iListrik = idx(['Listrik']), iCctv = idx(['Status CCTV', 'CCTV']);
+      var iVol = idx(['Volume', 'Baby Tank']), iFoto = idx(['FOTO', 'Bukti']), iCat = idx(['Catatan']);
 
       for (var r = dataRows.length - 1; r >= 0; r--) {
         var row = dataRows[r];
@@ -2803,7 +2849,7 @@ function doGet(e) {
         var masukRaw  = iMasuk > -1 ? String(row[iMasuk] || '') : '';
         var jenisRaw  = iJenis > -1 ? String(row[iJenis] || '') : '';
         var fotoRaw   = iFoto > -1 ? String(row[iFoto] || '') : '';
-        var isPatrol  = /PATROLI/i.test(keluarRaw + ' ' + fotoRaw) || (/Shift (Malam|Pagi)/i.test(jenisRaw) && keluarRaw === '-');
+        var isPatrol  = /PATROLI/i.test(keluarRaw + ' ' + fotoRaw) || (/Shift (Malam|Pagi)/i.test(jenisRaw) && (keluarRaw === '-' || keluarRaw === ''));
         var masukParts  = masukRaw.split(/\\s*(?:&|\\/|,)\\s*/).filter(Boolean);
         var keluarParts = keluarRaw.split(/\\s*(?:&|\\/|,)\\s*/).filter(Boolean);
         var hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(row.join(' '));
@@ -2830,7 +2876,7 @@ function doGet(e) {
           status: hasIssue ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL'
         };
         logs.push(item);
-        if (!onDuty && !isPatrol) onDuty = item;
+        if (!onDuty && !isPatrol && masukRaw && masukRaw !== '-') onDuty = item;
       }
     }
 
@@ -2872,7 +2918,7 @@ function doGet(e) {
   }
 }
 
-// 3. Di dalam doPost(e): upload foto per file ke Drive, routing Log Barang vs Shift/Patroli:
+// 3. Endpoint POST: upload foto per file ke Drive, routing Log Barang vs Shift/Patroli:
 function doPost(e) {
   try {
     var payload = JSON.parse(e.postData.contents);
@@ -2890,7 +2936,6 @@ function doPost(e) {
     var now = new Date();
     var waktuStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
 
-    // Fallback jika ada foto dikirim langsung dalam payload utama
     var finalFotoUrl = payload.foto || '-';
     var uploadedUrls = [];
     if (Array.isArray(payload.photos) && payload.photos.length > 0) {
@@ -2952,7 +2997,7 @@ function doPost(e) {
         '━━━━━━━━━━━━━━━━━━\\n_Notifikasi Otomatis Gate Control BKP Yard_';
 
       if (CONFIG.KIRIM_WA) kirimWAsemuaTarget(pesanBarang);
-      return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Log barang tersimpan & WA terkirim.' });
+      return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Log barang tersimpan.' });
     }
 
     // === CABANG B: SERAH TERIMA SHIFT & PATROLI (Form Responses 1) ===
@@ -2962,7 +3007,7 @@ function doPost(e) {
 
     var rowValues = [
       now,
-      payload.email || 'webapp-github@bkp.local',
+      payload.email || 'webapp-security@bkp.local',
       payload.tanggal || '-',
       payload.jam || '-',
       payload.jenis || '-',
@@ -2991,9 +3036,7 @@ function doPost(e) {
     sheet.appendRow(rowValues);
 
     var d = {
-      id: 'web_' + now.getTime(),
       waktu: waktuStr,
-      email: payload.email || 'Web App Petugas',
       tanggal: payload.tanggal || '-',
       jam: payload.jam || '-',
       jenis: payload.jenis || '-',
@@ -3004,31 +3047,68 @@ function doPost(e) {
       cctv: payload.cctv || '-',
       volume: payload.volume || '-',
       foto: finalFotoUrl,
-      jurnal: rowValues[23],
-      invent: rowValues[22],
       catatan: payload.catatan || '-',
-      masalah: /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(JSON.stringify(rowValues)) ? ['• Ditemukan catatan/masalah pada laporan'] : [],
       status: /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(JSON.stringify(rowValues)) ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL'
     };
 
-    if (CONFIG.KIRIM_WA)    kirimWAsemuaTarget(pesanWA(d));
-    if (CONFIG.KIRIM_EMAIL) kirimEmail(d);
+    if (CONFIG.KIRIM_WA) kirimWAsemuaTarget(pesanWA(d));
+    if (CONFIG.KIRIM_EMAIL && CONFIG.EMAIL_TARGETS) kirimEmail(d);
 
-    return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Laporan tersimpan & notifikasi terkirim.' });
+    return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Laporan tersimpan.' });
   } catch (err) {
     return jsonResponse({ status: 'error', message: err.toString() });
   }
 }
 
+function pesanWA(d) {
+  return (
+    '🛡️ *LAPORAN SECURITY — BKP YARD*\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '📌 Jenis   : *' + d.jenis + '*\\n' +
+    '📅 Waktu   : ' + d.tanggal + ' • ' + d.jam + ' WIB\\n' +
+    '👮 On Duty : *' + d.masuk + '*\\n' +
+    (d.keluar !== '-' ? ('🔄 Keluar  : ' + d.keluar + '\\n') : '') +
+    '🌤️ Kondisi : ' + d.cuaca + ' | Listrik: ' + d.listrik + '\\n' +
+    '📹 CCTV    : ' + d.cctv + '\\n' +
+    '⛽ Baby Tank : *' + d.volume + ' Liter*\\n' +
+    '📊 Status  : *' + d.status + '*\\n' +
+    '📝 Catatan : ' + d.catatan + '\\n' +
+    '📸 Foto Bukti:\\n' + d.foto + '\\n' +
+    '━━━━━━━━━━━━━━━━━━'
+  );
+}
+
+function kirimWAsemuaTarget(message) {
+  if (!CONFIG.FONNTE_TOKEN || CONFIG.FONNTE_TOKEN === 'ISI_TOKEN_FONNTE_ANDA') return;
+  (CONFIG.WA_TARGETS || []).forEach(function(target) {
+    try {
+      UrlFetchApp.fetch('https://api.fonnte.com/send', {
+        method: 'post',
+        headers: { Authorization: CONFIG.FONNTE_TOKEN },
+        payload: { target: target, message: message },
+        muteHttpExceptions: true
+      });
+    } catch (e) {}
+  });
+}
+
+function kirimEmail(d) {
+  try {
+    MailApp.sendEmail({
+      to: CONFIG.EMAIL_TARGETS,
+      subject: '[' + d.status + '] Laporan Security BKP Yard - ' + d.tanggal + ' ' + d.jam,
+      body: pesanWA(d).replace(/\\*/g, '')
+    });
+  } catch (e) {}
+}
+
 // 4. Auto-hapus foto berumur > 30 hari (1 bulan) di Google Drive:
 function hapusFotoLama() {
-  var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
-  var folders = DriveApp.getFoldersByName(folderName);
+  var folders = DriveApp.getFoldersByName(CONFIG.FOLDER_FOTO_DRIVE);
   if (!folders.hasNext()) return;
 
-  var maxUmurHari = 30;
   var batasWaktu = new Date();
-  batasWaktu.setDate(batasWaktu.getDate() - maxUmurHari);
+  batasWaktu.setDate(batasWaktu.getDate() - 30);
 
   var files = folders.next().getFiles();
   var dihapus = 0;
@@ -3039,7 +3119,7 @@ function hapusFotoLama() {
       dihapus++;
     }
   }
-  Logger.log('🧹 ' + dihapus + ' foto berumur > ' + maxUmurHari + ' hari dipindahkan ke Trash.');
+  Logger.log('🧹 ' + dihapus + ' foto berumur > 30 hari dipindahkan ke Trash.');
 }
 
 function pasangTriggerHapusFotoLama() {
@@ -3085,7 +3165,7 @@ function pasangTriggerHapusFotoLama() {
             fileName: `Tes_Koneksi_Drive_${Date.now()}.jpg`
           })
         });
-        const json = await res.json();
+        const json = await parseAppsScriptJson(res);
         if (json.status === "success" && json.driveUrl) {
           if (diag) {
             diag.textContent = `✅ BERHASIL! Foto tes otomatis masuk ke folder Google Drive:\nFolder: FOTO BUKTI SECURITY - BKP YARD\nLink File Tes: ${json.driveUrl}`;
@@ -3093,13 +3173,13 @@ function pasangTriggerHapusFotoLama() {
           showToast("✅ Sukses! Google Drive sudah aktif menerima foto.");
         } else {
           if (diag) {
-            diag.textContent = `❌ GAGAL UPLOAD KE DRIVE.\nPenyebab: ${json.message || "Apps Script belum diperbarui atau belum di-Deploy 'New version'."}\n\nSolusi Wajib:\n1. Salin kode dari Bagian 3 di bawah ke Code.gs di Google Apps Script.\n2. Jalankan fungsi tesIzinDrive() 1x lalu klik Allow.\n3. Klik Deploy > Manage deployments > Edit (ikon pensil) > pilih Version: New version > klik Deploy.`;
+            diag.textContent = `❌ GAGAL UPLOAD KE DRIVE.\nPenyebab: ${json.message || "Apps Script belum diperbarui atau belum di-Deploy 'New version'."}\n\nSolusi Wajib:\n1. Timpa seluruh isi Code.gs dengan kode dari Bagian 3 di bawah.\n2. Jalankan fungsi tesIzinDrive() 1x lalu klik Allow.\n3. Klik Deploy > Manage deployments > Edit (ikon pensil) > pilih Version: New version > klik Deploy.`;
           }
           showToast("⚠️ Drive belum aktif. Ikuti 3 langkah di kotak status.");
         }
       } catch (err) {
-        if (diag) diag.textContent = `❌ Error koneksi saat tes Drive: ${err.message}`;
-        showToast("⚠️ Gagal terhubung ke Apps Script.");
+        if (diag) diag.textContent = `❌ Error koneksi saat tes Drive:\n${err.message}`;
+        showToast(`⚠️ Gagal tes Drive: ${err.message}`);
       } finally {
         if (btn) {
           btn.disabled = false;
