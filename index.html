@@ -75,7 +75,7 @@
                 BKP YARD • POS SECURITY
               </span>
               <span id="hdrNamaVendor" class="text-xs font-semibold tracking-wide text-sky-200 uppercase">
-                PT. DUTA PENGAMANAN RIAU (PT. Security)
+                PT. SECURITY (PT. Security)
               </span>
               <span id="hdrLiveClock" class="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[11px] font-mono text-slate-200 tabular-nums">
                 --:--:-- WIB
@@ -1181,7 +1181,7 @@
     let appState = {
       settings: {
         BADGE_LOKASI: "BKP YARD • POS SECURITY",
-        NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. Security)",
+        NAMA_VENDOR: "PT. SECURITY (PT. Security)",
         SINGKATAN_VENDOR: "PT. Security",
         JUDUL_UTAMA: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
         SUBJUDUL: "BKP YARD SP. PERAWANG — OMSS PROJECT"
@@ -1486,7 +1486,7 @@
       const vendorEl = document.getElementById("hdrNamaVendor");
       const subEl = document.getElementById("hdrSubjudul");
       if (badgeEl) badgeEl.textContent = st.BADGE_LOKASI || "BKP YARD • POS SECURITY";
-      if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. DUTA PENGAMANAN RIAU (PT. Security)";
+      if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. SECURITY (PT. Security)";
       if (subEl) subEl.textContent = st.SUBJUDUL || "BKP YARD SP. PERAWANG — OMSS PROJECT";
       document.querySelectorAll(".vendor-short").forEach(el => {
         el.textContent = st.SINGKATAN_VENDOR || "PT. Security";
