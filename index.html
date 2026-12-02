@@ -75,7 +75,7 @@
                 BKP YARD • POS SECURITY
               </span>
               <span id="hdrNamaVendor" class="text-xs font-semibold tracking-wide text-sky-200 uppercase">
-                PT. DUTA PENGAMANAN RIAU (PT. DPR)
+                PT. DUTA PENGAMANAN RIAU (PT. Security)
               </span>
               <span id="hdrLiveClock" class="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[11px] font-mono text-slate-200 tabular-nums">
                 --:--:-- WIB
@@ -387,11 +387,11 @@
           <div class="w-8 h-8 rounded-lg bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0 font-bold">!</div>
           <div class="space-y-1">
             <h2 class="font-extrabold uppercase tracking-wide text-amber-900">
-              KETENTUAN WAJIB SERAH TERIMA SHIFT (SOP <span class="vendor-short">PT. DPR</span>)
+              KETENTUAN WAJIB SERAH TERIMA SHIFT (SOP <span class="vendor-short">PT. Security</span>)
             </h2>
             <p>• Serah terima <strong>WAJIB</strong> dilakukan oleh <strong>2 personel shift keluar & 2 personel shift masuk</strong> dengan rolling/keliling bersama ke seluruh area, termasuk area belakang (Baby Tank).</p>
             <p>• <strong>Foto bukti area Baby Tank wajib diambil langsung dari kamera/galeri</strong> (Catatan Wajib No. 15 & 17). Tanpa bukti foto baru, serah terima dianggap tidak sah.</p>
-            <p>• Data tercatat otomatis dengan timestamp & diaudit oleh <strong>HSE BKP & Supervisor <span class="vendor-short">PT. DPR</span></strong> minimal 2x per hari.</p>
+            <p>• Data tercatat otomatis dengan timestamp & diaudit oleh <strong>HSE BKP & Supervisor <span class="vendor-short">PT. Security</span></strong> minimal 2x per hari.</p>
           </div>
         </div>
       </div>
@@ -633,7 +633,7 @@
             <label class="flex items-start gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
               <input type="checkbox" name="pernyataan" required class="ho-field mt-1 w-4 h-4 rounded text-slate-900" />
               <span class="text-xs sm:text-sm text-slate-800 leading-relaxed">
-                Kami menyatakan telah melakukan serah terima & pengecekan fisik secara mendetail di seluruh area yard BKP sesuai SOP <span class="vendor-short font-semibold">PT. DPR</span> (Job Desc No. 3 & Catatan Wajib No. 17), dan bertanggung jawab atas kebenaran data ini. <span class="text-red-500 font-bold">*</span>
+                Kami menyatakan telah melakukan serah terima & pengecekan fisik secara mendetail di seluruh area yard BKP sesuai SOP <span class="vendor-short font-semibold">PT. Security</span> (Job Desc No. 3 & Catatan Wajib No. 17), dan bertanggung jawab atas kebenaran data ini. <span class="text-red-500 font-bold">*</span>
               </span>
             </label>
 
@@ -1181,8 +1181,8 @@
     let appState = {
       settings: {
         BADGE_LOKASI: "BKP YARD • POS SECURITY",
-        NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. DPR)",
-        SINGKATAN_VENDOR: "PT. DPR",
+        NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. Security)",
+        SINGKATAN_VENDOR: "PT. Security",
         JUDUL_UTAMA: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
         SUBJUDUL: "BKP YARD SP. PERAWANG — OMSS PROJECT"
       },
@@ -1388,14 +1388,60 @@
     function splitCombinedNames(n1, n2) {
       let a = isLikelyPersonName(n1) ? String(n1).trim() : "";
       let b = isLikelyPersonName(n2) ? String(n2).trim() : "";
-      if (a && !b && (a.includes("&") || a.includes("/"))) {
-        const parts = a.split(/\s*[&\/]\s*/).map(x => x.trim()).filter(Boolean);
+      if (a && !b && (a.includes("&") || a.includes("/") || a.includes(",") || /\bdan\b/i.test(a))) {
+        const parts = a.split(/\s*(?:&|\/|,|\bdan\b)\s*/i).map(x => x.trim()).filter(isLikelyPersonName);
         if (parts.length >= 2) {
           a = parts[0];
           b = parts[1];
         }
       }
       return [a || "-", b || "-"];
+    }
+
+    function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
+      if (serverOnDuty) {
+        const [sd1, sd2] = splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2);
+        if (sd1 !== "-") {
+          return {
+            duty1: sd1,
+            duty2: sd2,
+            shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
+            updatedAt: serverOnDuty.updatedAt || "-"
+          };
+        }
+      }
+
+      if (Array.isArray(logs)) {
+        for (let i = 0; i < logs.length; i++) {
+          const item = logs[i];
+          const [ld1, ld2] = splitCombinedNames(
+            item.masuk1 || item.petugas1 || item.keluar1,
+            item.masuk2 || item.petugas2 || item.keluar2
+          );
+          if (ld1 !== "-") {
+            return {
+              duty1: ld1,
+              duty2: ld2,
+              shift: cleanShiftLabel(item.jenis, item.jam),
+              updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-"
+            };
+          }
+        }
+      }
+
+      if (fallbackOnDuty) {
+        const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
+        if (fd1 !== "-") {
+          return {
+            duty1: fd1,
+            duty2: fd2,
+            shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt),
+            updatedAt: fallbackOnDuty.updatedAt || "-"
+          };
+        }
+      }
+
+      return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
     }
 
     function normalizeIncomingRecord(rec) {
@@ -1422,6 +1468,7 @@
         if (d) appState.onDuty = { ...appState.onDuty, ...JSON.parse(d) };
         const l = localStorage.getItem(STORAGE_KEYS.LOGS);
         if (l) appState.logs = JSON.parse(l).map(normalizeIncomingRecord);
+        appState.onDuty = resolveLatestOnDuty(appState.onDuty, appState.logs, null);
       } catch (e) {}
     }
 
@@ -1439,10 +1486,10 @@
       const vendorEl = document.getElementById("hdrNamaVendor");
       const subEl = document.getElementById("hdrSubjudul");
       if (badgeEl) badgeEl.textContent = st.BADGE_LOKASI || "BKP YARD • POS SECURITY";
-      if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. DUTA PENGAMANAN RIAU (PT. DPR)";
+      if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. DUTA PENGAMANAN RIAU (PT. Security)";
       if (subEl) subEl.textContent = st.SUBJUDUL || "BKP YARD SP. PERAWANG — OMSS PROJECT";
       document.querySelectorAll(".vendor-short").forEach(el => {
-        el.textContent = st.SINGKATAN_VENDOR || "PT. DPR";
+        el.textContent = st.SINGKATAN_VENDOR || "PT. Security";
       });
     }
 
@@ -1902,6 +1949,15 @@
         const json = await res.json();
         if (json.status !== "success") throw new Error(json.message || "Gagal menyimpan patroli.");
 
+        if (isLikelyPersonName(payload.masuk1)) {
+          appState.onDuty = {
+            duty1: payload.masuk1,
+            duty2: isLikelyPersonName(payload.masuk2) ? payload.masuk2 : appState.onDuty.duty2,
+            shift: cleanShiftLabel(payload.jenis, payload.jam),
+            updatedAt: `${payload.tanggal} ${payload.jam}`
+          };
+          applyOnDutyToUI();
+        }
         appState.logs.unshift(normalizeIncomingRecord({ ...payload, timestamp: new Date().toISOString() }));
         saveCachedState();
         renderDashboard();
@@ -1975,6 +2031,15 @@
         const json = await res.json();
         if (json.status !== "success") throw new Error(json.message || "Gagal menyimpan log barang.");
 
+        if (isLikelyPersonName(payload.petugas1)) {
+          appState.onDuty = {
+            duty1: payload.petugas1,
+            duty2: isLikelyPersonName(payload.petugas2) ? payload.petugas2 : appState.onDuty.duty2,
+            shift: cleanShiftLabel("", payload.jam),
+            updatedAt: `${payload.tanggal} ${payload.jam}`
+          };
+          applyOnDutyToUI();
+        }
         appState.logs.unshift(normalizeIncomingRecord({ ...payload, timestamp: new Date().toISOString() }));
         saveCachedState();
         renderDashboard();
@@ -2637,13 +2702,11 @@
           appState.settings = { ...appState.settings, ...json.settings };
           applySettingsToUI();
         }
-        if (json.onDuty) {
-          appState.onDuty = { ...appState.onDuty, ...json.onDuty };
-          applyOnDutyToUI();
-        }
         if (Array.isArray(json.logs)) {
           appState.logs = json.logs.map(normalizeIncomingRecord);
         }
+        appState.onDuty = resolveLatestOnDuty(json.onDuty, appState.logs, appState.onDuty);
+        applyOnDutyToUI();
 
         appState.lastError = "";
         saveCachedState();
@@ -2857,11 +2920,11 @@
       "",
       "      const cTgl = findCol(['tanggal'], 1 + off);",
       "      const cJam = findCol(['jam'], 2 + off);",
-      "      const cJenis = findCol(['jenis serah'], 3 + off);",
-      "      const cKeluar1 = findCol(['keluar 1'], 4 + off);",
+      "      const cJenis = findCol(['jenis serah', 'jenis'], 3 + off);",
+      "      const cKeluar1 = findCol(['keluar 1', 'petugas keluar'], 4 + off);",
       "      const cKeluar2 = findCol(['keluar 2'], 5 + off);",
-      "      const cMasuk1 = findCol(['masuk 1'], 6 + off);",
-      "      const cMasuk2 = findCol(['masuk 2'], 7 + off);",
+      "      const cMasuk1 = findCol(['masuk 1', 'petugas masuk', 'petugas 1'], 6 + off);",
+      "      const cMasuk2 = findCol(['masuk 2', 'petugas 2'], 7 + off);",
       "      const cCuaca = findCol(['cuaca'], 8 + off);",
       "      const cListrik = findCol(['listrik'], 9 + off);",
       "      const cCctv = findCol(['status cctv', 'cctv'], 10 + off);",
