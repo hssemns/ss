@@ -1000,7 +1000,7 @@
   <!-- ================================================================ -->
   <script>
     // URL Deployment Google Apps Script (/exec)
-    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzMBmXU4J27nX-QehF4ZfaIqacW-OkjM0dU2NYMt72LzbVwAd6Cu9Bgcr7DRZ0Pw0wbow/exec";
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzwytc-6AzWLm4GwkgJgVj5h7lydLYPwmlhAJHSyFRzbh5zc3Rjny9oHHC8Td9pFENLMg/exec";
 
     const STORAGE_KEY_RECORDS = "bkp_yard_records_v4";
     const STORAGE_KEY_WEBHOOK = "bkp_yard_webhook_v4";
@@ -2135,12 +2135,14 @@ function getSpreadsheet_() {
   }
   return SpreadsheetApp.getActiveSpreadsheet();
 }
+const getSpreadsheet = getSpreadsheet_;
 
 function jsonResponse_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
+const jsonResponse = jsonResponse_;
 
 function getOrCreateFolder_() {
   const folders = DriveApp.getFoldersByName(CONFIG.DRIVE_FOLDER_NAME);
