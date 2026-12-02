@@ -10,9 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
     .sticky-header {
-      background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%);
-      box-shadow: 0 4px 20px rgba(15, 41, 66, 0.22);
+      background: linear-gradient(135deg, #0b1f33 0%, #16324f 55%, #1e3a5f 100%);
+      box-shadow: 0 4px 24px rgba(11, 31, 51, 0.25);
     }
     .tab-active {
       background-color: #0f2942;
@@ -39,18 +40,31 @@
       color: #b91c1c;
       font-weight: 700;
     }
+    .kpi-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    body.wallboard-active {
+      background-color: #0b1320;
+    }
+    body.wallboard-active main {
+      max-width: 1440px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- ==================== STICKY HEADER ==================== -->
   <header class="sticky-header text-white sticky top-0 z-40 border-b border-slate-700/60">
-    <div class="max-w-6xl mx-auto px-4 py-3.5">
+    <div class="max-w-7xl mx-auto px-4 py-3.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
         
         <!-- Kiri: Identitas Lokasi, Vendor & Judul Dinamis -->
         <div class="flex items-start gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 mt-0.5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 mt-0.5 shadow-inner">
             <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
             </svg>
@@ -63,6 +77,9 @@
               <span id="hdrNamaVendor" class="text-xs font-semibold tracking-wide text-sky-200 uppercase">
                 PT. DUTA PENGAMANAN RIAU (PT. DPR)
               </span>
+              <span id="hdrLiveClock" class="px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[11px] font-mono text-slate-200 tabular-nums">
+                --:--:-- WIB
+              </span>
             </div>
             <h1 id="hdrJudul" class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight text-white">
               FORMULIR SERAH TERIMA JAGAAN SHIFT
@@ -73,7 +90,7 @@
           </div>
         </div>
 
-        <!-- Kanan: Real-Time Petugas On Duty (2 Personil) & Status Koneksi -->
+        <!-- Kanan: Real-Time Petugas On Duty (2 Personil), Status Koneksi & Mode Monitor -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div class="bg-slate-900/65 border border-emerald-400/35 rounded-xl px-3.5 py-2 backdrop-blur-sm">
             <div class="flex items-center justify-between gap-3 mb-1">
@@ -107,13 +124,23 @@
               <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
               <span id="syncText">Menghubungkan...</span>
             </button>
-            <button type="button" onclick="syncFromGoogleSheet(true)" id="btnRefresh"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
-              <svg id="iconRefresh" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>Refresh</span>
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleWallboardMode()" id="btnWallboard"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition"
+                title="Mode Layar Penuh untuk Monitor / TV Command Center">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/>
+                </svg>
+                <span class="hidden sm:inline">Layar Penuh</span>
+              </button>
+              <button type="button" onclick="syncFromGoogleSheet(true)" id="btnRefresh"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
+                <svg id="iconRefresh" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -122,11 +149,14 @@
   </header>
 
   <!-- ==================== NAVIGATION TABS ==================== -->
-  <nav id="mainNavBar" class="max-w-6xl w-full mx-auto px-4 pt-4">
+  <nav id="mainNavBar" class="max-w-7xl w-full mx-auto px-4 pt-4">
     <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
       <button type="button" onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" data-role="dashboard"
         class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-200 transition">
-        <span>📊 Dashboard </span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+        </svg>
+        <span>Dashboard Stakeholder</span>
       </button>
 
       <button type="button" onclick="switchTab('tab-handover')" id="btn-tab-handover" data-role="petugas"
@@ -157,70 +187,170 @@
   </nav>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1">
 
     <!-- ================================================================ -->
-    <!-- TAB 0: DASHBOARD MONITORING REAL-TIME STAKEHOLDER                -->
+    <!-- TAB 0: DASHBOARD MONITORING REAL-TIME STAKEHOLDER (ENTERPRISE)   -->
     <!-- ================================================================ -->
     <section id="tab-dashboard" class="hidden space-y-5">
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="text-xs font-bold text-slate-500 uppercase">Status Keamanan Yard</div>
-          <div id="dashStatusYard" class="text-lg font-extrabold text-emerald-700 mt-1">✅ AMAN / NORMAL</div>
-          <div id="dashCctvInfo" class="text-xs text-slate-500 mt-1">CCTV: Semua Aktif • Listrik: Normal</div>
-        </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="text-xs font-bold text-slate-500 uppercase">Stok Baby Tank Solar</div>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="dashSolarVol" class="text-2xl font-extrabold text-slate-900">- L</span>
-            <span id="dashSolarDelta" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">0 L</span>
+      <!-- Command Center Filter & Action Bar -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">Filter Tampilan:</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" id="dashPeriodGroup">
+            <button type="button" onclick="setDashPeriod('today')" data-period="today" class="dash-period-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Hari Ini</button>
+            <button type="button" onclick="setDashPeriod('7d')" data-period="7d" class="dash-period-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">7 Hari</button>
+            <button type="button" onclick="setDashPeriod('all')" data-period="all" class="dash-period-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">Semua</button>
           </div>
-          <div id="dashSolarTime" class="text-xs text-slate-500 mt-1">Update terakhir: -</div>
+
+          <select id="dashCategoryFilter" onchange="renderDashboard()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="all">Semua Kategori</option>
+            <option value="handover">Serah Terima Shift</option>
+            <option value="patrol">Patroli Keliling</option>
+            <option value="goods">Gate Keluar-Masuk Barang</option>
+          </select>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="text-xs font-bold text-slate-500 uppercase">Aktivitas Hari Ini</div>
-          <div id="dashTodayCount" class="text-2xl font-extrabold text-slate-900 mt-1">0 Laporan</div>
-          <div id="dashTodayBreakdown" class="text-xs text-slate-500 mt-1">Shift: 0 • Patroli: 0 • Gate: 0</div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <div class="text-xs font-bold text-slate-500 uppercase">Temuan / Perlu Perhatian</div>
-          <div id="dashAlertCount" class="text-2xl font-extrabold text-emerald-700 mt-1">0 Temuan</div>
-          <div class="text-xs text-slate-500 mt-1">Terpantau Real-Time dari Pos</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-56">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+            </svg>
+            <input type="text" id="dashSearchInput" oninput="renderDashboard()" placeholder="Cari petugas, nopol, catatan..."
+              class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:ring-2 focus:ring-slate-900 outline-none" />
+          </div>
+          <button type="button" onclick="exportAuditCsv()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+            </svg>
+            <span>Ekspor CSV</span>
+          </button>
         </div>
       </div>
 
-      <!-- Tren Volume Baby Tank & Live Alerts -->
+      <!-- 4 Precision KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Status Keamanan Yard -->
+        <div class="kpi-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status Keamanan Yard</div>
+            <div id="dashStatusYard" class="text-lg font-extrabold text-emerald-700 mt-1">AMAN / NORMAL</div>
+            <div id="dashCctvInfo" class="text-xs text-slate-500 mt-1">CCTV: Semua Aktif • Listrik: Normal</div>
+          </div>
+          <div id="dashStatusIconBox" class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- KPI 2: Stok Baby Tank Solar -->
+        <div class="kpi-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Stok Baby Tank Solar</div>
+            <div class="flex items-baseline gap-2 mt-1 tabular-nums">
+              <span id="dashSolarVol" class="text-lg font-extrabold text-slate-500">Belum Tercatat</span>
+              <span id="dashSolarDelta" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Menunggu Input</span>
+            </div>
+            <div id="dashSolarTime" class="text-xs text-slate-500 mt-1">Update terakhir: -</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- KPI 3: Kepatuhan Patroli & Aktivitas -->
+        <div class="kpi-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aktivitas Hari Ini</div>
+            <div class="flex items-baseline gap-2 mt-1 tabular-nums">
+              <span id="dashTodayCount" class="text-2xl font-extrabold text-slate-900">0 Laporan</span>
+              <span id="dashPatrolNext" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">Target: --:00</span>
+            </div>
+            <div id="dashTodayBreakdown" class="text-xs text-slate-500 mt-1">Shift: 0 • Patroli: 0 • Gate: 0</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- KPI 4: Temuan & Gate Control -->
+        <div class="kpi-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Temuan / Peringatan</div>
+            <div class="flex items-baseline gap-2 mt-1 tabular-nums">
+              <span id="dashAlertCount" class="text-2xl font-extrabold text-emerald-700">0 Temuan</span>
+              <span id="dashPhotoTotalBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">0 Foto Drive</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">Terpantau Real-Time dari Pos</div>
+          </div>
+          <div id="dashAlertIconBox" class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Zone Yard Health Matrix -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">Matriks Kesehatan 7 Zona Vital Yard</h3>
+          </div>
+          <span id="dashZoneLastCheck" class="text-[11px] text-slate-500">Pengecekan fisik terakhir: -</span>
+        </div>
+        <div id="dashZoneMatrix" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+      </div>
+
+      <!-- Dual-Mode Interactive SVG Analytics & Live Alerts -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-          <div class="flex items-center justify-between mb-3">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Tren Volume Baby Tank Solar (Liter)</h3>
-              <p class="text-xs text-slate-500">Riwayat pencatatan liter saat serah terima shift & patroli rutin.</p>
+              <h3 id="dashChartTitle" class="font-extrabold text-sm sm:text-base text-slate-900">Analitik Operasional & Volume Baby Tank</h3>
+              <p id="dashChartSubtitle" class="text-xs text-slate-500">Visualisasi tren pencatatan liter solar & distribusi aktivitas pos.</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button type="button" onclick="setDashChartMode('auto')" id="btnChartAuto" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm">Otomatis</button>
+              <button type="button" onclick="setDashChartMode('solar')" id="btnChartSolar" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600">Baby Tank (L)</button>
+              <button type="button" onclick="setDashChartMode('activity')" id="btnChartActivity" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600">Aktivitas Harian</button>
             </div>
           </div>
-          <div id="solarChartContainer" class="h-44 flex items-end gap-2 pt-6 pb-2 px-2 bg-slate-50 rounded-xl border border-slate-100 overflow-x-auto">
-            <div class="w-full text-center text-xs text-slate-400 my-auto">Belum ada data volume Baby Tank.</div>
+          <div id="solarChartContainer" class="flex-1 min-h-[190px] flex items-center justify-center p-3 bg-slate-50/80 rounded-xl border border-slate-200/80 relative overflow-hidden">
+            <div class="text-xs text-slate-400">Memuat grafik analitik...</div>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
-          <h3 class="font-extrabold text-sm sm:text-base text-slate-900 mb-1">Peringatan Dini (Live Alerts)</h3>
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Peringatan Dini (Live Alerts)</h3>
+            <span id="dashAlertsBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">CLEAR</span>
+          </div>
           <p class="text-xs text-slate-500 mb-3">Temuan masalah, CCTV mati, atau aktivitas malam.</p>
-          <div id="dashAlertsList" class="space-y-2.5 flex-1 overflow-y-auto max-h-48">
+          <div id="dashAlertsList" class="space-y-2.5 flex-1 overflow-y-auto max-h-52">
             <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Tidak ada peringatan aktif.</div>
           </div>
         </div>
       </div>
 
-      <!-- Feed Aktivitas Terbaru -->
+      <!-- Feed Aktivitas Terbaru dengan Inline Photo Thumbnails -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Aktivitas Operasional Terbaru (Real-Time Feed)</h3>
-          <button type="button" onclick="syncFromGoogleSheet(true)" class="text-xs font-bold text-blue-600 hover:underline">Perbarui Data</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Aktivitas Operasional & Bukti Visual (Real-Time Feed)</h3>
+            <p class="text-xs text-slate-500">Klik thumbnail foto untuk memperbesar bukti dokumentasi lapangan.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="dashFeedCountLabel" class="text-xs font-semibold text-slate-500 tabular-nums">0 entri</span>
+            <button type="button" onclick="syncFromGoogleSheet(true)" class="text-xs font-bold text-blue-600 hover:underline">Perbarui Data</button>
+          </div>
         </div>
         <div id="dashFeedList" class="space-y-3">
           <div class="text-xs text-slate-500 py-4 text-center">Memuat feed aktivitas...</div>
@@ -994,83 +1124,92 @@
   <!-- Toast Notification -->
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs sm:text-sm font-medium"></div>
 
+  <!-- Enterprise Evidence Lightbox Modal -->
+  <div id="photoLightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePhotoLightbox()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3 text-white">
+        <div class="min-w-0">
+          <div id="lbTitle" class="text-xs sm:text-sm font-extrabold truncate">Bukti Dokumentasi Lapangan</div>
+          <div id="lbSubtitle" class="text-[11px] text-slate-400 truncate">-</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="lbDriveLink" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">
+            Buka di Drive ↗
+          </a>
+          <button type="button" onclick="closePhotoLightbox()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div class="relative flex-1 bg-black flex items-center justify-center min-h-[300px] overflow-hidden">
+        <img id="lbImage" src="" alt="Bukti Lapangan" class="max-h-[70vh] w-auto object-contain" />
+        <button type="button" id="lbPrevBtn" onclick="navLightbox(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700 font-bold flex items-center justify-center">
+          ‹
+        </button>
+        <button type="button" id="lbNextBtn" onclick="navLightbox(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700 font-bold flex items-center justify-center">
+          ›
+        </button>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <span id="lbCounter" class="tabular-nums">Foto 1 / 1</span>
+        <span>Gunakan panah kiri/kanan atau klik di luar gambar untuk menutup</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ================================================================ -->
   <!-- JAVASCRIPT LOGIC                                                 -->
   <!-- ================================================================ -->
   <script>
-    // URL Deployment Google Apps Script (/exec)
     const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzwytc-6AzWLm4GwkgJgVj5h7lydLYPwmlhAJHSyFRzbh5zc3Rjny9oHHC8Td9pFENLMg/exec";
-
-    const STORAGE_KEY_RECORDS = "bkp_yard_records_v4";
-    const STORAGE_KEY_WEBHOOK = "bkp_yard_webhook_v4";
-    const STORAGE_KEY_SETTINGS = "bkp_yard_settings_v4";
-    const MAX_PHOTOS_PER_REPORT = 20;
-
-    const DEFAULT_SETTINGS = {
-      JUDUL_HEADER: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
-      SUBJUDUL_HEADER: "BKP YARD SP. PERAWANG — OMSS PROJECT",
-      NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. DPR)",
-      SINGKATAN_VENDOR: "PT. DPR",
-      BADGE_LOKASI: "BKP YARD • POS SECURITY",
-      AUTO_REFRESH_DETIK: "30"
+    const STORAGE_KEYS = {
+      WEBHOOK: "bkp_security_webhook_url_v1",
+      SETTINGS: "bkp_security_settings_v1",
+      ONDUTY: "bkp_security_onduty_v1",
+      LOGS: "bkp_security_logs_v1"
     };
 
     const STANDARD_AREAS = [
-      {
-        name: "kantor",
-        title: "Kantor 1 & Kantor 2",
-        choices: ["Pintu & jendela terkunci", "AC / lampu / listrik dimatikan", "Tidak ada orang asing"]
-      },
-      {
-        name: "mess",
-        title: "Mess Karyawan (Lantai 2)",
-        choices: ["Pintu terkunci", "Tidak ada orang asing / tamu menginap"]
-      },
-      {
-        name: "gudangMaterial",
-        title: "Gudang Material",
-        choices: ["Pintu / pagar terkunci", "Segel utuh", "Tidak ada barang hilang"]
-      },
-      {
-        name: "gudangBan",
-        title: "Gudang Ban",
-        choices: ["Pintu / pagar terkunci", "Segel utuh", "Jumlah ban sesuai"]
-      },
-      {
-        name: "kendaraan",
-        title: "Kendaraan Bermalam (LV, Minibus, Truck/HV)",
-        choices: ["Semua unit terkunci", "Kunci tangki solar terpasang", "Parkir rapi", "Kunci unit sesuai inventaris pos"]
-      },
-      {
-        name: "pagar",
-        title: "Pagar Keliling & Gate Utama",
-        choices: ["Pagar utuh / tidak berlubang", "Gate tertutup & terkunci", "Area belakang tidak kosong"]
-      }
+      { key: "kantor", title: "1. Kantor 1 & Kantor 2", items: ["Pintu & jendela terkunci", "Tidak ada kebocoran / bau mencurigakan", "Lampu & peralatan kantor aman"] },
+      { key: "mess", title: "2. Mess Karyawan (Lantai 2)", items: ["Akses tangga aman & terkunci", "Tidak ada aktivitas mencurigakan", "Lampu & lingkungan bersih"] },
+      { key: "gudangMaterial", title: "3. Gudang Material", items: ["Pintu & gembok terkunci utuh", "Segel tidak rusak", "Tidak ada tanda pembobolan"] },
+      { key: "gudangBan", title: "4. Gudang Ban", items: ["Pintu & gembok terkunci utuh", "Segel utuh & tidak ada ban di luar tempat", "Area sekitar bersih & terang"] },
+      { key: "kendaraan", title: "5. Kendaraan / Unit Bermalam", items: ["Jumlah unit sesuai catatan pos", "Semua pintu & kabin terkunci", "Tidak ada kebocoran / bagian hilang"] },
+      { key: "pagar", title: "6. Pagar Keliling & Gate Utama", items: ["Pagar keliling utuh (tidak rusak/berlubang)", "Gate utama terkunci / terawasi", "Tidak ada orang asing di sekitar yard"] }
     ];
 
-    let photoStore = {
+    let appState = {
+      settings: {
+        BADGE_LOKASI: "BKP YARD • POS SECURITY",
+        NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. DPR)",
+        SINGKATAN_VENDOR: "PT. DPR",
+        JUDUL_UTAMA: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
+        SUBJUDUL: "BKP YARD SP. PERAWANG — OMSS PROJECT"
+      },
+      onDuty: {
+        duty1: "-",
+        duty2: "-",
+        shift: "-",
+        updatedAt: "-"
+      },
+      logs: [],
+      lastError: ""
+    };
+
+    const photoBuffers = {
       handover: [],
       patrol: [],
       goods: []
     };
 
-    let appState = {
-      settings: { ...DEFAULT_SETTINGS },
-      onDuty: {
-        masuk1: "Rudi Hartono",
-        masuk2: "Dedi Kurniawan",
-        jenis: "Malam → Pagi (06.00)",
-        waktu: "02/12/2026 06:04"
-      },
-      logs: [],
-      isOnline: false,
-      lastError: ""
-    };
-
     let autoRefreshTimer = null;
+    let dashFilterPeriod = "all";
+    let dashChartMode = "auto";
+    let lightboxState = { urls: [], index: 0, title: "", subtitle: "" };
 
     // ==================== INITIALIZATION ====================
     document.addEventListener("DOMContentLoaded", () => {
+      startLiveClock();
       applyRoleModeIfRequested();
       renderStandardAreas();
       prefillAllDateTimes();
@@ -1083,75 +1222,271 @@
       syncFromGoogleSheet(false);
     });
 
+    function startLiveClock() {
+      const el = document.getElementById("hdrLiveClock");
+      if (!el) return;
+      const tick = () => {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        el.textContent = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} • ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} WIB`;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function toggleWallboardMode() {
+      document.body.classList.toggle("wallboard-active");
+      const active = document.body.classList.contains("wallboard-active");
+      if (active && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!active && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      showToast(active ? "🖥️ Mode Layar Penuh (Wallboard) diaktifkan." : "Tampilan kembali ke mode standar.");
+    }
+
     function getUrlMode() {
-      return (new URLSearchParams(window.location.search).get("mode") || "").toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      return (params.get("mode") || "").toLowerCase();
     }
 
     function applyRoleModeIfRequested() {
       const mode = getUrlMode();
       if (mode === "petugas") {
-        document.querySelectorAll('[data-role="admin"], [data-role="dashboard"]').forEach(el => {
-          el.style.display = "none";
+        document.querySelectorAll("#mainNavBar button").forEach(btn => {
+          if (btn.getAttribute("data-role") !== "petugas") btn.classList.add("hidden");
         });
         switchTab("tab-handover");
       } else if (mode === "dashboard") {
-        document.querySelectorAll('[data-role="admin"], [data-role="petugas"]').forEach(el => {
-          el.style.display = "none";
-        });
+        document.getElementById("mainNavBar").classList.add("hidden");
         switchTab("tab-dashboard");
+        if (!autoRefreshTimer) {
+          autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), 60000);
+        }
       }
     }
 
-    function getWebhookUrl() {
-      const saved = localStorage.getItem(STORAGE_KEY_WEBHOOK);
-      return (saved && saved.trim().startsWith("https://")) ? saved.trim() : DEFAULT_WEBHOOK_URL;
+    function switchTab(tabId) {
+      const allTabs = ["tab-dashboard", "tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"];
+      allTabs.forEach(id => {
+        const sec = document.getElementById(id);
+        const btn = document.getElementById("btn-" + id);
+        if (sec) sec.classList.toggle("hidden", id !== tabId);
+        if (btn) {
+          btn.classList.toggle("tab-active", id === tabId);
+          btn.classList.toggle("tab-inactive", id !== tabId);
+        }
+      });
+
+      const judulEl = document.getElementById("hdrJudul");
+      if (judulEl) {
+        if (tabId === "tab-dashboard") judulEl.textContent = "MONITORING SECURITY & ASSET COMMAND CENTER";
+        else if (tabId === "tab-patrol") judulEl.textContent = "FORMULIR PATROLI KELILING RUTIN (PER JAM)";
+        else if (tabId === "tab-goods") judulEl.textContent = "LOG KELUAR-MASUK BARANG (GATE CONTROL)";
+        else judulEl.textContent = appState.settings.JUDUL_UTAMA || "FORMULIR SERAH TERIMA JAGAAN SHIFT";
+      }
+
+      if (tabId === "tab-dashboard") renderDashboard();
+      if (tabId === "tab-audit") renderAuditLogs();
+    }
+
+    // ==================== DATE/TIME HELPERS & NORMALIZATION ====================
+    function prefillAllDateTimes() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+      document.querySelectorAll('input[type="date"]').forEach(el => {
+        if (!el.value) el.value = todayIso;
+      });
+      document.querySelectorAll('input[type="time"]').forEach(el => {
+        if (!el.value) el.value = timeStr;
+      });
+
+      const jenisSel = document.querySelector('#formHandover select[name="jenis"]');
+      if (jenisSel && !jenisSel.value) {
+        const h = now.getHours();
+        jenisSel.value = (h >= 15 || h < 3) ? "Pagi → Malam (18.00)" : "Malam → Pagi (06.00)";
+      }
+      const pShiftSel = document.querySelector('#formPatrol select[name="pShift"]');
+      if (pShiftSel) {
+        const h = now.getHours();
+        pShiftSel.value = (h >= 18 || h < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
+      }
     }
 
     function setNowTime(selector) {
       const el = document.querySelector(selector);
       if (!el) return;
       const now = new Date();
-      el.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const pad = (n) => String(n).padStart(2, "0");
+      el.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      updateHandoverProgress();
     }
 
-    function prefillAllDateTimes() {
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    function normalizeIsoDate(tanggal, timestamp) {
+      const candidates = [String(tanggal || "").trim(), String(timestamp || "").trim()];
+      for (const raw of candidates) {
+        if (!raw || raw === "-") continue;
+        const mIso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
+        const mDmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (mDmy) {
+          return `${mDmy[3]}-${mDmy[2].padStart(2, "0")}-${mDmy[1].padStart(2, "0")}`;
+        }
+        const parsed = new Date(raw);
+        if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 2000) {
+          const pad = (n) => String(n).padStart(2, "0");
+          return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+        }
+      }
+      return "";
+    }
 
-      [
-        ['#formHandover input[name="tanggal"]', dateStr],
-        ['#formHandover input[name="jam"]', timeStr],
-        ['#formPatrol input[name="pTanggal"]', dateStr],
-        ['#formPatrol input[name="pJam"]', timeStr],
-        ['#formGoods input[name="gTanggal"]', dateStr],
-        ['#formGoods input[name="gJam"]', timeStr]
-      ].forEach(([sel, val]) => {
-        const el = document.querySelector(sel);
-        if (el && !el.value) el.value = val;
+    function extractCleanTime(jam, timestamp) {
+      const candidates = [String(jam || "").trim(), String(timestamp || "").trim()];
+      for (const raw of candidates) {
+        if (!raw || raw === "-") continue;
+        const m1899 = raw.match(/1899\s+(\d{2}):(\d{2})/);
+        if (m1899) return `${m1899[1]}:${m1899[2]}`;
+        const mTime = raw.match(/(?:^|\s|T)(\d{2}):(\d{2})(?::\d{2})?/);
+        if (mTime) return `${mTime[1]}:${mTime[2]}`;
+      }
+      return "";
+    }
+
+    function formatCleanDateTime(tanggal, jam, timestamp) {
+      const iso = normalizeIsoDate(tanggal, timestamp);
+      const tm = extractCleanTime(jam, timestamp);
+      if (iso) {
+        const [y, m, d] = iso.split("-");
+        return tm ? `${d}/${m}/${y} ${tm}` : `${d}/${m}/${y}`;
+      }
+      return tm || String(tanggal || timestamp || "-");
+    }
+
+    function cleanShiftLabel(rawShift, jamStr) {
+      const s = String(rawShift || "").trim();
+      if (!s || s === "-" || s.includes("1899") || s.includes("GMT")) {
+        const tm = extractCleanTime(jamStr, rawShift);
+        const hr = tm ? parseInt(tm.split(":")[0], 10) : new Date().getHours();
+        return (hr >= 18 || hr < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
+      }
+      if (s.includes("Pagi → Malam")) return "Shift Malam (18.00 - 06.00)";
+      if (s.includes("Malam → Pagi")) return "Shift Pagi (06.00 - 18.00)";
+      return s;
+    }
+
+    function isLikelyPersonName(val) {
+      const s = String(val || "").trim();
+      if (!s || s === "-" || s.includes("@") || s.includes("1899") || s.includes("GMT")) return false;
+      const badWords = ["cerah", "hujan", "mendung", "normal", "semua aktif", "aman", "pagi", "malam"];
+      return !badWords.includes(s.toLowerCase());
+    }
+
+    function splitCombinedNames(n1, n2) {
+      let a = isLikelyPersonName(n1) ? String(n1).trim() : "";
+      let b = isLikelyPersonName(n2) ? String(n2).trim() : "";
+      if (a && !b && (a.includes("&") || a.includes("/"))) {
+        const parts = a.split(/\s*[&\/]\s*/).map(x => x.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          a = parts[0];
+          b = parts[1];
+        }
+      }
+      return [a || "-", b || "-"];
+    }
+
+    function normalizeIncomingRecord(rec) {
+      const copy = { ...rec };
+      const [m1, m2] = splitCombinedNames(copy.masuk1 || copy.petugas1, copy.masuk2 || copy.petugas2);
+      const [k1, k2] = splitCombinedNames(copy.keluar1, copy.keluar2);
+      copy.masuk1 = m1;
+      copy.masuk2 = m2;
+      if (copy.petugas1 !== undefined) copy.petugas1 = m1;
+      if (copy.petugas2 !== undefined) copy.petugas2 = m2;
+      copy.keluar1 = k1;
+      copy.keluar2 = k2;
+      copy.jam = extractCleanTime(copy.jam, copy.timestamp) || copy.jam || "";
+      copy.jenis = cleanShiftLabel(copy.jenis, copy.jam);
+      return copy;
+    }
+
+    // ==================== STATE CACHE & UI BINDING ====================
+    function loadCachedState() {
+      try {
+        const s = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (s) appState.settings = { ...appState.settings, ...JSON.parse(s) };
+        const d = localStorage.getItem(STORAGE_KEYS.ONDUTY);
+        if (d) appState.onDuty = { ...appState.onDuty, ...JSON.parse(d) };
+        const l = localStorage.getItem(STORAGE_KEYS.LOGS);
+        if (l) appState.logs = JSON.parse(l).map(normalizeIncomingRecord);
+      } catch (e) {}
+    }
+
+    function saveCachedState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
+        localStorage.setItem(STORAGE_KEYS.ONDUTY, JSON.stringify(appState.onDuty));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(appState.logs.slice(0, 60)));
+      } catch (e) {}
+    }
+
+    function applySettingsToUI() {
+      const st = appState.settings;
+      const badgeEl = document.getElementById("hdrBadgeLokasi");
+      const vendorEl = document.getElementById("hdrNamaVendor");
+      const subEl = document.getElementById("hdrSubjudul");
+      if (badgeEl) badgeEl.textContent = st.BADGE_LOKASI || "BKP YARD • POS SECURITY";
+      if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. DUTA PENGAMANAN RIAU (PT. DPR)";
+      if (subEl) subEl.textContent = st.SUBJUDUL || "BKP YARD SP. PERAWANG — OMSS PROJECT";
+      document.querySelectorAll(".vendor-short").forEach(el => {
+        el.textContent = st.SINGKATAN_VENDOR || "PT. DPR";
       });
     }
 
+    function applyOnDutyToUI() {
+      const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
+      const shiftClean = cleanShiftLabel(appState.onDuty.shift, "");
+
+      document.getElementById("hdrDuty1").textContent = d1;
+      document.getElementById("hdrDuty2").textContent = d2;
+      document.getElementById("hdrShiftAktif").textContent = shiftClean;
+
+      const updWrap = document.getElementById("hdrUpdateWrapper");
+      if (updWrap) updWrap.classList.add("hidden");
+
+      const p1 = document.getElementById("pPetugas1");
+      const p2 = document.getElementById("pPetugas2");
+      const g1 = document.getElementById("gPetugas1");
+      const g2 = document.getElementById("gPetugas2");
+      if (p1 && d1 !== "-" && !p1.value) p1.value = d1;
+      if (p2 && d2 !== "-" && !p2.value) p2.value = d2;
+      if (g1 && d1 !== "-" && !g1.value) g1.value = d1;
+      if (g2 && d2 !== "-" && !g2.value) g2.value = d2;
+    }
+
+    // ==================== CHECKLIST AREAS RENDER & PROGRESS ====================
     function renderStandardAreas() {
       const container = document.getElementById("areaChecklistContainer");
+      if (!container) return;
       container.innerHTML = STANDARD_AREAS.map(area => `
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-bold text-xs sm:text-sm text-slate-800">${area.title} <span class="text-red-500">*</span></h4>
-            <button type="button" onclick="checkAllNormal('${area.name}')" class="text-xs font-semibold text-blue-600 hover:underline">
-              Centang Aman
-            </button>
+            <button type="button" onclick="checkAllNormal('${area.key}')" class="text-xs font-bold text-blue-600 hover:underline">Centang Semua Aman</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            ${area.choices.map(c => `
+            ${area.items.map(item => `
               <label class="check-pill cursor-pointer">
-                <input type="checkbox" name="${area.name}" value="${c}" class="sr-only ho-check" />
-                <span class="block px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 transition">${c}</span>
+                <input type="checkbox" name="${area.key}" value="${item}" class="sr-only ho-check" />
+                <span class="block px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 transition">${item}</span>
               </label>
             `).join("")}
-            <label class="check-pill-danger cursor-pointer">
-              <input type="checkbox" name="${area.name}" value="⚠️ Ada Masalah" class="sr-only ho-check" />
-              <span class="block px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-red-600 font-medium transition">⚠️ Ada Masalah</span>
+            <label class="check-pill-danger cursor-pointer sm:col-span-2">
+              <input type="checkbox" name="${area.key}" value="⚠️ Ada Masalah" class="sr-only ho-check" />
+              <span class="block px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-red-700 font-semibold transition">⚠️ Ada Masalah pada area ini</span>
             </label>
           </div>
         </div>
@@ -1159,58 +1494,101 @@
     }
 
     function checkAllNormal(groupName) {
-      document.querySelectorAll(`input[name="${groupName}"]`).forEach(cb => {
-        cb.checked = !cb.value.includes("Ada Masalah");
+      const boxes = document.querySelectorAll(`input[name="${groupName}"]`);
+      boxes.forEach(cb => {
+        if (cb.value.includes("Ada Masalah")) cb.checked = false;
+        else cb.checked = true;
       });
       updateHandoverProgress();
     }
 
-    function toggleSolarGoodsFields() {
-      const val = document.getElementById("gJenisAktivitas").value;
-      document.getElementById("solarGoodsBox").classList.toggle("hidden", !val.includes("Solar"));
+    function updateHandoverProgress() {
+      const form = document.getElementById("formHandover");
+      if (!form) return;
+
+      const reqNames = ["tanggal", "jam", "jenis", "keluar1", "keluar2", "masuk1", "masuk2", "volume", "kunci"];
+      let filled = 0;
+      let total = reqNames.length + STANDARD_AREAS.length + 3; // + babyTank + photo + pernyataan
+
+      reqNames.forEach(n => {
+        const el = form.querySelector(`[name="${n}"]`);
+        if (el && String(el.value || "").trim() !== "") filled++;
+      });
+
+      STANDARD_AREAS.forEach(a => {
+        if (form.querySelectorAll(`input[name="${a.key}"]:checked`).length > 0) filled++;
+      });
+
+      if (form.querySelectorAll(`input[name="babyTank"]:checked`).length > 0) filled++;
+      if (photoBuffers.handover.length > 0) filled++;
+      if (form.querySelector(`input[name="pernyataan"]`)?.checked) filled++;
+
+      const pct = Math.min(100, Math.round((filled / total) * 100));
+      const bar = document.getElementById("hoProgressBar");
+      const txt = document.getElementById("hoProgressText");
+      if (bar) bar.style.width = `${pct}%`;
+      if (txt) txt.textContent = `${pct}% Lengkap`;
+
+      const hasDanger = Array.from(form.querySelectorAll('input[type="checkbox"]:checked')).some(c => c.value.includes("Ada Masalah"))
+        || (document.getElementById("hoCctvSelect")?.value !== "Semua Aktif")
+        || (form.querySelector('select[name="inventaris"]')?.value.includes("⚠️"))
+        || (form.querySelector('select[name="jurnal"]')?.value.includes("⚠️"));
+
+      const pill = document.getElementById("hoStatusPill");
+      if (pill) {
+        if (hasDanger) {
+          pill.textContent = "⚠️ PERLU PERHATIAN / TEMUAN";
+          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200";
+        } else {
+          pill.textContent = "✅ AMAN / NORMAL";
+          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        }
+      }
     }
 
-    // ==================== MULTI-PHOTO CAMERA & GALLERY ====================
-    async function handlePhotoFiles(event, bucket) {
+    function toggleSolarGoodsFields() {
+      const sel = document.getElementById("gJenisAktivitas");
+      const box = document.getElementById("solarGoodsBox");
+      if (!sel || !box) return;
+      box.classList.toggle("hidden", !sel.value.includes("Solar"));
+    }
+
+    // ==================== MULTI-PHOTO WATERMARK & PROGRESSIVE UPLOAD ====================
+    async function handlePhotoFiles(event, category) {
       const files = Array.from(event.target.files || []);
       event.target.value = "";
       if (!files.length) return;
 
-      const current = photoStore[bucket];
-      const remaining = MAX_PHOTOS_PER_REPORT - current.length;
+      const current = photoBuffers[category];
+      const remaining = 20 - current.length;
       if (remaining <= 0) {
-        showToast(`⚠️ Maksimal ${MAX_PHOTOS_PER_REPORT} foto per laporan sudah tercapai.`);
+        showToast("⚠️ Maksimal 20 foto per laporan telah tercapai.");
         return;
       }
 
-      const slice = files.slice(0, remaining);
-      if (files.length > remaining) {
-        showToast(`ℹ️ Hanya ${remaining} foto pertama yang ditambahkan (batas maks. ${MAX_PHOTOS_PER_REPORT} foto).`);
-      }
+      const toProcess = files.slice(0, remaining);
+      showToast(`Memproses ${toProcess.length} foto & memberi stempel waktu...`);
 
-      const prefixMap = { handover: "SerahTerima", patrol: "Patroli", goods: "GateBarang" };
-      for (let i = 0; i < slice.length; i++) {
+      for (let i = 0; i < toProcess.length; i++) {
         try {
-          const compressed = await compressAndWatermarkImage(slice[i], prefixMap[bucket], current.length + 1);
-          current.push(compressed);
+          const item = await compressAndWatermarkImage(toProcess[i], category, current.length + 1);
+          current.push(item);
         } catch (err) {
-          showToast("⚠️ Salah satu file gambar gagal diproses.");
+          console.error("Gagal memproses foto:", err);
         }
       }
 
-      renderPhotoGrid(bucket);
-      if (bucket === "handover") updateHandoverProgress();
+      renderPhotoGrid(category);
+      if (category === "handover") updateHandoverProgress();
     }
 
-    function compressAndWatermarkImage(file, prefix, indexNum) {
+    function compressAndWatermarkImage(file, category, indexNum) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = reject;
         reader.onload = (e) => {
           const img = new Image();
-          img.onerror = reject;
           img.onload = () => {
-            const maxDim = 800;
+            const maxDim = 1280;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -1229,489 +1607,134 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Watermark tanggal, jam & lokasi
             const now = new Date();
             const pad = (n) => String(n).padStart(2, "0");
-            const stamp = `BKP YARD • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-            const fontSize = Math.max(12, Math.round(w * 0.026));
-            ctx.font = `bold ${fontSize}px sans-serif`;
-            const textW = ctx.measureText(stamp).width;
+            const stampText = `BKP YARD • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} WIB`;
+            const fileStamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
 
+            const barH = Math.max(28, Math.round(h * 0.045));
             ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-            ctx.fillRect(w - textW - 18, h - fontSize - 16, textW + 12, fontSize + 10);
+            ctx.fillRect(0, h - barH, w, barH);
             ctx.fillStyle = "#fde047";
-            ctx.fillText(stamp, w - textW - 12, h - 10);
+            ctx.font = `bold ${Math.max(13, Math.round(barH * 0.55))}px sans-serif`;
+            ctx.fillText(stampText, 12, h - Math.round(barH * 0.28));
 
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-            const fileName = `${prefix}_Foto${indexNum}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
-            const sizeKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            const base64 = dataUrl.split(",")[1];
+            const prefix = category === "patrol" ? "Patroli" : category === "goods" ? "GateBarang" : "SerahTerima";
 
-            resolve({ fileName, dataUrl, sizeKb });
+            resolve({
+              name: `${prefix}_Foto${indexNum}_${fileStamp}.jpg`,
+              dataUrl,
+              base64,
+              mimeType: "image/jpeg"
+            });
           };
+          img.onerror = reject;
           img.src = e.target.result;
         };
+        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    function renderPhotoGrid(bucket) {
-      const cfg = {
-        handover: { grid: "hoPhotoGrid", badge: "hoPhotoCountBadge", clearBtn: "hoClearPhotosBtn" },
-        patrol: { grid: "paPhotoGrid", badge: "paPhotoCountBadge", clearBtn: "paClearPhotosBtn" },
-        goods: { grid: "goPhotoGrid", badge: "goPhotoCountBadge", clearBtn: "goClearPhotosBtn" }
-      }[bucket];
-
-      const list = photoStore[bucket];
-      document.getElementById(cfg.badge).textContent = `${list.length} / ${MAX_PHOTOS_PER_REPORT} Foto`;
-      document.getElementById(cfg.clearBtn).classList.toggle("hidden", list.length === 0);
-
+    function renderPhotoGrid(category) {
+      const map = {
+        handover: { grid: "hoPhotoGrid", badge: "hoPhotoCountBadge", clear: "hoClearPhotosBtn" },
+        patrol: { grid: "paPhotoGrid", badge: "paPhotoCountBadge", clear: "paClearPhotosBtn" },
+        goods: { grid: "goPhotoGrid", badge: "goPhotoCountBadge", clear: "goClearPhotosBtn" }
+      };
+      const cfg = map[category];
+      const list = photoBuffers[category];
       const gridEl = document.getElementById(cfg.grid);
+      const badgeEl = document.getElementById(cfg.badge);
+      const clearEl = document.getElementById(cfg.clear);
+
+      if (badgeEl) badgeEl.textContent = `${list.length} / 20 Foto`;
+      if (clearEl) clearEl.classList.toggle("hidden", list.length === 0);
+      if (!gridEl) return;
+
       gridEl.innerHTML = list.map((p, idx) => `
-        <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square">
-          <img src="${p.dataUrl}" alt="${p.fileName}" class="w-full h-full object-cover" />
-          <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">
-            #${idx + 1} • ${p.sizeKb}KB
-          </div>
-          <button type="button" onclick="removeSinglePhoto('${bucket}', ${idx})"
+        <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-slate-100 aspect-square">
+          <img src="${p.dataUrl}" alt="${p.name}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removePhoto('${category}', ${idx})"
             class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow">
             ✕
           </button>
+          <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] px-1.5 py-0.5 truncate">
+            #${idx + 1} ${p.name}
+          </div>
         </div>
       `).join("");
     }
 
-    function removeSinglePhoto(bucket, idx) {
-      photoStore[bucket].splice(idx, 1);
-      renderPhotoGrid(bucket);
-      if (bucket === "handover") updateHandoverProgress();
+    function removePhoto(category, idx) {
+      photoBuffers[category].splice(idx, 1);
+      renderPhotoGrid(category);
+      if (category === "handover") updateHandoverProgress();
     }
 
-    function clearAllPhotos(bucket) {
-      photoStore[bucket] = [];
-      renderPhotoGrid(bucket);
-      if (bucket === "handover") updateHandoverProgress();
+    function clearAllPhotos(category) {
+      photoBuffers[category] = [];
+      renderPhotoGrid(category);
+      if (category === "handover") updateHandoverProgress();
     }
 
-    // ==================== SETTINGS & ON-DUTY UI ====================
-    const NON_PERSON_KEYWORDS = [
-      "cerah", "hujan", "mendung", "petir", "normal", "padam", "genset",
-      "semua aktif", "sebagian", "gmt", "1899", "aman", "masalah", "pagi", "malam"
-    ];
-
-    function isValidPersonName(name) {
-      const s = String(name || "").trim();
-      if (!s || s === "-" || s.includes("@") || s.toLowerCase() === "null") return false;
-      const lower = s.toLowerCase();
-      return !NON_PERSON_KEYWORDS.some(kw => lower === kw || lower.includes("gmt+") || lower.includes("1899"));
-    }
-
-    function extractDatePart(val) {
-      if (!val) return "";
-      const s = String(val).trim();
-      if (s.includes("@") || s.includes("1899")) return "";
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
-        const [y, m, d] = s.slice(0, 10).split("-");
-        return `${d}/${m}/${y}`;
-      }
-      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) return s.slice(0, 10);
-      const d = new Date(s);
-      if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
-        return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-      }
-      return "";
-    }
-
-    function extractTimePart(val) {
-      if (!val) return "";
-      const s = String(val).trim();
-      if (s.includes("@")) return "";
-      if (/^\d{2}:\d{2}/.test(s)) return s.slice(0, 5);
-      const d = new Date(s);
-      if (!isNaN(d.getTime()) && (s.includes("GMT") || s.includes("T"))) {
-        const hh = String(d.getHours()).padStart(2, "0");
-        const mm = String(d.getMinutes()).padStart(2, "0");
-        if (hh === "00" && mm === "00" && !s.includes("1899")) return "";
-        return `${hh}:${mm}`;
-      }
-      return "";
-    }
-
-    function deriveShiftLabel(rawJenis, timeStr) {
-      const j = String(rawJenis || "").trim();
-      if (j && !j.includes("@") && !j.includes("1899") && !j.includes("GMT") && !/^\d{2}:\d{2}/.test(j)) {
-        return j;
-      }
-      const m = String(timeStr || "").match(/^(\d{2}):(\d{2})/);
-      if (m) {
-        const hour = parseInt(m[1], 10);
-        return (hour >= 18 || hour < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
-      }
-      return "Shift Aktif";
-    }
-
-    function normalizeIncomingRecord(raw) {
-      const item = { ...raw };
-      const isShiftedEmail = String(item.tanggal || "").includes("@");
-
-      // Pulihkan tanggal & jam yang akurat (termasuk jika bergeser 1 kolom karena Email Address)
-      const trueDate =
-        extractDatePart(isShiftedEmail ? item.jam : item.tanggal) ||
-        extractDatePart(item.tanggal) ||
-        extractDatePart(item.jam) ||
-        extractDatePart(item.timestamp);
-
-      const trueTime =
-        extractTimePart(isShiftedEmail ? item.jenis : item.jam) ||
-        extractTimePart(item.jam) ||
-        extractTimePart(item.jenis) ||
-        extractTimePart(item.timestamp);
-
-      if (trueDate) {
-        const [dd, mm, yyyy] = trueDate.split("/");
-        item.tanggal = `${yyyy}-${mm}-${dd}`;
-      } else if (isShiftedEmail) {
-        item.tanggal = "";
-      }
-
-      if (trueTime) {
-        item.jam = trueTime;
-      }
-
-      if (item.tipe !== "log_barang") {
-        item.jenis = deriveShiftLabel(isShiftedEmail ? "" : item.jenis, trueTime);
-
-        let m1 = isValidPersonName(item.masuk1) ? String(item.masuk1).trim() : "";
-        let m2 = isValidPersonName(item.masuk2) ? String(item.masuk2).trim() : "";
-
-        // Jika 2 nama petugas tergabung dalam 1 sel (misal "FADIL & FANDI") dan kolom sebelahnya berisi cuaca ("Cerah")
-        if (m1 && !m2 && /\s*(?:&|\/|\bdan\b)\s*/i.test(m1)) {
-          const parts = m1.split(/\s*(?:&|\/|\bdan\b)\s*/i).filter(Boolean);
-          m1 = parts[0] || m1;
-          m2 = parts[1] || "";
-        }
-
-        item.masuk1 = m1 || "-";
-        item.masuk2 = m2 || "-";
-        item.keluar1 = isValidPersonName(item.keluar1) ? String(item.keluar1).trim() : "-";
-        item.keluar2 = isValidPersonName(item.keluar2) ? String(item.keluar2).trim() : "-";
-      }
-
-      return item;
-    }
-
-    function loadCachedState() {
-      try {
-        const s = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS));
-        if (s) appState.settings = { ...DEFAULT_SETTINGS, ...s };
-        const rawRecs = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS));
-        if (Array.isArray(rawRecs) && rawRecs.length) {
-          const recs = rawRecs.map(normalizeIncomingRecord);
-          appState.logs = recs;
-          const latestShift = recs.find(r =>
-            (r.tipe === "serah_terima" || (!r.tipe && isValidPersonName(r.keluar1))) &&
-            (isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2))
-          ) || recs.find(r => isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2));
-          if (latestShift) {
-            appState.onDuty = {
-              masuk1: isValidPersonName(latestShift.masuk1) ? latestShift.masuk1 : "-",
-              masuk2: isValidPersonName(latestShift.masuk2) ? latestShift.masuk2 : "-",
-              jenis: latestShift.jenis || "Shift Aktif",
-              waktu: formatCleanDateTime(latestShift.tanggal, latestShift.jam, latestShift.timestamp)
-            };
-          }
-        }
-      } catch (e) {}
-    }
-
-    function applySettingsToUI() {
-      const s = appState.settings;
-      document.getElementById("hdrBadgeLokasi").textContent = s.BADGE_LOKASI || DEFAULT_SETTINGS.BADGE_LOKASI;
-      document.getElementById("hdrNamaVendor").textContent = s.NAMA_VENDOR || DEFAULT_SETTINGS.NAMA_VENDOR;
-      document.getElementById("hdrJudul").textContent = s.JUDUL_HEADER || DEFAULT_SETTINGS.JUDUL_HEADER;
-      document.getElementById("hdrSubjudul").textContent = s.SUBJUDUL_HEADER || DEFAULT_SETTINGS.SUBJUDUL_HEADER;
-      document.querySelectorAll(".vendor-short").forEach(el => {
-        el.textContent = s.SINGKATAN_VENDOR || DEFAULT_SETTINGS.SINGKATAN_VENDOR;
-      });
-    }
-
-    function applyOnDutyToUI() {
-      const d = appState.onDuty;
-      document.getElementById("hdrDuty1").textContent = d.masuk1 || "-";
-      document.getElementById("hdrDuty2").textContent = d.masuk2 || "-";
-      document.getElementById("hdrShiftAktif").textContent = d.jenis || "-";
-      document.getElementById("hdrWaktuDuty").textContent = d.waktu || "-";
-
-      const p1 = document.getElementById("pPetugas1");
-      const p2 = document.getElementById("pPetugas2");
-      const g1 = document.getElementById("gPetugas1");
-      const g2 = document.getElementById("gPetugas2");
-      if (p1 && isValidPersonName(d.masuk1)) p1.value = d.masuk1;
-      if (p2 && isValidPersonName(d.masuk2)) p2.value = d.masuk2;
-      if (g1 && isValidPersonName(d.masuk1)) g1.value = d.masuk1;
-      if (g2 && isValidPersonName(d.masuk2)) g2.value = d.masuk2;
-    }
-
-    function formatCleanDateTime(tanggal, jam, fallbackTs) {
-      let cleanDate = extractDatePart(tanggal);
-      let cleanTime = extractTimePart(jam);
-
-      if (!cleanDate && fallbackTs) {
-        cleanDate = extractDatePart(fallbackTs);
-      }
-      if (!cleanTime && fallbackTs) {
-        cleanTime = extractTimePart(fallbackTs);
-      }
-
-      if (cleanDate || cleanTime) return `${cleanDate} ${cleanTime}`.trim();
-      if (fallbackTs && !String(fallbackTs).includes("@")) {
-        const fb = new Date(fallbackTs);
-        if (!isNaN(fb.getTime()) && String(fallbackTs).includes("GMT")) {
-          return `${String(fb.getDate()).padStart(2, "0")}/${String(fb.getMonth() + 1).padStart(2, "0")}/${fb.getFullYear()} ${String(fb.getHours()).padStart(2, "0")}:${String(fb.getMinutes()).padStart(2, "0")}`;
-        }
-        return String(fallbackTs);
-      }
-      return "-";
-    }
-
-    function normalizeIsoDate(tgl, fallbackTs) {
-      const candidates = [tgl, fallbackTs];
-      for (const val of candidates) {
-        if (!val) continue;
-        const s = String(val).trim();
-        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-        const dmy = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-        if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
-        const parsed = new Date(s);
-        if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 2000) {
-          return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
-        }
-      }
-      return "";
-    }
-
-    // ==================== GOOGLE SHEET SYNC (doGet & doPost) ====================
-    function updateSyncBadge(online, text) {
-      const badge = document.getElementById("syncBadge");
-      const dot = document.getElementById("syncDot");
-      const label = document.getElementById("syncText");
-      if (!badge || !dot || !label) return;
-
-      label.textContent = text;
-      if (online) {
-        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 transition cursor-pointer";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-      } else {
-        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition cursor-pointer";
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
-      }
-    }
-
-    async function syncFromGoogleSheet(manualToast = false) {
-      const url = getWebhookUrl();
-      const icon = document.getElementById("iconRefresh");
-      if (icon) icon.classList.add("animate-spin");
-
-      try {
-        const res = await fetch(`${url}?action=sync&t=${Date.now()}`, {
-          method: "GET",
-          redirect: "follow"
-        });
-        const text = await res.text();
-        let json;
-        try {
-          json = JSON.parse(text);
-        } catch (parseErr) {
-          throw new Error("Respons bukan JSON. Pastikan akses deployment Apps Script disetel ke 'Anyone'.");
-        }
-
-        if (json.status === "error") {
-          throw new Error(json.message || "Error dari Google Apps Script.");
-        }
-
-        appState.isOnline = true;
-        appState.lastError = "";
-        updateSyncBadge(true, "Online • Google Sheet");
-
-        if (json.settings) {
-          appState.settings = { ...DEFAULT_SETTINGS, ...json.settings };
-          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appState.settings));
-          applySettingsToUI();
-        }
-
-        if (json.onDuty) {
-          const normDuty = normalizeIncomingRecord(json.onDuty);
-          if (isValidPersonName(normDuty.masuk1) || isValidPersonName(normDuty.masuk2)) {
-            appState.onDuty = {
-              masuk1: isValidPersonName(normDuty.masuk1) ? normDuty.masuk1 : "-",
-              masuk2: isValidPersonName(normDuty.masuk2) ? normDuty.masuk2 : "-",
-              jenis: normDuty.jenis || "Shift Aktif",
-              waktu: formatCleanDateTime(normDuty.tanggal, normDuty.jam, normDuty.timestamp)
-            };
-            applyOnDutyToUI();
-          }
-        }
-
-        if (Array.isArray(json.logs)) {
-          const normalizedLogs = json.logs.map(normalizeIncomingRecord);
-          appState.logs = normalizedLogs;
-          localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(normalizedLogs.slice(0, 60)));
-
-          if (!json.onDuty || (!isValidPersonName(appState.onDuty.masuk1) && !isValidPersonName(appState.onDuty.masuk2))) {
-            const validPersonLog = normalizedLogs.find(r => isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2));
-            if (validPersonLog) {
-              appState.onDuty = {
-                masuk1: isValidPersonName(validPersonLog.masuk1) ? validPersonLog.masuk1 : "-",
-                masuk2: isValidPersonName(validPersonLog.masuk2) ? validPersonLog.masuk2 : "-",
-                jenis: validPersonLog.jenis || "Shift Aktif",
-                waktu: formatCleanDateTime(validPersonLog.tanggal, validPersonLog.jam, validPersonLog.timestamp)
-              };
-              applyOnDutyToUI();
+    async function uploadPhotosProgressively(photos, btnEl, defaultBtnText) {
+      const webhookUrl = getActiveWebhookUrl();
+      const uploadedUrls = [];
+      for (let i = 0; i < photos.length; i++) {
+        if (btnEl) btnEl.textContent = `Mengunggah Foto ${i + 1}/${photos.length} ke Drive...`;
+        const res = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "upload_photo",
+            photo: {
+              name: photos[i].name,
+              base64: photos[i].base64,
+              mimeType: photos[i].mimeType
             }
-          }
+          })
+        });
+        const json = await res.json();
+        if (json.status === "success" && json.url) {
+          uploadedUrls.push(json.url);
+        } else {
+          throw new Error(json.message || `Gagal mengunggah foto #${i + 1} ke Google Drive.`);
         }
-
-        renderDashboard();
-        renderAuditLogs();
-        updateDiagnosticBox();
-
-        if (!autoRefreshTimer) {
-          const sec = Math.max(15, parseInt(appState.settings.AUTO_REFRESH_DETIK || "30", 10) || 30);
-          autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), sec * 1000);
-        }
-
-        if (manualToast) showToast("✅ Data berhasil disinkronkan dari Google Sheet.");
-      } catch (err) {
-        appState.isOnline = false;
-        appState.lastError = err.message || "Failed to fetch";
-        updateSyncBadge(false, "Mode Lokal");
-        renderDashboard();
-        renderAuditLogs();
-        updateDiagnosticBox();
-        if (manualToast) showToast(`⚠️ Gagal sinkronisasi: ${appState.lastError}`);
-      } finally {
-        if (icon) icon.classList.remove("animate-spin");
       }
+      if (btnEl) btnEl.textContent = defaultBtnText;
+      return uploadedUrls;
     }
 
-    function showSyncDiagnostic() {
-      if (getUrlMode() === "") {
-        switchTab("tab-setup");
-      }
-      showToast(
-        appState.isOnline
-          ? "✅ Terhubung aktif ke Google Sheet & Google Drive."
-          : `⚠️ Mode Lokal (${appState.lastError || "Belum terhubung ke Apps Script"}).`
-      );
-    }
-
-    // ==================== FORM HANDLERS & SEQUENTIAL PHOTO UPLOAD ====================
+    // ==================== FORM LISTENERS & SUBMISSIONS ====================
     function setupFormListeners() {
+      const hoForm = document.getElementById("formHandover");
+      if (hoForm) {
+        hoForm.addEventListener("input", updateHandoverProgress);
+        hoForm.addEventListener("change", updateHandoverProgress);
+        hoForm.addEventListener("submit", handleHandoverSubmit);
+      }
+
       const cctvSel = document.getElementById("hoCctvSelect");
       if (cctvSel) {
         cctvSel.addEventListener("change", () => {
-          const isDown = cctvSel.value !== "Semua Aktif";
-          document.getElementById("cctvContingencyBox").classList.toggle("hidden", !isDown);
+          const box = document.getElementById("cctvContingencyBox");
+          if (box) box.classList.toggle("hidden", cctvSel.value === "Semua Aktif");
           updateHandoverProgress();
         });
       }
 
-      document.querySelectorAll(".ho-field, .ho-check").forEach(el => {
-        el.addEventListener("input", updateHandoverProgress);
-        el.addEventListener("change", updateHandoverProgress);
-      });
+      const paForm = document.getElementById("formPatrol");
+      if (paForm) paForm.addEventListener("submit", handlePatrolSubmit);
 
-      document.getElementById("formHandover").addEventListener("submit", handleHandoverSubmit);
-      document.getElementById("formPatrol").addEventListener("submit", handlePatrolSubmit);
-      document.getElementById("formGoods").addEventListener("submit", handleGoodsSubmit);
-      updateHandoverProgress();
+      const goForm = document.getElementById("formGoods");
+      if (goForm) goForm.addEventListener("submit", handleGoodsSubmit);
     }
 
-    function updateHandoverProgress() {
-      const form = document.getElementById("formHandover");
-      if (!form) return;
-
-      const requiredNames = ["tanggal", "jam", "jenis", "keluar1", "keluar2", "masuk1", "masuk2", "volume", "kunci"];
-      let filled = 0;
-      let total = requiredNames.length + STANDARD_AREAS.length + 3;
-
-      requiredNames.forEach(name => {
-        const el = form.querySelector(`[name="${name}"]`);
-        if (el && String(el.value || "").trim() !== "") filled++;
-      });
-
-      STANDARD_AREAS.forEach(area => {
-        if (form.querySelector(`input[name="${area.name}"]:checked`)) filled++;
-      });
-
-      if (form.querySelector('input[name="babyTank"]:checked')) filled++;
-      if (photoStore.handover.length > 0) filled++;
-      if (form.querySelector('input[name="pernyataan"]:checked')) filled++;
-
-      const pct = Math.min(100, Math.round((filled / total) * 100));
-      document.getElementById("hoProgressBar").style.width = `${pct}%`;
-      document.getElementById("hoProgressText").textContent = `${pct}% Lengkap`;
-
-      const hasProblem = Array.from(form.querySelectorAll('input[type="checkbox"]:checked')).some(cb => cb.value.includes("Ada Masalah")) ||
-        form.querySelector('[name="cctv"]').value !== "Semua Aktif" ||
-        form.querySelector('[name="inventaris"]').value.includes("Ada yang") ||
-        form.querySelector('[name="jurnal"]').value.includes("Belum");
-
-      const pill = document.getElementById("hoStatusPill");
-      if (hasProblem) {
-        pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200";
-        pill.textContent = "⚠️ PERLU PERHATIAN";
-      } else {
-        pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
-        pill.textContent = "✅ AMAN / NORMAL";
-      }
-    }
-
-    async function uploadPhotosSequentially(photos, folderTag, btnEl, originalBtnText) {
-      const url = getWebhookUrl();
-      const driveLinks = [];
-
-      for (let i = 0; i < photos.length; i++) {
-        if (btnEl) {
-          btnEl.textContent = `Mengunggah Foto ${i + 1}/${photos.length} ke Drive...`;
-        }
-        try {
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "upload_photo",
-              folderTag,
-              fileName: photos[i].fileName,
-              dataUrl: photos[i].dataUrl
-            })
-          });
-          const json = await res.json();
-          if (json.status === "success" && json.url) {
-            driveLinks.push(json.url);
-          } else {
-            driveLinks.push(photos[i].fileName);
-          }
-        } catch (err) {
-          driveLinks.push(photos[i].fileName);
-        }
-      }
-
-      if (btnEl) btnEl.textContent = originalBtnText;
-      return driveLinks;
-    }
-
-    async function postToBackend(payload) {
-      const url = getWebhookUrl();
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      const json = await res.json();
-      if (json.status === "error") {
-        throw new Error(json.message || "Gagal menyimpan ke Google Sheet");
-      }
-      return json;
+    function getCheckedValues(form, name) {
+      return Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value).join(", ");
     }
 
     async function handleHandoverSubmit(e) {
@@ -1719,42 +1742,44 @@
       const form = e.target;
       const fd = new FormData(form);
 
-      const reqFields = [
-        ["tanggal", "Tanggal Serah Terima"],
-        ["jam", "Jam Serah Terima"],
-        ["jenis", "Jenis Serah Terima"],
-        ["keluar1", "Petugas Keluar 1"],
-        ["keluar2", "Petugas Keluar 2"],
-        ["masuk1", "Petugas Masuk 1"],
-        ["masuk2", "Petugas Masuk 2"],
-        ["volume", "Volume Baby Tank (liter)"],
-        ["kunci", "Jumlah & Kondisi Kunci"]
-      ];
-      for (const [k, label] of reqFields) {
+      const req = ["tanggal", "jam", "jenis", "keluar1", "keluar2", "masuk1", "masuk2", "volume", "kunci"];
+      for (const k of req) {
         if (!String(fd.get(k) || "").trim()) {
-          showToast(`⚠️ Kolom wajib "${label}" belum diisi.`);
+          showToast("⚠️ Mohon lengkapi semua kolom wajib bertanda bintang (*).");
+          form.querySelector(`[name="${k}"]`)?.focus();
           return;
         }
       }
-
-      if (photoStore.handover.length === 0) {
-        showToast("⚠️ Wajib melampirkan minimal 1 foto bukti area Baby Tank.");
+      if (!form.querySelector('input[name="pernyataan"]')?.checked) {
+        showToast("⚠️ Mohon centang kotak Pernyataan Tanggung Jawab terlebih dahulu.");
         return;
       }
-      if (!fd.get("pernyataan")) {
-        showToast("⚠️ Centang kotak Pernyataan Tanggung Jawab terlebih dahulu.");
+      if (photoBuffers.handover.length === 0) {
+        showToast("⚠️ Wajib melampirkan minimal 1 foto bukti area Baby Tank!");
         return;
       }
 
       const btn = document.getElementById("btnSubmitHandover");
+      const defaultTxt = "Kirim Laporan Serah Terima Shift";
       btn.disabled = true;
-      const origText = "Kirim Laporan Serah Terima Shift";
 
       try {
-        const links = await uploadPhotosSequentially(photoStore.handover, "SERAH_TERIMA", btn, "Menyimpan Laporan...");
-        const getChecks = (name) => Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value);
+        const driveUrls = await uploadPhotosProgressively(photoBuffers.handover, btn, "Menyimpan Laporan...");
+        const fotoValue = driveUrls.join(" | ");
+
+        const areaSummary = {};
+        STANDARD_AREAS.forEach(a => {
+          areaSummary[a.key] = getCheckedValues(form, a.key) || "Belum dicek";
+        });
+        const babyTankVal = getCheckedValues(form, "babyTank") || "Aman";
+        const hasIssue = Object.values(areaSummary).some(v => v.includes("Ada Masalah"))
+          || babyTankVal.includes("Ada Masalah")
+          || fd.get("cctv") !== "Semua Aktif"
+          || String(fd.get("inventaris")).includes("⚠️")
+          || String(fd.get("jurnal")).includes("⚠️");
 
         const payload = {
+          action: "submit_handover",
           tipe: "serah_terima",
           tanggal: fd.get("tanggal"),
           jam: fd.get("jam"),
@@ -1767,35 +1792,52 @@
           listrik: fd.get("listrik"),
           cctv: fd.get("cctv"),
           cctvAlasan: fd.get("cctvAlasan") || "",
-          cctvSop: getChecks("cctvSop"),
-          kantor: getChecks("kantor"),
-          mess: getChecks("mess"),
-          gudangMaterial: getChecks("gudangMaterial"),
-          gudangBan: getChecks("gudangBan"),
-          kendaraan: getChecks("kendaraan"),
-          babyTank: getChecks("babyTank"),
+          cctvSop: getCheckedValues(form, "cctvSop"),
+          kantor: areaSummary.kantor,
+          mess: areaSummary.mess,
+          gudangMaterial: areaSummary.gudangMaterial,
+          gudangBan: areaSummary.gudangBan,
+          kendaraan: areaSummary.kendaraan,
+          pagar: areaSummary.pagar,
+          babyTank: babyTankVal,
           volume: fd.get("volume"),
-          foto: links.join(" | "),
-          pagar: getChecks("pagar"),
+          foto: fotoValue,
           kunci: fd.get("kunci"),
           inventaris: fd.get("inventaris"),
           jurnal: fd.get("jurnal"),
           catatan: fd.get("catatan") || "Nihil / Aman",
-          pernyataan: true
+          status: hasIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
         };
 
-        await postToBackend(payload);
-        showToast("✅ Laporan Serah Terima Shift berhasil dikirim & foto tersimpan ke Drive!");
+        const res = await fetch(getActiveWebhookUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message || "Gagal menyimpan ke Google Sheet.");
+
+        appState.onDuty = {
+          duty1: payload.masuk1,
+          duty2: payload.masuk2,
+          shift: cleanShiftLabel(payload.jenis, payload.jam),
+          updatedAt: `${payload.tanggal} ${payload.jam}`
+        };
+        appState.logs.unshift(normalizeIncomingRecord({ ...payload, timestamp: new Date().toISOString() }));
+        saveCachedState();
+        applyOnDutyToUI();
+        renderDashboard();
+
         clearAllPhotos("handover");
         form.reset();
         prefillAllDateTimes();
         updateHandoverProgress();
-        await syncFromGoogleSheet(false);
+        showToast("✅ Laporan Serah Terima Shift & Foto Drive berhasil dikirim!");
       } catch (err) {
-        showToast(`⚠️ Gagal mengirim laporan: ${err.message}`);
+        showToast("❌ Gagal mengirim: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = defaultTxt;
       }
     }
 
@@ -1804,68 +1846,76 @@
       const form = e.target;
       const fd = new FormData(form);
 
-      if (!String(fd.get("pPetugas1") || "").trim() || !String(fd.get("pPetugas2") || "").trim()) {
-        showToast("⚠️ Nama kedua petugas patroli wajib diisi.");
+      if (!fd.get("pPetugas1") || !fd.get("pPetugas2") || !fd.get("pVolume")) {
+        showToast("⚠️ Mohon lengkapi nama 2 petugas patroli dan volume Baby Tank.");
         return;
       }
-      if (!String(fd.get("pVolume") || "").trim()) {
-        showToast("⚠️ Volume Baby Tank saat patroli wajib diisi.");
+      if (!form.querySelector('input[name="pJurnal"]')?.checked) {
+        showToast("⚠️ Mohon centang konfirmasi pencatatan Buku Jurnal Patroli.");
         return;
       }
-      if (photoStore.patrol.length === 0) {
-        showToast("⚠️ Wajib mengambil minimal 1 foto bukti patroli baru.");
-        return;
-      }
-      if (!fd.get("pJurnal")) {
-        showToast("⚠️ Centang konfirmasi pencatatan di Buku Jurnal Patroli.");
+      if (photoBuffers.patrol.length === 0) {
+        showToast("⚠️ Wajib melampirkan minimal 1 foto bukti patroli baru!");
         return;
       }
 
       const btn = document.getElementById("btnSubmitPatrol");
+      const defaultTxt = "Kirim Laporan Patroli Rutin";
       btn.disabled = true;
-      const origText = "Kirim Laporan Patroli Rutin";
 
       try {
-        const links = await uploadPhotosSequentially(photoStore.patrol, "PATROLI", btn, "Menyimpan Patroli...");
-        const isIssue = fd.get("pBabyTankStatus").includes("Ada Masalah") ||
-          fd.get("pGudangUnit").includes("Ada Masalah") ||
-          fd.get("pKantorPagar").includes("Ada Masalah") ||
-          fd.get("pCctv") !== "Semua Aktif";
+        const driveUrls = await uploadPhotosProgressively(photoBuffers.patrol, btn, "Menyimpan Patroli...");
+        const hasIssue = String(fd.get("pBabyTankStatus")).includes("⚠️")
+          || String(fd.get("pGudangUnit")).includes("⚠️")
+          || String(fd.get("pKantorPagar")).includes("⚠️")
+          || fd.get("pCctv") !== "Semua Aktif";
 
         const payload = {
+          action: "submit_patrol",
           tipe: "patroli",
           tanggal: fd.get("pTanggal"),
           jam: fd.get("pJam"),
           jenis: `Patroli Rutin (${fd.get("pShift")})`,
-          keluar1: "-",
-          keluar2: "-",
           masuk1: fd.get("pPetugas1").trim(),
           masuk2: fd.get("pPetugas2").trim(),
           cuaca: fd.get("pCuaca"),
           listrik: fd.get("pListrik"),
           cctv: fd.get("pCctv"),
-          babyTank: [fd.get("pBabyTankStatus")],
-          gudangMaterial: [fd.get("pGudangUnit")],
-          pagar: [fd.get("pKantorPagar")],
+          babyTank: fd.get("pBabyTankStatus"),
+          gudangMaterial: fd.get("pGudangUnit"),
+          gudangBan: fd.get("pGudangUnit"),
+          kendaraan: fd.get("pGudangUnit"),
+          kantor: fd.get("pKantorPagar"),
+          mess: fd.get("pKantorPagar"),
+          pagar: fd.get("pKantorPagar"),
           volume: fd.get("pVolume"),
-          foto: links.join(" | "),
+          foto: driveUrls.join(" | "),
           catatan: fd.get("pCatatan") || "Situasi aman terkendali",
-          status: isIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
+          status: hasIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
         };
 
-        await postToBackend(payload);
-        showToast("✅ Laporan Patroli Rutin berhasil dikirim & foto tersimpan ke Drive!");
+        const res = await fetch(getActiveWebhookUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message || "Gagal menyimpan patroli.");
+
+        appState.logs.unshift(normalizeIncomingRecord({ ...payload, timestamp: new Date().toISOString() }));
+        saveCachedState();
+        renderDashboard();
+
         clearAllPhotos("patrol");
-        form.querySelector('[name="pVolume"]').value = "";
-        form.querySelector('[name="pCatatan"]').value = "";
-        form.querySelector('[name="pJurnal"]').checked = false;
+        form.reset();
         prefillAllDateTimes();
-        await syncFromGoogleSheet(false);
+        applyOnDutyToUI();
+        showToast("✅ Laporan Patroli Rutin & Foto Drive berhasil dikirim!");
       } catch (err) {
-        showToast(`⚠️ Gagal mengirim patroli: ${err.message}`);
+        showToast("❌ Gagal mengirim patroli: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = defaultTxt;
       }
     }
 
@@ -1874,28 +1924,36 @@
       const form = e.target;
       const fd = new FormData(form);
 
-      if (photoStore.goods.length === 0) {
-        showToast("⚠️ Wajib melampirkan foto dokumen Surat Jalan, barang & plat nomor.");
+      if (!fd.get("gDriver") || !fd.get("gNopol") || !fd.get("gNoSj") || !fd.get("gPic") || !fd.get("gRincian")) {
+        showToast("⚠️ Mohon lengkapi identitas driver, nopol, Surat Jalan, PIC, dan rincian barang.");
         return;
       }
-      if (!fd.get("gEkspedisi")) {
-        showToast("⚠️ Centang konfirmasi pencatatan di Buku Ekspedisi Pos.");
+      if (!form.querySelector('input[name="gEkspedisi"]')?.checked) {
+        showToast("⚠️ Mohon centang konfirmasi pencatatan di Buku Ekspedisi Pos.");
+        return;
+      }
+      if (photoBuffers.goods.length === 0) {
+        showToast("⚠️ Wajib melampirkan foto dokumen Surat Jalan, fisik barang & plat nomor!");
         return;
       }
 
       const btn = document.getElementById("btnSubmitGoods");
+      const defaultTxt = "Kirim Log Keluar-Masuk Barang";
       btn.disabled = true;
-      const origText = "Kirim Log Keluar-Masuk Barang";
 
       try {
-        const links = await uploadPhotosSequentially(photoStore.goods, "LOG_BARANG", btn, "Menyimpan Log Barang...");
+        const driveUrls = await uploadPhotosProgressively(photoBuffers.goods, btn, "Menyimpan Log Barang...");
+        const isSolar = String(fd.get("gJenisAktivitas")).includes("Solar");
+        const solarInfo = isSolar ? ` [${fd.get("gSolarArah")}: ${fd.get("gSolarLiter") || 0} L]` : "";
+
         const payload = {
+          action: "submit_goods",
           tipe: "log_barang",
           tanggal: fd.get("gTanggal"),
           jam: fd.get("gJam"),
           jenisAktivitas: fd.get("gJenisAktivitas"),
-          solarArah: fd.get("gSolarArah") || "-",
-          solarLiter: fd.get("gSolarLiter") || "",
+          solarArah: isSolar ? fd.get("gSolarArah") : "-",
+          solarLiter: isSolar ? (fd.get("gSolarLiter") || "0") : "-",
           petugas1: fd.get("gPetugas1").trim(),
           petugas2: fd.get("gPetugas2").trim(),
           driver: fd.get("gDriver").trim(),
@@ -1903,29 +1961,134 @@
           nopol: fd.get("gNopol").trim(),
           noSj: fd.get("gNoSj").trim(),
           pic: fd.get("gPic").trim(),
-          rincian: fd.get("gRincian").trim(),
-          foto: links.join(" | "),
+          rincian: fd.get("gRincian").trim() + solarInfo,
           status: fd.get("gStatus"),
-          catatan: fd.get("gCatatan") || "-"
+          catatan: fd.get("gCatatan") || "-",
+          foto: driveUrls.join(" | ")
         };
 
-        await postToBackend(payload);
-        showToast("✅ Log Keluar-Masuk Barang berhasil dicatat & dikirim!");
+        const res = await fetch(getActiveWebhookUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message || "Gagal menyimpan log barang.");
+
+        appState.logs.unshift(normalizeIncomingRecord({ ...payload, timestamp: new Date().toISOString() }));
+        saveCachedState();
+        renderDashboard();
+
         clearAllPhotos("goods");
         form.reset();
         toggleSolarGoodsFields();
         prefillAllDateTimes();
         applyOnDutyToUI();
-        await syncFromGoogleSheet(false);
+        showToast("✅ Log Keluar-Masuk Barang & Foto Drive berhasil dikirim!");
       } catch (err) {
-        showToast(`⚠️ Gagal menyimpan log barang: ${err.message}`);
+        showToast("❌ Gagal mengirim log barang: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = origText;
+        btn.textContent = defaultTxt;
       }
     }
 
     // ==================== DASHBOARD STAKEHOLDER & AUDIT LOG ====================
+    function setDashPeriod(period) {
+      dashFilterPeriod = period;
+      document.querySelectorAll(".dash-period-btn").forEach(btn => {
+        const active = btn.getAttribute("data-period") === period;
+        btn.className = active
+          ? "dash-period-btn px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition"
+          : "dash-period-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition";
+      });
+      renderDashboard();
+    }
+
+    function setDashChartMode(mode) {
+      dashChartMode = mode;
+      const map = { auto: "btnChartAuto", solar: "btnChartSolar", activity: "btnChartActivity" };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === mode
+          ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm"
+          : "px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600";
+      });
+      renderDashboard();
+    }
+
+    function extractDriveFileId(url) {
+      const s = String(url || "").trim();
+      const m1 = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+      if (m1) return m1[1];
+      const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      if (m2) return m2[1];
+      return "";
+    }
+
+    function getDriveThumbUrl(url) {
+      const id = extractDriveFileId(url);
+      return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : url;
+    }
+
+    function extractPhotoUrls(fotoStr) {
+      const raw = String(fotoStr || "").trim();
+      if (!raw || raw === "-") return [];
+      return raw
+        .split(/\s*\|\s*|\s*,\s*(?=https?:)/)
+        .map(s => s.trim())
+        .filter(p => p.startsWith("http"));
+    }
+
+    function openPhotoLightbox(encodedUrls, startIdx, encodedTitle, encodedSubtitle) {
+      try {
+        const urls = JSON.parse(decodeURIComponent(encodedUrls));
+        if (!urls.length) return;
+        lightboxState = {
+          urls,
+          index: Math.max(0, Math.min(startIdx || 0, urls.length - 1)),
+          title: decodeURIComponent(encodedTitle || "Bukti Dokumentasi"),
+          subtitle: decodeURIComponent(encodedSubtitle || "")
+        };
+        updateLightboxUI();
+        document.getElementById("photoLightboxModal").classList.remove("hidden");
+      } catch (e) {}
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById("photoLightboxModal").classList.add("hidden");
+    }
+
+    function navLightbox(step) {
+      if (!lightboxState.urls.length) return;
+      const len = lightboxState.urls.length;
+      lightboxState.index = (lightboxState.index + step + len) % len;
+      updateLightboxUI();
+    }
+
+    function updateLightboxUI() {
+      const url = lightboxState.urls[lightboxState.index];
+      const id = extractDriveFileId(url);
+      const displayUrl = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1200` : url;
+      document.getElementById("lbTitle").textContent = lightboxState.title;
+      document.getElementById("lbSubtitle").textContent = lightboxState.subtitle;
+      document.getElementById("lbDriveLink").href = url;
+      document.getElementById("lbImage").src = displayUrl;
+      document.getElementById("lbCounter").textContent = `Foto ${lightboxState.index + 1} dari ${lightboxState.urls.length}`;
+      const multi = lightboxState.urls.length > 1;
+      document.getElementById("lbPrevBtn").classList.toggle("hidden", !multi);
+      document.getElementById("lbNextBtn").classList.toggle("hidden", !multi);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("photoLightboxModal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (e.key === "Escape") closePhotoLightbox();
+      if (e.key === "ArrowLeft") navLightbox(-1);
+      if (e.key === "ArrowRight") navLightbox(1);
+    });
+
     function classifyLogType(item) {
       if (item.tipe === "log_barang" || item.nopol || item.jenisAktivitas) return "goods";
       const j = String(item.jenis || "").toLowerCase();
@@ -1937,19 +2100,232 @@
     function renderPhotoLinksHtml(fotoStr) {
       const raw = String(fotoStr || "").trim();
       if (!raw || raw === "-") return "<span class='text-slate-400'>Tidak ada foto</span>";
-      const parts = raw.split(/\s*\|\s*|\s*,\s*(?=https?:)/).filter(Boolean);
-      const links = parts.filter(p => p.startsWith("http"));
+      const links = extractPhotoUrls(raw);
       if (links.length > 0) {
         return links.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-semibold">Foto #${i + 1} ↗</a>`).join(" • ");
       }
       return `<span>${raw}</span>`;
     }
 
+    function renderInlineEvidenceGallery(item) {
+      const links = extractPhotoUrls(item.foto);
+      if (!links.length) return "";
+      const encodedUrls = encodeURIComponent(JSON.stringify(links));
+      const title = encodeURIComponent(`${classifyLogType(item) === "goods" ? "Gate Barang" : classifyLogType(item) === "patrol" ? "Patroli Rutin" : "Serah Terima Shift"} • ${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}`);
+      const subtitle = encodeURIComponent(`Petugas: ${item.masuk1 || item.petugas1 || "-"} & ${item.masuk2 || item.petugas2 || "-"}`);
+
+      const visible = links.slice(0, 5);
+      const extra = links.length - visible.length;
+
+      return `
+        <div class="flex flex-wrap items-center gap-2 pt-2">
+          ${visible.map((u, idx) => `
+            <button type="button" onclick="openPhotoLightbox('${encodedUrls}', ${idx}, '${title}', '${subtitle}')"
+              class="group relative w-14 h-14 rounded-xl overflow-hidden border border-slate-300 bg-slate-100 hover:border-blue-500 transition shrink-0"
+              title="Klik untuk memperbesar Foto #${idx + 1}">
+              <img src="${getDriveThumbUrl(u)}" alt="Bukti #${idx + 1}" loading="lazy"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                class="w-full h-full object-cover group-hover:scale-105 transition" />
+              <div style="display:none" class="w-full h-full items-center justify-center bg-slate-800 text-white text-[10px] font-bold">
+                #${idx + 1}
+              </div>
+              <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-slate-950/75 text-white text-[9px] font-bold">#${idx + 1}</span>
+            </button>
+          `).join("")}
+          ${extra > 0 ? `
+            <button type="button" onclick="openPhotoLightbox('${encodedUrls}', 5, '${title}', '${subtitle}')"
+              class="h-14 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-extrabold transition">
+              +${extra} Foto
+            </button>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderZoneHealthMatrix(logs) {
+      const matrixEl = document.getElementById("dashZoneMatrix");
+      const lastCheckEl = document.getElementById("dashZoneLastCheck");
+      if (!matrixEl) return;
+
+      const latestCheck = logs.find(l => classifyLogType(l) !== "goods") || logs[0];
+      if (lastCheckEl) {
+        lastCheckEl.textContent = latestCheck
+          ? `Pengecekan fisik terakhir: ${formatCleanDateTime(latestCheck.tanggal, latestCheck.jam, latestCheck.timestamp)}`
+          : "Pengecekan fisik terakhir: Belum ada data";
+      }
+
+      const zones = [
+        { key: "babyTank", label: "Baby Tank Solar" },
+        { key: "gudangMaterial", label: "Gudang Material" },
+        { key: "gudangBan", label: "Gudang Ban" },
+        { key: "kendaraan", label: "Unit Bermalam" },
+        { key: "kantor", label: "Kantor 1 & 2" },
+        { key: "mess", label: "Mess Lt. 2" },
+        { key: "pagar", label: "Pagar & Gate" }
+      ];
+
+      matrixEl.innerHTML = zones.map(z => {
+        const rawVal = latestCheck ? String(latestCheck[z.key] || "") : "";
+        const globalWarn = latestCheck && (String(latestCheck.status || "").includes("⚠️") || String(latestCheck.status || "").includes("PERHATIAN"));
+        const isIssue = rawVal.includes("Ada Masalah") || (z.key === "babyTank" && globalWarn && !rawVal);
+        const isChecked = latestCheck !== undefined;
+
+        const cardCls = isIssue
+          ? "border-red-300 bg-red-50/70"
+          : isChecked
+            ? "border-emerald-200 bg-emerald-50/40"
+            : "border-slate-200 bg-slate-50";
+        const dotCls = isIssue ? "bg-red-500 animate-ping" : isChecked ? "bg-emerald-500" : "bg-slate-400";
+        const statusTxt = isIssue ? "PERHATIAN" : isChecked ? "AMAN / UTUH" : "MENUNGGU";
+        const txtCls = isIssue ? "text-red-700" : isChecked ? "text-emerald-700" : "text-slate-500";
+
+        return `
+          <div class="p-2.5 rounded-xl border ${cardCls} flex flex-col justify-between gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-800 truncate">${z.label}</span>
+              <span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span>
+            </div>
+            <div class="text-[10px] font-extrabold tracking-wide ${txtCls}">${statusTxt}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAnalyticsChart(solarPoints, allLogs) {
+      const chartBox = document.getElementById("solarChartContainer");
+      const titleEl = document.getElementById("dashChartTitle");
+      const subEl = document.getElementById("dashChartSubtitle");
+      if (!chartBox) return;
+
+      const effectiveMode = dashChartMode === "auto"
+        ? (solarPoints.length > 0 ? "solar" : "activity")
+        : dashChartMode;
+
+      if (effectiveMode === "solar") {
+        if (titleEl) titleEl.textContent = "Tren Volume Baby Tank Solar (Liter)";
+        if (subEl) subEl.textContent = "Grafik pemantauan stok liter solar pada setiap serah terima & patroli keliling.";
+
+        const recentSolar = solarPoints.slice(0, 12).reverse();
+        if (recentSolar.length === 0) {
+          chartBox.innerHTML = `
+            <div class="text-center max-w-sm space-y-1.5 py-4">
+              <div class="text-xs font-extrabold text-slate-700">Belum Ada Pencatatan Angka Volume Baby Tank</div>
+              <p class="text-[11px] text-slate-500">Angka liter akan otomatis tampil di grafik ini setelah petugas mengisi kolom Volume Baby Tank saat Serah Terima Shift atau Patroli.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const w = 640, h = 175, padL = 42, padR = 20, padT = 24, padB = 30;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const vals = recentSolar.map(s => s.vol);
+        const maxV = Math.max(...vals, 100) * 1.1;
+        const minV = 0;
+
+        const pts = recentSolar.map((pt, idx) => {
+          const x = recentSolar.length === 1 ? padL + plotW / 2 : padL + (idx / (recentSolar.length - 1)) * plotW;
+          const y = padT + plotH - ((pt.vol - minV) / (maxV - minV)) * plotH;
+          return { x, y, ...pt };
+        });
+
+        const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+        const areaPath = pts.length > 1
+          ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+          : "";
+
+        chartBox.innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-44 overflow-visible">
+            <defs>
+              <linearGradient id="solarAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3 3" />
+            <line x1="${padL}" y1="${padT + plotH / 2}" x2="${w - padR}" y2="${padT + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3 3" />
+            <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#cbd5e1" />
+            <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">${Math.round(maxV)}L</text>
+            <text x="${padL - 6}" y="${padT + plotH / 2 + 4}" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">${Math.round(maxV / 2)}L</text>
+            <text x="${padL - 6}" y="${padT + plotH + 4}" text-anchor="end" class="fill-slate-400 text-[10px] font-mono">0L</text>
+            ${areaPath ? `<path d="${areaPath}" fill="url(#solarAreaGrad)" />` : ""}
+            ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+            ${pts.map(p => `
+              <g>
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2.5" />
+                <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" class="fill-slate-800 text-[10px] font-extrabold">${p.vol}L</text>
+                <text x="${p.x.toFixed(1)}" y="${(padT + plotH + 16).toFixed(1)}" text-anchor="middle" class="fill-slate-500 text-[9px] font-mono">${(p.label.split(" ")[1] || p.label).slice(0, 5)}</text>
+              </g>
+            `).join("")}
+          </svg>
+        `;
+      } else {
+        if (titleEl) titleEl.textContent = "Distribusi Aktivitas Pengamanan (7 Hari Terakhir)";
+        if (subEl) subEl.textContent = "Frekuensi laporan Serah Terima Shift, Patroli Keliling, dan Gate Barang per hari.";
+
+        const days = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          const lbl = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+          days.push({ iso, lbl, shift: 0, patrol: 0, goods: 0 });
+        }
+
+        allLogs.forEach(item => {
+          const iso = normalizeIsoDate(item.tanggal, item.timestamp);
+          const slot = days.find(d => d.iso === iso);
+          if (!slot) return;
+          const k = classifyLogType(item);
+          if (k === "handover") slot.shift++;
+          else if (k === "patrol") slot.patrol++;
+          else if (k === "goods") slot.goods++;
+        });
+
+        const maxDay = Math.max(...days.map(d => d.shift + d.patrol + d.goods), 4);
+        chartBox.innerHTML = `
+          <div class="w-full h-44 flex flex-col justify-between">
+            <div class="flex items-center justify-end gap-3 text-[11px] font-semibold text-slate-600">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800"></span>Shift</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Patroli</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Gate Barang</span>
+            </div>
+            <div class="flex-1 flex items-end gap-3 pt-4 pb-1 px-2">
+              ${days.map(d => {
+                const total = d.shift + d.patrol + d.goods;
+                const hShift = Math.round((d.shift / maxDay) * 100);
+                const hPatrol = Math.round((d.patrol / maxDay) * 100);
+                const hGoods = Math.round((d.goods / maxDay) * 100);
+                return `
+                  <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                    <span class="text-[10px] font-extrabold text-slate-700 tabular-nums">${total}</span>
+                    <div class="w-full max-w-[34px] flex flex-col-reverse rounded-t-lg overflow-hidden bg-slate-200/60" style="height: 82%">
+                      <div style="height: ${hShift}%" class="bg-slate-800 transition-all" title="Shift: ${d.shift}"></div>
+                      <div style="height: ${hPatrol}%" class="bg-sky-500 transition-all" title="Patroli: ${d.patrol}"></div>
+                      <div style="height: ${hGoods}%" class="bg-indigo-500 transition-all" title="Gate: ${d.goods}"></div>
+                    </div>
+                    <span class="text-[10px] font-mono text-slate-500">${d.lbl}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+    }
+
     function renderDashboard() {
       const logs = appState.logs || [];
       const todayIso = normalizeIsoDate(new Date().toISOString());
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const sevenDaysIso = normalizeIsoDate(sevenDaysAgo.toISOString());
+
+      const catFilter = (document.getElementById("dashCategoryFilter")?.value || "all");
+      const searchQ = (document.getElementById("dashSearchInput")?.value || "").trim().toLowerCase();
 
       let todayHandover = 0, todayPatrol = 0, todayGoods = 0;
+      let totalPhotos = 0;
       let alertLogs = [];
       let solarPoints = [];
 
@@ -1961,6 +2337,8 @@
           else if (kind === "patrol") todayPatrol++;
           else if (kind === "goods") todayGoods++;
         }
+
+        totalPhotos += extractPhotoUrls(item.foto).length;
 
         const st = String(item.status || "");
         if (st.includes("⚠️") || st.includes("PERHATIAN") || st.includes("Ditahan") || (item.cctv && item.cctv !== "Semua Aktif")) {
@@ -1976,104 +2354,151 @@
         }
       });
 
+      // KPI 1: Status Keamanan Yard
       const latest = logs[0];
       if (latest) {
         const isWarn = String(latest.status || "").includes("⚠️") || (latest.cctv && latest.cctv !== "Semua Aktif");
         const statusEl = document.getElementById("dashStatusYard");
-        statusEl.textContent = isWarn ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
+        const iconBox = document.getElementById("dashStatusIconBox");
+        statusEl.textContent = isWarn ? "PERLU PERHATIAN" : "AMAN / NORMAL";
         statusEl.className = isWarn ? "text-lg font-extrabold text-red-700 mt-1" : "text-lg font-extrabold text-emerald-700 mt-1";
+        if (iconBox) {
+          iconBox.className = isWarn
+            ? "w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0"
+            : "w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0";
+        }
         document.getElementById("dashCctvInfo").textContent = `CCTV: ${latest.cctv || "Semua Aktif"} • Listrik: ${latest.listrik || "Normal"}`;
       }
 
+      // KPI 2: Stok Baby Tank Solar
+      const solarVolEl = document.getElementById("dashSolarVol");
+      const deltaEl = document.getElementById("dashSolarDelta");
       if (solarPoints.length > 0) {
         const newest = solarPoints[0];
         const prev = solarPoints[1];
-        document.getElementById("dashSolarVol").textContent = `${newest.vol} L`;
+        solarVolEl.textContent = `${newest.vol} L`;
+        solarVolEl.className = "text-2xl font-extrabold text-slate-900";
         document.getElementById("dashSolarTime").textContent = `Update terakhir: ${newest.label}`;
-        const deltaEl = document.getElementById("dashSolarDelta");
         if (prev) {
           const diff = newest.vol - prev.vol;
           deltaEl.textContent = `${diff >= 0 ? "+" : ""}${diff} L`;
           deltaEl.className = diff < -50
-            ? "text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-red-700"
-            : "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700";
+            ? "text-[11px] font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-700"
+            : "text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700";
         } else {
           deltaEl.textContent = "Tercatat";
+          deltaEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700";
         }
+      } else {
+        solarVolEl.textContent = "Belum Tercatat";
+        solarVolEl.className = "text-lg font-extrabold text-slate-500";
+        deltaEl.textContent = "Menunggu Input";
+        deltaEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600";
       }
 
+      // KPI 3: Aktivitas & Next Patrol Target
       const todayTotal = todayHandover + todayPatrol + todayGoods;
       document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
       document.getElementById("dashTodayBreakdown").textContent = `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
+      const nextHour = (new Date().getHours() + 1) % 24;
+      const nextPatrolEl = document.getElementById("dashPatrolNext");
+      if (nextPatrolEl) nextPatrolEl.textContent = `Target: ${String(nextHour).padStart(2, "0")}:00`;
 
+      // KPI 4: Temuan & Total Bukti Foto
       const alertEl = document.getElementById("dashAlertCount");
+      const alertIconBox = document.getElementById("dashAlertIconBox");
       alertEl.textContent = `${alertLogs.length} Temuan`;
-      alertEl.className = alertLogs.length > 0 ? "text-2xl font-extrabold text-red-600 mt-1" : "text-2xl font-extrabold text-emerald-700 mt-1";
-
-      // Grafik Tren Solar
-      const chartBox = document.getElementById("solarChartContainer");
-      const recentSolar = solarPoints.slice(0, 10).reverse();
-      if (recentSolar.length === 0) {
-        chartBox.innerHTML = `<div class="w-full text-center text-xs text-slate-400 my-auto">Belum ada data volume Baby Tank.</div>`;
-      } else {
-        const maxVol = Math.max(...recentSolar.map(s => s.vol), 100);
-        chartBox.innerHTML = recentSolar.map(pt => {
-          const hPct = Math.max(18, Math.round((pt.vol / maxVol) * 100));
-          return `
-            <div class="flex-1 min-w-[54px] flex flex-col items-center justify-end h-full gap-1">
-              <span class="text-[10px] font-extrabold text-slate-700">${pt.vol}L</span>
-              <div class="w-full max-w-[36px] rounded-t-lg bg-amber-500 transition-all" style="height: ${hPct}%"></div>
-              <span class="text-[9px] text-slate-500 text-center leading-tight">${pt.label.split(" ")[1] || pt.label}</span>
-            </div>
-          `;
-        }).join("");
+      alertEl.className = alertLogs.length > 0 ? "text-2xl font-extrabold text-red-600" : "text-2xl font-extrabold text-emerald-700";
+      if (alertIconBox) {
+        alertIconBox.className = alertLogs.length > 0
+          ? "w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0"
+          : "w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0";
       }
+      const photoBadgeEl = document.getElementById("dashPhotoTotalBadge");
+      if (photoBadgeEl) photoBadgeEl.textContent = `${totalPhotos} Foto Drive`;
 
-      // Live Alerts
+      // 7-Zone Matrix & Dual-Mode Chart
+      renderZoneHealthMatrix(logs);
+      renderAnalyticsChart(solarPoints, logs);
+
+      // Live Alerts Panel
       const alertsBox = document.getElementById("dashAlertsList");
+      const alertsBadge = document.getElementById("dashAlertsBadge");
       if (alertLogs.length === 0) {
-        alertsBox.innerHTML = `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-3 rounded-xl font-medium">✅ Tidak ada peringatan aktif. Seluruh area terpantau aman.</div>`;
+        if (alertsBadge) {
+          alertsBadge.textContent = "CLEAR";
+          alertsBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800";
+        }
+        alertsBox.innerHTML = `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl font-medium">Tidak ada peringatan aktif. Seluruh 7 zona yard terpantau aman dan kondusif.</div>`;
       } else {
+        if (alertsBadge) {
+          alertsBadge.textContent = `${alertLogs.length} AKTIF`;
+          alertsBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-800";
+        }
         alertsBox.innerHTML = alertLogs.slice(0, 6).map(a => `
           <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs space-y-1">
-            <div class="font-extrabold text-red-800">${a.status || "⚠️ Perlu Perhatian"}</div>
-            <div class="text-slate-700">${formatCleanDateTime(a.tanggal, a.jam, a.timestamp)} • ${a.masuk1 || a.petugas1 || "-"}</div>
+            <div class="font-extrabold text-red-800">${a.status || "PERLU PERHATIAN"}</div>
+            <div class="text-slate-700 font-semibold">${formatCleanDateTime(a.tanggal, a.jam, a.timestamp)} • ${a.masuk1 || a.petugas1 || "-"}</div>
             <div class="text-slate-600 italic">${a.catatan || a.cctvAlasan || "-"}</div>
           </div>
         `).join("");
       }
 
-      // Real-Time Feed
+      // Filter Feed Aktivitas Terbaru
+      const filteredFeed = logs.filter(item => {
+        const kind = classifyLogType(item);
+        if (catFilter !== "all" && kind !== catFilter) return false;
+        const iso = normalizeIsoDate(item.tanggal, item.timestamp);
+        if (dashFilterPeriod === "today" && iso && iso !== todayIso) return false;
+        if (dashFilterPeriod === "7d" && iso && iso < sevenDaysIso) return false;
+        if (searchQ) {
+          const hay = [
+            item.masuk1, item.masuk2, item.keluar1, item.keluar2,
+            item.petugas1, item.petugas2, item.driver, item.nopol,
+            item.noSj, item.catatan, item.rincian, item.jenisAktivitas
+          ].join(" ").toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      const countLbl = document.getElementById("dashFeedCountLabel");
+      if (countLbl) countLbl.textContent = `${filteredFeed.length} entri ditampilkan`;
+
       const feedBox = document.getElementById("dashFeedList");
-      if (logs.length === 0) {
-        feedBox.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">Belum ada aktivitas operasional tercatat.</div>`;
+      if (filteredFeed.length === 0) {
+        feedBox.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Tidak ada aktivitas yang cocok dengan filter pencarian saat ini.</div>`;
       } else {
-        feedBox.innerHTML = logs.slice(0, 8).map(item => {
+        feedBox.innerHTML = filteredFeed.slice(0, 12).map(item => {
           const kind = classifyLogType(item);
+          const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN") || String(item.status || "").includes("Ditahan");
           const badge = kind === "goods"
-            ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">📦 GATE BARANG</span>`
+            ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">GATE BARANG</span>`
             : kind === "patrol"
-              ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
-              : `<span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
+              ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">PATROLI RUTIN</span>`
+              : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">SERAH TERIMA SHIFT</span>`;
           const petugas = kind === "goods"
             ? `${item.petugas1 || "-"} & ${item.petugas2 || "-"}`
             : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`;
           const detailLine = kind === "goods"
             ? `${item.jenisAktivitas || ""} • ${item.nopol || "-"} • SJ: ${item.noSj || "-"}`
-            : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "-"}`;
+            : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "Belum diisi"}`;
+          const thumbGallery = renderInlineEvidenceGallery(item);
 
           return `
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div class="space-y-1">
+            <div class="p-4 rounded-xl border ${isWarn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/60"} flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+              <div class="space-y-1 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   ${badge}
-                  <span class="font-bold text-slate-700">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
-                  <span class="font-extrabold text-emerald-700">${item.status || "✅ AMAN / NORMAL"}</span>
+                  <span class="font-bold text-slate-700 tabular-nums">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
+                  <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "AMAN / NORMAL"}</span>
                 </div>
                 <div class="font-semibold text-slate-800">Petugas: ${petugas}</div>
                 <div class="text-slate-600">${detailLine}</div>
-                <div class="text-slate-600">Bukti: ${renderPhotoLinksHtml(item.foto)}</div>
+                ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${item.catatan}</div>` : ""}
+                <div class="text-slate-600 pt-0.5">Tautan: ${renderPhotoLinksHtml(item.foto)}</div>
               </div>
+              ${thumbGallery ? `<div class="shrink-0">${thumbGallery}</div>` : ""}
             </div>
           `;
         }).join("");
@@ -2083,173 +2508,249 @@
     function renderAuditLogs() {
       const container = document.getElementById("auditLogList");
       if (!container) return;
-      const filter = document.getElementById("auditFilterType").value;
-      const filtered = (appState.logs || []).filter(item => filter === "all" || classifyLogType(item) === filter);
+      const filterVal = document.getElementById("auditFilterType")?.value || "all";
+
+      const filtered = (appState.logs || []).filter(item => {
+        if (filterVal === "all") return true;
+        return classifyLogType(item) === filterVal;
+      });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">Belum ada riwayat laporan untuk kategori ini.</div>`;
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">Belum ada riwayat laporan untuk kategori ini.</div>`;
         return;
       }
 
       container.innerHTML = filtered.map(item => {
         const kind = classifyLogType(item);
-        const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN");
-        const borderClass = isWarn ? "border-red-300 bg-red-50/30" : "border-slate-200 bg-white";
+        const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN") || String(item.status || "").includes("Ditahan");
         const badge = kind === "goods"
-          ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">📦 LOG BARANG</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">📦 LOG BARANG</span>`
           : kind === "patrol"
-            ? `<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
-            : `<span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
+            ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
+            : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
 
         const petugasStr = kind === "goods"
-          ? `${item.petugas1 || "-"} & ${item.petugas2 || "-"} (Driver: ${item.driver || "-"})`
-          : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}${isValidPersonName(item.keluar1) ? ` (Keluar: ${item.keluar1} & ${item.keluar2 || "-"})` : ""}`;
+          ? `Pemeriksa: ${item.petugas1 || "-"} & ${item.petugas2 || "-"}`
+          : `Petugas On Duty / Patroli: ${item.masuk1 || "-"} & ${item.masuk2 || "-"} ${kind === "handover" && item.keluar1 && item.keluar1 !== "-" ? `(Keluar: ${item.keluar1} & ${item.keluar2 || "-"})` : ""}`;
 
-        const metaStr = kind === "goods"
-          ? `Aktivitas: <strong>${item.jenisAktivitas || "-"}</strong> • Kendaraan: <strong>${item.nopol || "-"}</strong> • No. SJ: <strong>${item.noSj || "-"}</strong>`
-          : `CCTV: <strong>${item.cctv || "-"}</strong> &nbsp; Baby Tank: <strong>${item.volume ? item.volume + " L" : "-"}</strong>`;
+        const extraStr = kind === "goods"
+          ? `Aktivitas: ${item.jenisAktivitas || "-"} • Kendaraan: ${item.nopol || "-"} • SJ: ${item.noSj || "-"} • PIC: ${item.pic || "-"}`
+          : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "- L"}`;
 
         return `
-          <div class="p-4 rounded-2xl border ${borderClass} space-y-1.5 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl border ${isWarn ? "border-red-300 bg-red-50/40" : "border-slate-200 bg-white"} space-y-1.5 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 ${badge}
-                <span class="font-extrabold text-slate-800">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
+                <span class="font-bold text-slate-800">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
               </div>
               <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
             </div>
-            <div class="text-slate-800"><strong>Petugas:</strong> ${petugasStr}</div>
-            <div class="text-slate-700">${metaStr}</div>
-            <div class="text-slate-700"><strong>Bukti:</strong> ${renderPhotoLinksHtml(item.foto)}</div>
-            <div class="text-slate-500 italic">Catatan: ${item.catatan || item.rincian || "-"}</div>
+            <div class="font-bold text-slate-800">${petugasStr}</div>
+            <div class="text-slate-600">${extraStr}</div>
+            <div class="text-slate-600">Bukti: ${renderPhotoLinksHtml(item.foto)}</div>
+            ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${item.catatan}</div>` : ""}
           </div>
         `;
       }).join("");
     }
 
     function exportAuditCsv() {
-      const rows = [["Waktu", "Kategori", "Petugas 1", "Petugas 2", "Volume Baby Tank (L)", "Status", "Catatan", "Bukti Foto"]];
-      (appState.logs || []).forEach(r => {
-        rows.push([
-          formatCleanDateTime(r.tanggal, r.jam, r.timestamp),
-          classifyLogType(r),
-          r.masuk1 || r.petugas1 || "-",
-          r.masuk2 || r.petugas2 || "-",
-          r.volume || r.solarLiter || "-",
-          r.status || "-",
-          (r.catatan || r.rincian || "-").replace(/"/g, "'"),
-          (r.foto || "-").replace(/"/g, "'")
-        ]);
+      const logs = appState.logs || [];
+      if (!logs.length) {
+        showToast("⚠️ Belum ada data untuk diekspor.");
+        return;
+      }
+      const headers = ["Tipe", "Waktu", "Petugas 1", "Petugas 2", "CCTV", "Volume Solar (L)", "Status", "Catatan", "Link Foto"];
+      const rows = logs.map(item => {
+        const kind = classifyLogType(item);
+        return [
+          kind,
+          formatCleanDateTime(item.tanggal, item.jam, item.timestamp),
+          item.masuk1 || item.petugas1 || "-",
+          item.masuk2 || item.petugas2 || "-",
+          item.cctv || "-",
+          item.volume || "-",
+          item.status || "-",
+          (item.catatan || item.rincian || "-").replace(/[\r\n]+/g, " "),
+          (item.foto || "-").replace(/[\r\n]+/g, " ")
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
       });
-      const csv = rows.map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
+
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `Audit_Log_Security_BKP_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.href = url;
+      a.download = `Audit_Security_BKP_Yard_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+      URL.revokeObjectURL(url);
+      showToast("✅ File CSV berhasil diunduh.");
     }
 
-    // ==================== NAVIGATION & ADMIN SETUP TOOLS ====================
-    function switchTab(tabId) {
-      const tabs = ["tab-dashboard", "tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"];
-      tabs.forEach(id => {
-        const sec = document.getElementById(id);
-        const btn = document.getElementById(`btn-${id}`);
-        if (sec) sec.classList.toggle("hidden", id !== tabId);
-        if (btn) {
-          btn.className = id === tabId
-            ? "tab-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-200 transition"
-            : "tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-200 transition";
+    // ==================== GOOGLE SHEET SYNC & DIAGNOSTICS ====================
+    function getActiveWebhookUrl() {
+      return localStorage.getItem(STORAGE_KEYS.WEBHOOK) || DEFAULT_WEBHOOK_URL;
+    }
+
+    function updateSyncBadge(status, msg) {
+      const badge = document.getElementById("syncBadge");
+      const dot = document.getElementById("syncDot");
+      const text = document.getElementById("syncText");
+      if (!badge || !dot || !text) return;
+
+      if (status === "online") {
+        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30 transition cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        text.textContent = msg || "Online • Google Sheet";
+      } else if (status === "loading") {
+        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        text.textContent = msg || "Sinkronisasi...";
+      } else {
+        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        text.textContent = msg || "Mode Lokal";
+      }
+    }
+
+    async function syncFromGoogleSheet(manual) {
+      const url = getActiveWebhookUrl();
+      const diagBox = document.getElementById("diagnosticBox");
+      updateSyncBadge("loading", "Menghubungkan...");
+
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { method: "GET" });
+        const rawText = await res.text();
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error("Respons bukan JSON valid. Pastikan Deployment disetel 'Anyone' dan tidak ada error sintaks di Code.gs.");
         }
-      });
-      if (tabId === "tab-dashboard") renderDashboard();
-      if (tabId === "tab-audit") renderAuditLogs();
+
+        if (json.status === "error") {
+          throw new Error(json.message || "Google Apps Script mengembalikan error.");
+        }
+
+        if (json.settings) {
+          appState.settings = { ...appState.settings, ...json.settings };
+          applySettingsToUI();
+        }
+        if (json.onDuty) {
+          appState.onDuty = { ...appState.onDuty, ...json.onDuty };
+          applyOnDutyToUI();
+        }
+        if (Array.isArray(json.logs)) {
+          appState.logs = json.logs.map(normalizeIncomingRecord);
+        }
+
+        appState.lastError = "";
+        saveCachedState();
+        renderDashboard();
+        renderAuditLogs();
+        updateSyncBadge("online", "Online • Google Sheet");
+
+        if (diagBox) {
+          diagBox.textContent = `Status: TERHUBUNG (Online • Google Sheet)\nTotal Riwayat Terbaca: ${appState.logs.length} laporan\nPetugas On Duty: ${appState.onDuty.duty1} & ${appState.onDuty.duty2}`;
+        }
+        if (manual) showToast("✅ Data berhasil disinkronkan dari Google Sheet!");
+      } catch (err) {
+        appState.lastError = err.message;
+        updateSyncBadge("offline", "Mode Lokal");
+        if (diagBox) {
+          diagBox.textContent = `Status: MODE LOKAL (Belum terhubung ke Google Sheet).\nPenyebab: ${err.message}\nSolusi: Di Google Apps Script, jalankan fungsi tesIzinSemua lalu klik Deploy > Manage deployments > Edit > Version: New version > Deploy (Who has access: Anyone).`;
+        }
+        if (manual) showToast("⚠️ Gagal terhubung ke Google Sheet: " + err.message);
+      }
+    }
+
+    function showSyncDiagnostic() {
+      const mode = getUrlMode();
+      if (mode === "petugas" || mode === "dashboard") {
+        showToast(appState.lastError ? `⚠️ ${appState.lastError}` : "✅ Koneksi Google Sheet & Drive aktif.");
+        return;
+      }
+      switchTab("tab-setup");
     }
 
     function setupAdminTools() {
-      const urlInput = document.getElementById("inputWebhookUrl");
-      if (urlInput) urlInput.value = getWebhookUrl();
+      const inputUrl = document.getElementById("inputWebhookUrl");
+      if (inputUrl) inputUrl.value = getActiveWebhookUrl();
 
-      const baseUrl = window.location.origin + window.location.pathname;
+      const baseUrl = window.location.href.split("?")[0].split("#")[0];
       const pLink = document.getElementById("petugasShareLink");
       const dLink = document.getElementById("dashboardShareLink");
       if (pLink) pLink.value = `${baseUrl}?mode=petugas`;
       if (dLink) dLink.value = `${baseUrl}?mode=dashboard`;
 
       const codeArea = document.getElementById("appsScriptCodeArea");
-      if (codeArea) codeArea.value = APPS_SCRIPT_CODE;
-      updateDiagnosticBox();
-    }
-
-    function updateDiagnosticBox() {
-      const box = document.getElementById("diagnosticBox");
-      if (!box) return;
-      if (appState.isOnline) {
-        box.textContent = `Status: TERHUBUNG (Online • Google Sheet)\nURL Aktif: ${getWebhookUrl()}\nTotal Riwayat Terbaca: ${appState.logs.length} laporan`;
-      } else {
-        box.textContent = `Status: MODE LOKAL (Belum terhubung ke Google Sheet)\nPenyebab: ${appState.lastError || "Menunggu pengujian koneksi"}\nSolusi: Di Google Apps Script, jalankan tesIzinSemua(), lalu Deploy > Manage deployments > Edit > New version > Deploy (Anyone).`;
-      }
+      if (codeArea) codeArea.value = APPS_SCRIPT_TEMPLATE;
     }
 
     function saveWebhookUrl() {
-      const val = document.getElementById("inputWebhookUrl").value.trim();
-      if (!val.startsWith("https://")) {
-        showToast("⚠️ URL harus diawali dengan https://");
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY_WEBHOOK, val);
+      const val = (document.getElementById("inputWebhookUrl")?.value || "").trim();
+      if (!val) return;
+      localStorage.setItem(STORAGE_KEYS.WEBHOOK, val);
       syncFromGoogleSheet(true);
     }
 
     function resetWebhookUrl() {
-      localStorage.removeItem(STORAGE_KEY_WEBHOOK);
-      document.getElementById("inputWebhookUrl").value = DEFAULT_WEBHOOK_URL;
+      localStorage.removeItem(STORAGE_KEYS.WEBHOOK);
+      const inputUrl = document.getElementById("inputWebhookUrl");
+      if (inputUrl) inputUrl.value = DEFAULT_WEBHOOK_URL;
       syncFromGoogleSheet(true);
     }
 
     function openExecUrlInNewTab() {
-      window.open(`${getWebhookUrl()}?action=sync`, "_blank", "noopener");
+      window.open(getActiveWebhookUrl(), "_blank", "noopener");
     }
 
     async function testDrivePhotoUpload() {
       const btn = document.getElementById("btnTestDriveUpload");
-      btn.disabled = true;
-      btn.textContent = "Menguji Upload...";
+      const diagBox = document.getElementById("diagnosticBox");
+      if (btn) btn.disabled = true;
+      showToast("Menguji upload foto sampel ke Google Drive...");
+
       try {
         const canvas = document.createElement("canvas");
-        canvas.width = 320;
-        canvas.height = 180;
+        canvas.width = 400;
+        canvas.height = 200;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#0f2942";
-        ctx.fillRect(0, 0, 320, 180);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, 400, 200);
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText("TES KONEKSI DRIVE BKP YARD", 45, 95);
         ctx.fillStyle = "#fde047";
-        ctx.font = "bold 16px sans-serif";
-        ctx.fillText("TES UPLOAD DRIVE BKP YARD", 24, 85);
-        ctx.font = "12px sans-serif";
-        ctx.fillText(new Date().toLocaleString("id-ID"), 24, 110);
+        ctx.font = "13px monospace";
+        ctx.fillText(new Date().toLocaleString("id-ID"), 45, 125);
 
-        const res = await fetch(getWebhookUrl(), {
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+        const res = await fetch(getActiveWebhookUrl(), {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "upload_photo",
-            folderTag: "TES_KONEKSI",
-            fileName: `Tes_Drive_${Date.now()}.jpg`,
-            dataUrl: canvas.toDataURL("image/jpeg", 0.8)
+            photo: {
+              name: `Tes_Koneksi_Drive_${Date.now()}.jpg`,
+              base64: dataUrl.split(",")[1],
+              mimeType: "image/jpeg"
+            }
           })
         });
         const json = await res.json();
         if (json.status === "success" && json.url) {
-          showToast("✅ Berhasil! Foto tes sudah masuk ke Google Drive.");
-          document.getElementById("diagnosticBox").textContent = `Status: UPLOAD DRIVE SUKSES!\nLink File Drive: ${json.url}`;
+          if (diagBox) diagBox.textContent = `✅ TES UPLOAD DRIVE BERHASIL!\nFile tersimpan di Google Drive:\n${json.url}`;
+          showToast("✅ Tes upload foto ke Google Drive berhasil!");
         } else {
-          throw new Error(json.message || "Apps Script belum mengembalikan URL Drive.");
+          throw new Error(json.message || "Gagal mengunggah ke Drive.");
         }
       } catch (err) {
-        showToast(`⚠️ Tes Upload Gagal: ${err.message}`);
+        if (diagBox) diagBox.textContent = `❌ TES UPLOAD DRIVE GAGAL:\n${err.message}`;
+        showToast("❌ Tes upload Drive gagal: " + err.message);
       } finally {
-        btn.disabled = false;
-        btn.textContent = "📸 Tes Upload Foto ke Drive";
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -2258,7 +2759,7 @@
       if (!el) return;
       el.select();
       document.execCommand("copy");
-      showToast(`✅ ${label} berhasil disalin ke clipboard.`);
+      showToast(`✅ ${label} berhasil disalin ke clipboard!`);
     }
 
     function copyAppsScriptCode() {
@@ -2266,7 +2767,7 @@
       if (!el) return;
       el.select();
       document.execCommand("copy");
-      showToast("✅ Kode lengkap Google Apps Script berhasil disalin.");
+      showToast("✅ Kode lengkap Code.gs berhasil disalin!");
     }
 
     function showToast(msg) {
@@ -2274,76 +2775,77 @@
       if (!box) return;
       box.textContent = msg;
       box.classList.remove("hidden");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 4500);
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 4500);
     }
 
     // ==================== COMPLETE GOOGLE APPS SCRIPT TEMPLATE ====================
-    const APPS_SCRIPT_CODE = [
+    const APPS_SCRIPT_TEMPLATE = [
+      "// ============================================================================",
+      "// GOOGLE APPS SCRIPT (Code.gs) — SISTEM SERAH TERIMA, PATROLI & GATE BKP YARD",
+      "// ============================================================================",
       "const CONFIG = {",
       "  SHEET_SHIFT: 'Form Responses 1',",
       "  SHEET_BARANG: 'LOG_BARANG',",
       "  SHEET_SETTINGS: 'SETTINGS',",
       "  DRIVE_FOLDER_NAME: 'FOTO BUKTI SECURITY - BKP YARD',",
-      "  RETENSI_HARI_DEFAULT: 30,",
       "  FONNTE_TOKEN: '', // Isi token Fonnte jika ingin notifikasi WA otomatis",
-      "  WA_TARGET: ''     // Nomor/ID Grup WA tujuan",
+      "  WA_TARGET: ''     // Isi nomor WA atau ID Grup WA (misal: 120363xxxx@g.us)",
       "};",
       "",
       "function getSpreadsheet() {",
       "  return SpreadsheetApp.getActiveSpreadsheet();",
       "}",
       "",
-      "function makeJsonOutput(obj) {",
+      "function outJson(obj) {",
       "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
       "}",
+      "function jsonResponse(obj) { return outJson(obj); }",
       "",
-      "function jsonResponse(obj) {",
-      "  return makeJsonOutput(obj);",
-      "}",
-      "",
+      "// Jalankan fungsi ini 1x di editor Apps Script untuk mengaktifkan izin Sheet & Drive",
       "function tesIzinSemua() {",
       "  const ss = getSpreadsheet();",
-      "  const folder = getOrCreateDriveFolder();",
-      "  Logger.log('✅ Izin Google Sheet & Drive aktif! Sheet: ' + ss.getName() + ' | Folder: ' + folder.getUrl());",
+      "  const folder = getOrCreateEvidenceFolder();",
+      "  Logger.log('✅ Izin Google Sheet aktif: ' + ss.getName());",
+      "  Logger.log('✅ Izin Google Drive aktif: ' + folder.getUrl());",
       "}",
       "",
-      "function getOrCreateDriveFolder() {",
-      "  const iter = DriveApp.getFoldersByName(CONFIG.DRIVE_FOLDER_NAME);",
-      "  if (iter.hasNext()) return iter.next();",
-      "  return DriveApp.createFolder(CONFIG.DRIVE_FOLDER_NAME);",
+      "function getOrCreateEvidenceFolder() {",
+      "  const folders = DriveApp.getFoldersByName(CONFIG.DRIVE_FOLDER_NAME);",
+      "  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.DRIVE_FOLDER_NAME);",
+      "  folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);",
+      "  return folder;",
       "}",
       "",
-      "function simpanFotoKeDrive(dataUrl, fileName) {",
-      "  const folder = getOrCreateDriveFolder();",
-      "  const parts = String(dataUrl || '').split(',');",
-      "  const base64Data = parts.length > 1 ? parts[1] : parts[0];",
-      "  const bytes = Utilities.base64Decode(base64Data);",
-      "  const blob = Utilities.newBlob(bytes, 'image/jpeg', fileName || ('Foto_' + Date.now() + '.jpg'));",
+      "function simpanSatuFotoKeDrive(photoObj) {",
+      "  const folder = getOrCreateEvidenceFolder();",
+      "  const bytes = Utilities.base64Decode(photoObj.base64);",
+      "  const blob = Utilities.newBlob(bytes, photoObj.mimeType || 'image/jpeg', photoObj.name || ('Bukti_' + Date.now() + '.jpg'));",
       "  const file = folder.createFile(blob);",
       "  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);",
-      "  return file.getUrl();",
+      "  return 'https://drive.google.com/file/d/' + file.getId() + '/view?usp=sharing';",
       "}",
       "",
       "function doGet(e) {",
       "  try {",
       "    const ss = getSpreadsheet();",
       "    const settings = {};",
-      "    const sheetSettings = ss.getSheetByName(CONFIG.SHEET_SETTINGS);",
-      "    if (sheetSettings && sheetSettings.getLastRow() > 1) {",
-      "      const rows = sheetSettings.getDataRange().getValues();",
-      "      for (let i = 1; i < rows.length; i++) {",
-      "        if (rows[i][0]) settings[String(rows[i][0]).trim()] = String(rows[i][1] || '').trim();",
+      "    const sheetSet = ss.getSheetByName(CONFIG.SHEET_SETTINGS);",
+      "    if (sheetSet && sheetSet.getLastRow() >= 2) {",
+      "      const sData = sheetSet.getDataRange().getValues();",
+      "      for (let i = 1; i < sData.length; i++) {",
+      "        if (sData[i][0]) settings[String(sData[i][0]).trim()] = String(sData[i][1] || '').trim();",
       "      }",
       "    }",
       "",
       "    const logs = [];",
-      "    let onDuty = null;",
+      "    let onDuty = { duty1: '-', duty2: '-', shift: '-', updatedAt: '-' };",
+      "",
       "    const sheetShift = ss.getSheetByName(CONFIG.SHEET_SHIFT);",
-      "    if (sheetShift && sheetShift.getLastRow() > 1) {",
+      "    if (sheetShift && sheetShift.getLastRow() >= 2) {",
       "      const data = sheetShift.getDataRange().getValues();",
-      "      const headers = data[0].map(h => String(h || '').toLowerCase());",
-      "      const hasEmailCol = headers.length > 1 && headers[1].indexOf('email') !== -1;",
+      "      const headers = data[0].map(h => String(h || '').toLowerCase().trim());",
+      "      const hasEmailCol = headers[1] && headers[1].indexOf('email') !== -1;",
       "      const off = hasEmailCol ? 1 : 0;",
       "      const findCol = (keywords, fallback) => {",
       "        for (let k = 0; k < keywords.length; k++) {",
@@ -2354,17 +2856,23 @@
       "      };",
       "",
       "      const cTgl = findCol(['tanggal'], 1 + off);",
-      "      const cJam = findCol(['jam serah', 'jam patroli', 'jam'], 2 + off);",
-      "      const cJenis = findCol(['jenis serah', 'jenis', 'shift'], 3 + off);",
+      "      const cJam = findCol(['jam'], 2 + off);",
+      "      const cJenis = findCol(['jenis serah'], 3 + off);",
       "      const cKeluar1 = findCol(['keluar 1'], 4 + off);",
       "      const cKeluar2 = findCol(['keluar 2'], 5 + off);",
-      "      const cMasuk1 = findCol(['masuk 1', 'petugas 1'], 6 + off);",
-      "      const cMasuk2 = findCol(['masuk 2', 'petugas 2'], 7 + off);",
+      "      const cMasuk1 = findCol(['masuk 1'], 6 + off);",
+      "      const cMasuk2 = findCol(['masuk 2'], 7 + off);",
       "      const cCuaca = findCol(['cuaca'], 8 + off);",
       "      const cListrik = findCol(['listrik'], 9 + off);",
       "      const cCctv = findCol(['status cctv', 'cctv'], 10 + off);",
+      "      const cKantor = findCol(['kantor'], 13 + off);",
+      "      const cMess = findCol(['mess'], 14 + off);",
+      "      const cGudMat = findCol(['gudang material'], 15 + off);",
+      "      const cGudBan = findCol(['gudang ban'], 16 + off);",
+      "      const cKend = findCol(['kendaraan'], 17 + off);",
       "      const cVol = findCol(['volume', 'indikator'], 18 + off);",
       "      const cFoto = findCol(['foto'], 19 + off);",
+      "      const cPagar = findCol(['pagar'], 20 + off);",
       "      const cCat = findCol(['catatan'], 24 + off);",
       "      const cStat = findCol(['status validasi', 'status akhir', 'status'], 26 + off);",
       "",
@@ -2396,138 +2904,115 @@
       "          cuaca: r[cCuaca] ? String(r[cCuaca]) : '',",
       "          listrik: r[cListrik] ? String(r[cListrik]) : '',",
       "          cctv: r[cCctv] ? String(r[cCctv]) : '',",
+      "          kantor: r[cKantor] ? String(r[cKantor]) : '',",
+      "          mess: r[cMess] ? String(r[cMess]) : '',",
+      "          gudangMaterial: r[cGudMat] ? String(r[cGudMat]) : '',",
+      "          gudangBan: r[cGudBan] ? String(r[cGudBan]) : '',",
+      "          kendaraan: r[cKend] ? String(r[cKend]) : '',",
+      "          pagar: r[cPagar] ? String(r[cPagar]) : '',",
       "          volume: volRaw,",
       "          foto: fotoVal,",
       "          catatan: r[cCat] ? String(r[cCat]) : '',",
       "          status: r[cStat] ? String(r[cStat]) : '✅ AMAN / NORMAL'",
       "        };",
       "        logs.push(entry);",
-      "        if (!onDuty && (isValidName(entry.masuk1) || isValidName(entry.masuk2))) {",
-      "          onDuty = entry;",
+      "        if (onDuty.duty1 === '-' && isValidName(masuk1Val)) {",
+      "          onDuty = { duty1: masuk1Val, duty2: entry.masuk2 || '-', shift: entry.jenis || '-', updatedAt: entry.tanggal + ' ' + entry.jam };",
       "        }",
       "      }",
       "    }",
       "",
       "    const sheetBarang = ss.getSheetByName(CONFIG.SHEET_BARANG);",
-      "    if (sheetBarang && sheetBarang.getLastRow() > 1) {",
+      "    if (sheetBarang && sheetBarang.getLastRow() >= 2) {",
       "      const bData = sheetBarang.getDataRange().getValues();",
-      "      for (let i = bData.length - 1; i >= 1 && logs.length < 60; i--) {",
-      "        const r = bData[i];",
+      "      for (let i = bData.length - 1; i >= 1 && logs.length < 55; i--) {",
+      "        const b = bData[i];",
       "        logs.push({",
       "          tipe: 'log_barang',",
-      "          timestamp: r[0] ? String(r[0]) : '',",
-      "          tanggal: r[1] ? String(r[1]) : '',",
-      "          jam: r[2] ? String(r[2]) : '',",
-      "          jenisAktivitas: r[3] ? String(r[3]) : '',",
-      "          solarArah: r[4] ? String(r[4]) : '',",
-      "          solarLiter: r[5] ? String(r[5]) : '',",
-      "          petugas1: r[6] ? String(r[6]) : '',",
-      "          petugas2: r[7] ? String(r[7]) : '',",
-      "          driver: r[8] ? String(r[8]) : '',",
-      "          asalTujuan: r[9] ? String(r[9]) : '',",
-      "          nopol: r[10] ? String(r[10]) : '',",
-      "          noSj: r[11] ? String(r[11]) : '',",
-      "          pic: r[12] ? String(r[12]) : '',",
-      "          rincian: r[13] ? String(r[13]) : '',",
-      "          foto: r[14] ? String(r[14]) : '',",
-      "          status: r[15] ? String(r[15]) : '✅ Diizinkan',",
-      "          catatan: r[16] ? String(r[16]) : ''",
+      "          timestamp: b[0] ? String(b[0]) : '',",
+      "          tanggal: b[1] ? String(b[1]) : '',",
+      "          jam: b[2] ? String(b[2]) : '',",
+      "          jenisAktivitas: b[3] ? String(b[3]) : '',",
+      "          petugas1: b[4] ? String(b[4]) : '',",
+      "          petugas2: b[5] ? String(b[5]) : '',",
+      "          driver: b[6] ? String(b[6]) : '',",
+      "          asalTujuan: b[7] ? String(b[7]) : '',",
+      "          nopol: b[8] ? String(b[8]) : '',",
+      "          noSj: b[9] ? String(b[9]) : '',",
+      "          pic: b[10] ? String(b[10]) : '',",
+      "          rincian: b[11] ? String(b[11]) : '',",
+      "          foto: b[12] ? String(b[12]) : '',",
+      "          status: b[13] ? String(b[13]) : '',",
+      "          catatan: b[14] ? String(b[14]) : ''",
       "        });",
       "      }",
       "    }",
       "",
-      "    return makeJsonOutput({ status: 'success', settings: settings, onDuty: onDuty, logs: logs });",
+      "    return outJson({ status: 'success', settings: settings, onDuty: onDuty, logs: logs });",
       "  } catch (err) {",
-      "    return makeJsonOutput({ status: 'error', message: err.toString() });",
+      "    return outJson({ status: 'error', message: err.toString() });",
       "  }",
       "}",
       "",
       "function doPost(e) {",
       "  try {",
-      "    const data = JSON.parse(e.postData.contents);",
-      "    if (data.action === 'upload_photo') {",
-      "      const fileUrl = simpanFotoKeDrive(data.dataUrl, data.fileName);",
-      "      return makeJsonOutput({ status: 'success', url: fileUrl });",
+      "    const payload = JSON.parse(e.postData.contents);",
+      "    if (payload.action === 'upload_photo' && payload.photo) {",
+      "      const fileUrl = simpanSatuFotoKeDrive(payload.photo);",
+      "      return outJson({ status: 'success', url: fileUrl });",
       "    }",
       "",
       "    const ss = getSpreadsheet();",
-      "    const now = new Date();",
-      "",
-      "    if (data.tipe === 'log_barang') {",
-      "      let targetGoodsSheet = ss.getSheetByName(CONFIG.SHEET_BARANG);",
-      "      if (!targetGoodsSheet) {",
-      "        targetGoodsSheet = ss.insertSheet(CONFIG.SHEET_BARANG);",
-      "        targetGoodsSheet.appendRow([",
-      "          'Timestamp', 'Tanggal', 'Jam', 'Jenis Aktivitas', 'Arah Solar', 'Volume Solar (L)',",
-      "          'Petugas 1', 'Petugas 2', 'Driver', 'Perusahaan/Tujuan', 'No. Polisi',",
-      "          'No. Surat Jalan', 'Pemberi Izin (PIC)', 'Rincian Barang', 'Link Foto Bukti', 'Status Validasi', 'Catatan'",
-      "        ]);",
+      "    if (payload.action === 'submit_goods' || payload.tipe === 'log_barang') {",
+      "      let sb = ss.getSheetByName(CONFIG.SHEET_BARANG);",
+      "      if (!sb) {",
+      "        sb = ss.insertSheet(CONFIG.SHEET_BARANG);",
+      "        sb.appendRow(['Timestamp', 'Tanggal', 'Jam', 'Jenis Aktivitas', 'Petugas 1', 'Petugas 2', 'Driver', 'Asal/Tujuan', 'Nopol', 'No. Surat Jalan', 'PIC Pemberi Izin', 'Rincian Barang', 'Link Foto Drive', 'Status Validasi', 'Catatan']);",
       "      }",
-      "      targetGoodsSheet.appendRow([",
-      "        now, data.tanggal || '', data.jam || '', data.jenisAktivitas || '',",
-      "        data.solarArah || '-', data.solarLiter || '', data.petugas1 || '', data.petugas2 || '',",
-      "        data.driver || '', data.asalTujuan || '', data.nopol || '', data.noSj || '',",
-      "        data.pic || '', data.rincian || '', data.foto || '', data.status || '', data.catatan || ''",
-      "      ]);",
-      "      return makeJsonOutput({ status: 'success', message: 'Log barang tersimpan' });",
+      "      sb.appendRow([new Date(), payload.tanggal, payload.jam, payload.jenisAktivitas, payload.petugas1, payload.petugas2, payload.driver, payload.asalTujuan, payload.nopol, payload.noSj, payload.pic, payload.rincian, payload.foto, payload.status, payload.catatan]);",
+      "      kirimNotifikasiWA('📦 *LOG BARANG BKP YARD*\\nAktivitas: ' + payload.jenisAktivitas + '\\nWaktu: ' + payload.tanggal + ' ' + payload.jam + '\\nNopol: ' + payload.nopol + ' | SJ: ' + payload.noSj + '\\nRincian: ' + payload.rincian + '\\nStatus: ' + payload.status + '\\nFoto: ' + payload.foto);",
+      "      return outJson({ status: 'success' });",
       "    }",
       "",
       "    let targetShiftSheet = ss.getSheetByName(CONFIG.SHEET_SHIFT);",
       "    if (!targetShiftSheet) {",
       "      targetShiftSheet = ss.insertSheet(CONFIG.SHEET_SHIFT);",
-      "      targetShiftSheet.appendRow([",
-      "        'Timestamp', 'Tanggal', 'Jam', 'Jenis Serah Terima',",
-      "        'Petugas Keluar 1', 'Petugas Keluar 2', 'Petugas Masuk 1', 'Petugas Masuk 2',",
-      "        'Cuaca', 'Listrik', 'Status CCTV', 'Alasan CCTV Mati', 'SOP Contingency CCTV',",
-      "        'Kantor 1 & 2', 'Mess Lantai 2', 'Gudang Material', 'Gudang Ban',",
-      "        'Kendaraan Bermalam', 'Volume Baby Tank (L)', 'Link Foto Bukti',",
-      "        'Pagar & Gate', 'Kunci Pos', 'Inventaris Pos', 'Buku Jurnal',",
-      "        'Catatan', 'Pernyataan', 'Status Validasi'",
-      "      ]);",
+      "      targetShiftSheet.appendRow(['Timestamp', 'Tanggal', 'Jam', 'Jenis Serah Terima', 'Petugas Keluar 1', 'Petugas Keluar 2', 'Petugas Masuk 1', 'Petugas Masuk 2', 'Cuaca', 'Listrik', 'Status CCTV', 'Alasan CCTV', 'SOP CCTV', 'Kantor', 'Mess', 'Gudang Material', 'Gudang Ban', 'Kendaraan', 'Volume Baby Tank (L)', 'Link Foto Drive', 'Pagar', 'Kunci', 'Inventaris', 'Jurnal', 'Catatan', 'Baby Tank Status', 'Status Validasi']);",
       "    }",
+      "    const headers = targetShiftSheet.getRange(1, 1, 1, targetShiftSheet.getLastColumn()).getValues()[0].map(h => String(h || '').toLowerCase());",
+      "    const hasEmailCol = headers[1] && headers[1].indexOf('email') !== -1;",
+      "    const row = hasEmailCol",
+      "      ? [new Date(), '', payload.tanggal, payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL']",
+      "      : [new Date(), payload.tanggal, payload.jam, payload.jenis, payload.keluar1 || '-', payload.keluar2 || '-', payload.masuk1, payload.masuk2, payload.cuaca, payload.listrik, payload.cctv, payload.cctvAlasan || '', payload.cctvSop || '', payload.kantor || '', payload.mess || '', payload.gudangMaterial || '', payload.gudangBan || '', payload.kendaraan || '', payload.volume || '', payload.foto || '', payload.pagar || '', payload.kunci || '', payload.inventaris || '', payload.jurnal || '', payload.catatan || '', payload.babyTank || '', payload.status || '✅ AMAN / NORMAL'];",
+      "    targetShiftSheet.appendRow(row);",
       "",
-      "    const firstRow = targetShiftSheet.getRange(1, 1, 1, Math.max(2, targetShiftSheet.getLastColumn())).getValues()[0];",
-      "    const hasEmailCol = String(firstRow[1] || '').toLowerCase().indexOf('email') !== -1;",
-      "    const statusLabel = data.status || ((data.cctv && data.cctv !== 'Semua Aktif') ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL');",
-      "    const joinArr = (v) => Array.isArray(v) ? v.join(', ') : (v || '');",
-      "",
-      "    const rowValues = [",
-      "      now, data.tanggal || '', data.jam || '', data.jenis || '',",
-      "      data.keluar1 || '', data.keluar2 || '', data.masuk1 || '', data.masuk2 || '',",
-      "      data.cuaca || '', data.listrik || '', data.cctv || '', data.cctvAlasan || '',",
-      "      joinArr(data.cctvSop), joinArr(data.kantor), joinArr(data.mess),",
-      "      joinArr(data.gudangMaterial), joinArr(data.gudangBan), joinArr(data.kendaraan),",
-      "      data.volume || '', data.foto || '', joinArr(data.pagar),",
-      "      data.kunci || '', data.inventaris || '', data.jurnal || '',",
-      "      data.catatan || '', data.pernyataan ? 'YA' : 'YA', statusLabel",
-      "    ];",
-      "",
-      "    if (hasEmailCol) rowValues.splice(1, 0, '');",
-      "    targetShiftSheet.appendRow(rowValues);",
-      "    return makeJsonOutput({ status: 'success', message: 'Laporan tersimpan' });",
+      "    kirimNotifikasiWA('🛡️ *LAPORAN SECURITY BKP YARD*\\nJenis: ' + payload.jenis + '\\nWaktu: ' + payload.tanggal + ' ' + payload.jam + '\\nPetugas: ' + payload.masuk1 + ' & ' + payload.masuk2 + '\\nBaby Tank: ' + (payload.volume || '-') + ' L | CCTV: ' + payload.cctv + '\\nStatus: ' + payload.status + '\\nFoto: ' + payload.foto);",
+      "    return outJson({ status: 'success' });",
       "  } catch (err) {",
-      "    return makeJsonOutput({ status: 'error', message: err.toString() });",
+      "    return outJson({ status: 'error', message: err.toString() });",
       "  }",
       "}",
       "",
-      "function hapusFotoLama() {",
-      "  const folder = getOrCreateDriveFolder();",
+      "function kirimNotifikasiWA(pesan) {",
+      "  if (!CONFIG.FONNTE_TOKEN || !CONFIG.WA_TARGET) return;",
+      "  try {",
+      "    UrlFetchApp.fetch('https://api.fonnte.com/send', {",
+      "      method: 'post',",
+      "      headers: { Authorization: CONFIG.FONNTE_TOKEN },",
+      "      payload: { target: CONFIG.WA_TARGET, message: pesan },",
+      "      muteHttpExceptions: true",
+      "    });",
+      "  } catch (e) {}",
+      "}",
+      "",
+      "function hapusFotoLama30Hari() {",
+      "  const folder = getOrCreateEvidenceFolder();",
       "  const files = folder.getFiles();",
-      "  const batasMs = CONFIG.RETENSI_HARI_DEFAULT * 24 * 60 * 60 * 1000;",
-      "  const sekarang = Date.now();",
+      "  const batas = Date.now() - (30 * 24 * 60 * 60 * 1000);",
       "  while (files.hasNext()) {",
-      "    const file = files.next();",
-      "    if (sekarang - file.getDateCreated().getTime() > batasMs) {",
-      "      file.setTrashed(true);",
-      "    }",
+      "    const f = files.next();",
+      "    if (f.getDateCreated().getTime() < batas) f.setTrashed(true);",
       "  }",
-      "}",
-      "",
-      "function pasangTriggerHapusFotoLama() {",
-      "  ScriptApp.getProjectTriggers().forEach(t => {",
-      "    if (t.getHandlerFunction() === 'hapusFotoLama') ScriptApp.deleteTrigger(t);",
-      "  });",
-      "  ScriptApp.newTrigger('hapusFotoLama').timeBased().everyDays(1).atHour(2).create();",
       "}"
     ].join("\n");
   </script>
