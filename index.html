@@ -358,20 +358,20 @@
                   </div>
                 </div>
 
-                <!-- Upload Foto Bukti Baby Tank (Kamera / Galeri) -->
+                <!-- Upload Foto Bukti Baby Tank (Kamera / Galeri - Multiple Foto) -->
                 <div class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <label class="block text-xs font-bold text-slate-800">
-                      📸 FOTO BUKTI AREA BABY TANK (WAJIB) <span class="text-red-600">*</span>
+                      📸 FOTO BUKTI AREA BABY TANK (BISA BANYAK FOTO) <span class="text-red-600">*</span>
                     </label>
                     <span id="handover-foto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      Belum ada foto
+                      0 Foto
                     </span>
                   </div>
 
                   <!-- Input Kamera & Galeri Tersembunyi -->
                   <input type="file" id="handover-camera-input" accept="image/*" capture="environment" class="hidden" />
-                  <input type="file" id="handover-gallery-input" accept="image/*" class="hidden" />
+                  <input type="file" id="handover-gallery-input" accept="image/*" multiple class="hidden" />
                   <input type="hidden" id="handover-foto-hidden" class="ho-field" />
 
                   <!-- Tombol Pilihan Kamera atau Galeri -->
@@ -382,27 +382,25 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
                       </svg>
-                      <span>Ambil dari Kamera</span>
+                      <span>+ Kamera</span>
                     </button>
                     <button type="button" onclick="triggerPhotoPicker('handover-gallery-input')"
                       class="px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                       <svg class="w-4 h-4 text-[#1F4E78] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                       </svg>
-                      <span>Pilih dari Galeri</span>
+                      <span>+ Galeri (Multi)</span>
                     </button>
                   </div>
 
-                  <!-- Preview Foto Terpilih -->
+                  <!-- Grid Preview Multiple Foto Terpilih -->
                   <div id="handover-foto-preview-box" class="hidden rounded-xl border border-emerald-300 bg-emerald-50/70 p-3 space-y-2.5">
-                    <div class="rounded-lg overflow-hidden border border-slate-300 bg-slate-900 max-h-52 flex items-center justify-center">
-                      <img id="handover-foto-preview-img" src="https://placehold.co/600x400/0f2942/ffffff?text=Preview+Foto+Baby+Tank" alt="Preview Bukti Baby Tank" class="max-h-52 w-auto object-contain" />
-                    </div>
-                    <div class="flex items-center justify-between gap-2 text-xs">
-                      <span id="handover-foto-meta" class="text-emerald-900 font-semibold truncate">Foto siap diunggah</span>
+                    <div id="handover-foto-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                    <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-emerald-200/80">
+                      <span id="handover-foto-meta" class="text-emerald-900 font-semibold truncate">0 foto siap diunggah</span>
                       <button type="button" onclick="clearSelectedPhoto('handover')"
                         class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold shrink-0 cursor-pointer">
-                        Hapus / Ulang
+                        Hapus Semua
                       </button>
                     </div>
                   </div>
@@ -621,20 +619,20 @@
                 </div>
               </div>
 
-              <!-- Upload Foto Bukti Patroli (Kamera / Galeri) -->
+              <!-- Upload Foto Bukti Patroli (Kamera / Galeri - Multiple Foto) -->
               <div class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <label class="block text-xs sm:text-sm font-bold text-slate-800">
-                    📸 Foto Bukti Patroli Baru (Wajib) <span class="text-red-600">*</span>
+                    📸 Foto Bukti Patroli Baru (Bisa Banyak Foto) <span class="text-red-600">*</span>
                   </label>
                   <span id="patrol-foto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                    Belum ada foto
+                    0 Foto
                   </span>
                 </div>
 
                 <!-- Input Kamera & Galeri Tersembunyi -->
                 <input type="file" id="patrol-camera-input" accept="image/*" capture="environment" class="hidden" />
-                <input type="file" id="patrol-gallery-input" accept="image/*" class="hidden" />
+                <input type="file" id="patrol-gallery-input" accept="image/*" multiple class="hidden" />
 
                 <!-- Tombol Pilihan Kamera atau Galeri -->
                 <div class="grid grid-cols-2 gap-2.5">
@@ -644,27 +642,25 @@
                       <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
                       <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
                     </svg>
-                    <span>Dari Kamera</span>
+                    <span>+ Kamera</span>
                   </button>
                   <button type="button" onclick="triggerPhotoPicker('patrol-gallery-input')"
                     class="px-3.5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                     <svg class="w-4 h-4 text-[#1F4E78] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                     </svg>
-                    <span>Dari Galeri</span>
+                    <span>+ Galeri (Multi)</span>
                   </button>
                 </div>
 
-                <!-- Preview Foto Patroli -->
+                <!-- Grid Preview Multiple Foto Patroli -->
                 <div id="patrol-foto-preview-box" class="hidden rounded-xl border border-emerald-300 bg-emerald-50/70 p-2.5 space-y-2">
-                  <div class="rounded-lg overflow-hidden border border-slate-300 bg-slate-900 max-h-48 flex items-center justify-center">
-                    <img id="patrol-foto-preview-img" src="https://placehold.co/600x400/0f2942/ffffff?text=Preview+Foto+Patroli" alt="Preview Foto Patroli" class="max-h-48 w-auto object-contain" />
-                  </div>
-                  <div class="flex items-center justify-between gap-2 text-xs">
-                    <span id="patrol-foto-meta" class="text-emerald-900 font-semibold truncate">Foto siap diunggah</span>
+                  <div id="patrol-foto-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                  <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-emerald-200/80">
+                    <span id="patrol-foto-meta" class="text-emerald-900 font-semibold truncate">0 foto siap diunggah</span>
                     <button type="button" onclick="clearSelectedPhoto('patrol')"
                       class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold shrink-0 cursor-pointer">
-                      Hapus
+                      Hapus Semua
                     </button>
                   </div>
                 </div>
@@ -904,33 +900,29 @@
     };
 
     const uploadedPhotos = {
-      handover: null,
-      patrol: null
+      handover: [],
+      patrol: []
     };
+    const MAX_PHOTOS_PER_REPORT = 6;
 
     let autoRefreshTimer = null;
 
     // ==================== INITIALIZATION ====================
     document.addEventListener("DOMContentLoaded", () => {
-      checkUrlQueryParams();
+      applyPetugasModeIfRequested();
       renderStandardAreas();
       prefillDateTime();
       loadCachedState();
       applySettingsToUI();
       applyOnDutyToUI();
-      updateVolumeDeltaBox();
       initPhotoUploadListeners();
       setupFormListeners();
       setupAdminTools();
       syncFromGoogleSheet(false);
     });
 
-    function checkUrlQueryParams() {
+    function applyPetugasModeIfRequested() {
       const params = new URLSearchParams(window.location.search);
-      const apiParam = params.get("api");
-      if (apiParam && apiParam.startsWith("https://")) {
-        localStorage.setItem(STORAGE_KEY_WEBHOOK, apiParam.trim());
-      }
       if (params.get("mode") === "petugas") {
         document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
           el.style.display = "none";
@@ -944,12 +936,12 @@
     }
 
     function prefillDateTime() {
-      const now = new Date();
+      const now  = new Date();
       const yyyy = now.getFullYear();
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const dd = String(now.getDate()).padStart(2, "0");
-      const hh = String(now.getHours()).padStart(2, "0");
-      const min = String(now.getMinutes()).padStart(2, "0");
+      const mm   = String(now.getMonth() + 1).padStart(2, "0");
+      const dd   = String(now.getDate()).padStart(2, "0");
+      const hh   = String(now.getHours()).padStart(2, "0");
+      const min  = String(now.getMinutes()).padStart(2, "0");
       const dateStr = `${yyyy}-${mm}-${dd}`;
       const timeStr = `${hh}:${min}`;
 
@@ -958,14 +950,15 @@
       const pTgl  = document.querySelector('#formPatrol input[name="pTanggal"]');
       const pJam  = document.querySelector('#formPatrol input[name="pJam"]');
 
-      if (hoTgl) hoTgl.value = dateStr;
-      if (hoJam) hoJam.value = timeStr;
-      if (pTgl)  pTgl.value  = dateStr;
-      if (pJam)  pJam.value  = timeStr;
+      if (hoTgl && !hoTgl.value) hoTgl.value = dateStr;
+      if (hoJam && !hoJam.value) hoJam.value = timeStr;
+      if (pTgl && !pTgl.value)   pTgl.value  = dateStr;
+      if (pJam && !pJam.value)   pJam.value  = timeStr;
     }
 
     function renderStandardAreas() {
       const container = document.getElementById("areaChecklistContainer");
+      if (!container) return;
       container.innerHTML = STANDARD_AREAS.map(area => `
         <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -997,7 +990,7 @@
       updateHandoverProgress();
     }
 
-    // ==================== CAMERA & GALLERY PHOTO CAPTURE ====================
+    // ==================== CAMERA & GALLERY PHOTO CAPTURE (MULTIPLE) ====================
     function triggerPhotoPicker(inputId) {
       const el = document.getElementById(inputId);
       if (el) el.click();
@@ -1008,39 +1001,42 @@
         const inp = document.getElementById(inputId);
         if (!inp) return;
         inp.addEventListener("change", async (e) => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          if (!file.type.startsWith("image/")) {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+
+          const imageFiles = files.filter(f => f.type.startsWith("image/"));
+          if (!imageFiles.length) {
             showToast("⚠️ File harus berupa gambar/foto.");
+            inp.value = "";
             return;
           }
+
+          const remainingSlots = MAX_PHOTOS_PER_REPORT - uploadedPhotos[targetKey].length;
+          if (remainingSlots <= 0) {
+            showToast(`⚠️ Maksimal ${MAX_PHOTOS_PER_REPORT} foto per laporan.`);
+            inp.value = "";
+            return;
+          }
+
+          const filesToProcess = imageFiles.slice(0, remainingSlots);
+          if (imageFiles.length > remainingSlots) {
+            showToast(`⚠️ Hanya ${remainingSlots} foto tambahan yang diproses (maksimal ${MAX_PHOTOS_PER_REPORT} foto).`);
+          } else {
+            showToast(`⏳ Memproses ${filesToProcess.length} foto & memberi stempel waktu...`);
+          }
+
           try {
-            showToast("⏳ Memproses & memberi stempel waktu pada foto...");
-            const compressed = await compressPhotoWithTimestamp(file, targetKey);
-            uploadedPhotos[targetKey] = compressed;
-
-            const previewBox = document.getElementById(`${targetKey}-foto-preview-box`);
-            const previewImg = document.getElementById(`${targetKey}-foto-preview-img`);
-            const metaText   = document.getElementById(`${targetKey}-foto-meta`);
-            const badge      = document.getElementById(`${targetKey}-foto-badge`);
-
-            if (targetKey === "handover") {
-              const hiddenInp = document.getElementById("handover-foto-hidden");
-              if (hiddenInp) hiddenInp.value = compressed.fileName;
+            for (let i = 0; i < filesToProcess.length; i++) {
+              const photoNumber = uploadedPhotos[targetKey].length + 1;
+              const compressed = await compressPhotoWithTimestamp(filesToProcess[i], targetKey, photoNumber);
+              uploadedPhotos[targetKey].push(compressed);
             }
-
-            if (previewImg) previewImg.src = compressed.base64;
-            if (metaText) metaText.textContent = `${compressed.fileName} (${compressed.sizeKB} KB)`;
-            if (previewBox) previewBox.classList.remove("hidden");
-            if (badge) {
-              badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-              badge.textContent = "✅ Foto Siap";
-            }
-
-            if (targetKey === "handover") updateHandoverProgress();
-            showToast("✅ Foto berhasil diambil & diberi stempel waktu!");
+            renderPhotoPreviews(targetKey);
+            showToast(`✅ Total ${uploadedPhotos[targetKey].length} foto siap diunggah!`);
           } catch (err) {
-            showToast("⚠️ Gagal memproses foto. Silakan coba ambil ulang.");
+            showToast("⚠️ Gagal memproses sebagian foto. Silakan coba lagi.");
+          } finally {
+            inp.value = "";
           }
         });
       };
@@ -1052,61 +1048,83 @@
 
       const hoManual = document.getElementById("handover-foto-manual");
       if (hoManual) {
-        hoManual.addEventListener("input", () => {
-          if (!uploadedPhotos.handover) {
-            const val = hoManual.value.trim();
-            document.getElementById("handover-foto-hidden").value = val;
-            const badge = document.getElementById("handover-foto-badge");
-            badge.className = val
-              ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"
-              : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
-            badge.textContent = val ? "🔗 Link Manual" : "Belum ada foto";
-            updateHandoverProgress();
-          }
-        });
+        hoManual.addEventListener("input", () => renderPhotoPreviews("handover"));
       }
 
       const ptManual = document.getElementById("patrol-foto-manual");
       if (ptManual) {
-        ptManual.addEventListener("input", () => {
-          if (!uploadedPhotos.patrol) {
-            const val = ptManual.value.trim();
-            const badge = document.getElementById("patrol-foto-badge");
-            badge.className = val
-              ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"
-              : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
-            badge.textContent = val ? "🔗 Link Manual" : "Belum ada foto";
-          }
-        });
+        ptManual.addEventListener("input", () => renderPhotoPreviews("patrol"));
       }
+    }
+
+    function renderPhotoPreviews(targetKey) {
+      const list       = uploadedPhotos[targetKey];
+      const previewBox = document.getElementById(`${targetKey}-foto-preview-box`);
+      const grid       = document.getElementById(`${targetKey}-foto-grid`);
+      const metaText   = document.getElementById(`${targetKey}-foto-meta`);
+      const badge      = document.getElementById(`${targetKey}-foto-badge`);
+      const manualInp  = document.getElementById(`${targetKey}-foto-manual`);
+      const manualVal  = manualInp ? manualInp.value.trim() : "";
+
+      if (list.length > 0) {
+        const totalKB = list.reduce((acc, item) => acc + (item.sizeKB || 0), 0);
+        if (grid) {
+          grid.innerHTML = list.map((item, idx) => `
+            <div class="relative group rounded-lg overflow-hidden border border-slate-300 bg-slate-900 aspect-4/3">
+              <img src="${item.base64}" alt="Foto ${idx + 1}" class="w-full h-full object-cover" />
+              <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/80 text-amber-300 text-[10px] font-extrabold">
+                #${idx + 1} (${item.sizeKB} KB)
+              </span>
+              <button type="button" onclick="removeSinglePhoto('${targetKey}', ${idx})"
+                title="Hapus foto ini"
+                class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold flex items-center justify-center shadow cursor-pointer">
+                ✕
+              </button>
+            </div>
+          `).join("");
+        }
+        if (metaText) metaText.textContent = `${list.length} foto siap diunggah (Total ${totalKB} KB)`;
+        if (previewBox) previewBox.classList.remove("hidden");
+        if (badge) {
+          badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+          badge.textContent = `✅ ${list.length} Foto Siap`;
+        }
+      } else {
+        if (grid) grid.innerHTML = "";
+        if (previewBox) previewBox.classList.add("hidden");
+        if (badge) {
+          badge.className = manualVal
+            ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"
+            : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
+          badge.textContent = manualVal ? "🔗 Link Manual" : "0 Foto";
+        }
+      }
+
+      if (targetKey === "handover") {
+        const hiddenInp = document.getElementById("handover-foto-hidden");
+        if (hiddenInp) {
+          hiddenInp.value = list.length > 0 ? `${list.length} foto terlampir` : manualVal;
+        }
+        updateHandoverProgress();
+      }
+    }
+
+    function removeSinglePhoto(targetKey, index) {
+      uploadedPhotos[targetKey].splice(index, 1);
+      renderPhotoPreviews(targetKey);
+      showToast("🗑️ Foto dihapus dari daftar.");
     }
 
     function clearSelectedPhoto(targetKey) {
-      uploadedPhotos[targetKey] = null;
-      const camInp     = document.getElementById(`${targetKey}-camera-input`);
-      const galInp     = document.getElementById(`${targetKey}-gallery-input`);
-      const manualInp  = document.getElementById(`${targetKey}-foto-manual`);
-      const previewBox = document.getElementById(`${targetKey}-foto-preview-box`);
-      const badge      = document.getElementById(`${targetKey}-foto-badge`);
-
+      uploadedPhotos[targetKey] = [];
+      const camInp = document.getElementById(`${targetKey}-camera-input`);
+      const galInp = document.getElementById(`${targetKey}-gallery-input`);
       if (camInp) camInp.value = "";
       if (galInp) galInp.value = "";
-      if (previewBox) previewBox.classList.add("hidden");
-
-      const manualVal = manualInp ? manualInp.value.trim() : "";
-      if (targetKey === "handover") {
-        document.getElementById("handover-foto-hidden").value = manualVal;
-        updateHandoverProgress();
-      }
-      if (badge) {
-        badge.className = manualVal
-          ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"
-          : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
-        badge.textContent = manualVal ? "🔗 Link Manual" : "Belum ada foto";
-      }
+      renderPhotoPreviews(targetKey);
     }
 
-    function compressPhotoWithTimestamp(file, targetKey) {
+    function compressPhotoWithTimestamp(file, targetKey, photoIndex = 1) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -1114,7 +1132,7 @@
           const img = new Image();
           img.onerror = reject;
           img.onload = () => {
-            const maxDim = 1024;
+            const maxDim = 960;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -1133,26 +1151,26 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Stempel waktu otomatis di pojok kanan bawah
+            // Stempel waktu + nomor urut foto di pojok kanan bawah
             const now = new Date();
             const pad = n => String(n).padStart(2, "0");
-            const stamp = `BKP YARD • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-            const fontSize = Math.max(14, Math.round(w * 0.025));
+            const stamp = `BKP YARD • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} • #${photoIndex}`;
+            const fontSize = Math.max(13, Math.round(w * 0.024));
             ctx.font = `bold ${fontSize}px sans-serif`;
             const textMetrics = ctx.measureText(stamp);
             const padBox = Math.round(fontSize * 0.55);
             const boxW = textMetrics.width + padBox * 2;
             const boxH = fontSize + padBox * 1.6;
 
-            ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+            ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
             ctx.fillRect(w - boxW - 12, h - boxH - 12, boxW, boxH);
             ctx.fillStyle = "#FDE047";
             ctx.fillText(stamp, w - boxW - 12 + padBox, h - 12 - Math.round(padBox * 0.65));
 
-            const base64 = canvas.toDataURL("image/jpeg", 0.78);
+            const base64 = canvas.toDataURL("image/jpeg", 0.75);
             const sizeKB = Math.round((base64.length * 3) / 4 / 1024);
             const prefix = targetKey === "handover" ? "SerahTerima" : "Patroli";
-            const fileName = `${prefix}_BabyTank_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.jpg`;
+            const fileName = `${prefix}_Foto${photoIndex}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
 
             resolve({ base64, fileName, sizeKB });
           };
@@ -1409,9 +1427,10 @@
       const getChecked = (name) => Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value);
 
       const manualFotoUrl   = (document.getElementById("handover-foto-manual")?.value || "").trim();
-      const hasUploadedFoto = !!(uploadedPhotos.handover && uploadedPhotos.handover.base64);
+      const photoList       = uploadedPhotos.handover;
+      const hasUploadedFoto = photoList.length > 0;
       const fotoDisplay     = hasUploadedFoto
-        ? `📷 Foto Kamera/Galeri (${uploadedPhotos.handover.fileName})`
+        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
         : manualFotoUrl;
 
       const payload = {
@@ -1436,8 +1455,9 @@
         babyTank: getChecked("babyTank"),
         volume: fd.get("volume"),
         foto: fotoDisplay,
-        fotoBase64: hasUploadedFoto ? uploadedPhotos.handover.base64 : "",
-        fotoFileName: hasUploadedFoto ? uploadedPhotos.handover.fileName : "",
+        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
+        fotoBase64: hasUploadedFoto ? photoList[0].base64 : "",
+        fotoFileName: hasUploadedFoto ? photoList[0].fileName : "",
         pagar: getChecked("pagar"),
         kunci: (fd.get("kunci") || "").trim(),
         inventaris: fd.get("inventaris"),
@@ -1465,7 +1485,7 @@
 
       const btn = document.getElementById("btnSubmitHandover");
       btn.disabled  = true;
-      btn.innerHTML = `<span>Mengunggah Foto & Mengirim Laporan...</span>`;
+      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Laporan...</span>`;
 
       await postToBackend(payload, () => {
         appState.onDuty = {
@@ -1491,9 +1511,10 @@
       const fd   = new FormData(form);
 
       const manualPatrolFoto      = (document.getElementById("patrol-foto-manual")?.value || "").trim();
-      const hasUploadedPatrolFoto = !!(uploadedPhotos.patrol && uploadedPhotos.patrol.base64);
+      const photoList             = uploadedPhotos.patrol;
+      const hasUploadedPatrolFoto = photoList.length > 0;
       const fotoDisplay           = hasUploadedPatrolFoto
-        ? `📷 Foto Kamera/Galeri (${uploadedPhotos.patrol.fileName})`
+        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
         : manualPatrolFoto;
 
       const payload = {
@@ -1509,8 +1530,9 @@
         babyTankStatus: fd.get("pBabyTankStatus"),
         volume: fd.get("pVolume"),
         foto: fotoDisplay,
-        fotoBase64: hasUploadedPatrolFoto ? uploadedPhotos.patrol.base64 : "",
-        fotoFileName: hasUploadedPatrolFoto ? uploadedPhotos.patrol.fileName : "",
+        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
+        fotoBase64: hasUploadedPatrolFoto ? photoList[0].base64 : "",
+        fotoFileName: hasUploadedPatrolFoto ? photoList[0].fileName : "",
         gudangUnit: fd.get("pGudangUnit"),
         kantorPagar: fd.get("pKantorPagar"),
         catatan: (fd.get("pCatatan") || "").trim(),
@@ -1532,7 +1554,7 @@
 
       const btn = document.getElementById("btnSubmitPatrol");
       btn.disabled  = true;
-      btn.innerHTML = `<span>Mengunggah Foto & Mengirim Patroli...</span>`;
+      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Patroli...</span>`;
 
       await postToBackend(payload, () => {
         form.reset();
@@ -1549,8 +1571,11 @@
       const nowStr   = new Date().toLocaleString("id-ID");
       const copySafe = { ...payload };
       delete copySafe.fotoBase64;
+      delete copySafe.photos;
 
-      const hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(JSON.stringify(copySafe));
+      const allText  = JSON.stringify(copySafe);
+      const hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(allText);
+
       const localEntry = {
         ...copySafe,
         timestamp: nowStr,
@@ -1614,7 +1639,10 @@
       list.innerHTML = items.map(item => {
         const isPatrol = item.tipe === "patrol";
         const isWarn   = (item.status || "").includes("PERHATIAN");
-        const hasLink  = item.foto && item.foto.startsWith("http");
+        const urls     = (item.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
+        const fotoHtml = urls.length
+          ? urls.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-[#1F4E78] font-semibold underline">Foto #${i + 1} ↗</a>`).join(" • ")
+          : `<span>Bukti: <strong>${item.foto || "-"}</strong></span>`;
         return `
           <div class="p-4 rounded-xl border ${isWarn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/50"} space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1633,9 +1661,7 @@
             <div class="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
               <span>CCTV: <strong>${item.cctv || "-"}</strong></span>
               <span>Baby Tank: <strong>${item.volume || "-"} L</strong></span>
-              ${hasLink
-                ? `<a href="${item.foto}" target="_blank" rel="noopener" class="text-[#1F4E78] font-semibold underline">Lihat Foto Bukti ↗</a>`
-                : `<span>Bukti: <strong>${item.foto || "-"}</strong></span>`}
+              ${fotoHtml}
             </div>
             ${item.catatan ? `<div class="text-xs text-slate-600 italic">Catatan: ${item.catatan}</div>` : ""}
           </div>
@@ -1688,7 +1714,7 @@
 
       const gsArea = document.getElementById("appsScriptSnippet");
       if (gsArea) {
-        gsArea.value = `// Tambahkan helper simpan foto kamera ke Google Drive di Code.gs:
+        gsArea.value = `// Helper simpan 1 atau multiple foto kamera ke Google Drive di Code.gs:
 function simpanFotoKeDrive(base64Data, fileName) {
   if (!base64Data || base64Data.indexOf('base64,') === -1) return '';
   var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
@@ -1708,9 +1734,16 @@ function simpanFotoKeDrive(base64Data, fileName) {
 
 // Di dalam doPost(e), sebelum sheet.appendRow(...):
 var finalFotoUrl = payload.foto || '-';
-if (payload.fotoBase64) {
-  var driveUrl = simpanFotoKeDrive(payload.fotoBase64, payload.fotoFileName);
-  if (driveUrl) finalFotoUrl = driveUrl;
+if (Array.isArray(payload.photos) && payload.photos.length > 0) {
+  var uploadedUrls = [];
+  payload.photos.forEach(function(p, idx) {
+    var u = simpanFotoKeDrive(p.base64, p.fileName);
+    if (u) uploadedUrls.push('Foto ' + (idx + 1) + ': ' + u);
+  });
+  if (uploadedUrls.length > 0) finalFotoUrl = uploadedUrls.join('\\n');
+} else if (payload.fotoBase64) {
+  var singleUrl = simpanFotoKeDrive(payload.fotoBase64, payload.fotoFileName);
+  if (singleUrl) finalFotoUrl = singleUrl;
 }`;
       }
     }
