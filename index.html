@@ -362,10 +362,10 @@
                 <div class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <label class="block text-xs font-bold text-slate-800">
-                      📸 FOTO BUKTI AREA BABY TANK (BISA BANYAK FOTO) <span class="text-red-600">*</span>
+                      📸 FOTO BUKTI AREA BABY TANK (MAKS. 20 FOTO) <span class="text-red-600">*</span>
                     </label>
                     <span id="handover-foto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      0 Foto
+                      0 / 20 Foto
                     </span>
                   </div>
 
@@ -623,10 +623,10 @@
               <div class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <label class="block text-xs sm:text-sm font-bold text-slate-800">
-                    📸 Foto Bukti Patroli Baru (Bisa Banyak Foto) <span class="text-red-600">*</span>
+                    📸 Foto Bukti Patroli Baru (Maks. 20 Foto) <span class="text-red-600">*</span>
                   </label>
                   <span id="patrol-foto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                    0 Foto
+                    0 / 20 Foto
                   </span>
                 </div>
 
@@ -903,7 +903,7 @@
       handover: [],
       patrol: []
     };
-    const MAX_PHOTOS_PER_REPORT = 6;
+    const MAX_PHOTOS_PER_REPORT = 20;
 
     let autoRefreshTimer = null;
 
@@ -1083,11 +1083,11 @@
             </div>
           `).join("");
         }
-        if (metaText) metaText.textContent = `${list.length} foto siap diunggah (Total ${totalKB} KB)`;
+        if (metaText) metaText.textContent = `${list.length} dari ${MAX_PHOTOS_PER_REPORT} foto siap diunggah (Total ${totalKB} KB)`;
         if (previewBox) previewBox.classList.remove("hidden");
         if (badge) {
           badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
-          badge.textContent = `✅ ${list.length} Foto Siap`;
+          badge.textContent = `✅ ${list.length} / ${MAX_PHOTOS_PER_REPORT} Foto`;
         }
       } else {
         if (grid) grid.innerHTML = "";
@@ -1096,7 +1096,7 @@
           badge.className = manualVal
             ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800"
             : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600";
-          badge.textContent = manualVal ? "🔗 Link Manual" : "0 Foto";
+          badge.textContent = manualVal ? "🔗 Link Manual" : `0 / ${MAX_PHOTOS_PER_REPORT} Foto`;
         }
       }
 
@@ -1132,7 +1132,7 @@
           const img = new Image();
           img.onerror = reject;
           img.onload = () => {
-            const maxDim = 960;
+            const maxDim = 800;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -1167,7 +1167,7 @@
             ctx.fillStyle = "#FDE047";
             ctx.fillText(stamp, w - boxW - 12 + padBox, h - 12 - Math.round(padBox * 0.65));
 
-            const base64 = canvas.toDataURL("image/jpeg", 0.75);
+            const base64 = canvas.toDataURL("image/jpeg", 0.72);
             const sizeKB = Math.round((base64.length * 3) / 4 / 1024);
             const prefix = targetKey === "handover" ? "SerahTerima" : "Patroli";
             const fileName = `${prefix}_Foto${photoIndex}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
