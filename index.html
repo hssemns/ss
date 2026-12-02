@@ -1463,11 +1463,10 @@
 `Status: MODE LOKAL (Belum terhubung ke Google Sheet).
 Penyebab: ${appState.lastError}
 
-2 HAL YANG WAJIB DICEK JIKA MUNCUL "Failed to fetch":
-1) Pastikan di Google Apps Script: Deploy > Manage deployments > Edit (pensil):
-   • Version: pilih "New version"
-   • Who has access (Yang memiliki akses): WAJIB pilih "Anyone" (Siapa saja), BUKAN "Only myself"!
-2) Klik tombol "🔗 Buka URL di Tab Baru" di atas untuk melihat langsung apakah browser meminta login Google atau menampilkan JSON {"status":"success"}.`;
+LANGKAH PERBAIKAN CEPAT:
+1) Jika muncul "You do not have permission to call SpreadsheetApp":
+   • Di editor Apps Script, pilih fungsi "tesIzinSemua" di menu atas -> klik Run -> klik Allow (Izinkan).
+2) Setelah itu klik Deploy > Manage deployments > Edit (pensil) > Version: "New version" > Deploy (Who has access: Anyone).`;
         }
       }
     }
@@ -2160,9 +2159,14 @@ function simpanFotoKeDrive_(dataUrl, fileName) {
   return file.getUrl();
 }
 
-function tesIzinDrive() {
+function tesIzinSemua() {
+  const ss = getSpreadsheet_();
   const folder = getOrCreateFolder_();
-  Logger.log("✅ Izin Google Drive aktif! Folder siap: " + folder.getUrl());
+  Logger.log("✅ Izin Google Sheet (" + ss.getName() + ") & Google Drive (" + folder.getUrl() + ") SUDAH AKTIF!");
+}
+
+function tesIzinDrive() {
+  tesIzinSemua();
 }
 
 function readSettings_(ss) {
