@@ -1000,6 +1000,21 @@
     <!-- TAB 5: INTEGRASI & SETUP GOOGLE SHEET (ADMIN)                    -->
     <!-- ================================================================ -->
     <section id="tab-setup" class="hidden space-y-5">
+      <!-- Panduan Wajib Agar Foto Masuk ke Google Drive -->
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 text-xs sm:text-sm text-amber-950 space-y-2">
+        <h2 class="font-extrabold text-amber-900 uppercase tracking-wide">
+          📸 Cara Mengaktifkan Penyimpanan Foto Otomatis ke Google Drive
+        </h2>
+        <p>Jika di Google Sheet hanya muncul teks <em>"📷 6 Foto Kamera/Galeri (...)"</em> dan belum ada link <code>https://drive.google.com/...</code>, lakukan 4 langkah berikut di Google Apps Script Anda:</p>
+        <ol class="list-decimal ml-5 space-y-1 font-medium">
+          <li>Buka Google Sheet &rarr; klik menu <strong>Extensions (Ekstensi) &rarr; Apps Script</strong>.</li>
+          <li>Salin kode di kotak bagian bawah halaman ini, lalu tempelkan ke file <strong>Code.gs</strong> (ganti fungsi <code>doPost</code> yang lama) dan klik <strong>Save (ikon disket)</strong>.</li>
+          <li><strong>Wajib Beri Izin Drive:</strong> Di bagian atas editor Apps Script, pilih fungsi <code>tesIzinDrive</code> pada dropdown sebelah tombol Run, lalu klik <strong>Run &rarr; Review Permissions &rarr; Advanced &rarr; Allow</strong>.</li>
+          <li><strong>Wajib Deploy Versi Baru:</strong> Klik tombol biru <strong>Deploy &rarr; Manage deployments &rarr; klik ikon Pensil (Edit) &rarr; pada Version pilih <code>New version</code> &rarr; klik Deploy</strong>.</li>
+        </ol>
+        <p class="text-xs text-amber-800 pt-1">Setelah langkah di atas selesai, semua foto baru otomatis masuk ke folder Google Drive bernama <strong>FOTO BUKTI SECURITY - BKP YARD</strong>.</p>
+      </div>
+
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
         <h2 class="text-base font-extrabold text-slate-900">1. Status Koneksi Google Apps Script</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1950,7 +1965,12 @@
         });
         const json = await res.json();
         if (json.status === "success") {
-          showToast("✅ Laporan & foto berhasil tersimpan ke Google Sheet & terkirim ke WhatsApp!");
+          const sentPhotoCount = Array.isArray(payload.photos) ? payload.photos.length : (payload.fotoBase64 ? 1 : 0);
+          if (sentPhotoCount > 0 && json.driveUploadedCount === undefined) {
+            showToast("⚠️ Data masuk ke Sheet, TAPI foto belum terunggah ke Drive! Update & Deploy New Version Code.gs dulu (lihat Tab Integrasi).");
+          } else {
+            showToast("✅ Laporan & foto berhasil tersimpan ke Google Drive, Sheet & WhatsApp!");
+          }
           onSuccessReset();
           syncFromGoogleSheet(false);
           return;
@@ -2107,7 +2127,15 @@
 
       const gsArea = document.getElementById("appsScriptSnippet");
       if (gsArea) {
-        gsArea.value = `// 1. Helper simpan 1 atau multiple foto kamera ke Google Drive:
+        gsArea.value = `// 0. JALANKAN FUNGSI INI 1X DI EDITOR APPS SCRIPT UNTUK MEMBERI IZIN GOOGLE DRIVE:
+function tesIzinDrive() {
+  var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
+  var folders = DriveApp.getFoldersByName(folderName);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+  Logger.log('✅ Izin Google Drive aktif! Folder siap: ' + folder.getUrl());
+}
+
+// 1. Helper simpan 1 atau multiple foto kamera ke Google Drive:
 function simpanFotoKeDrive(base64Data, fileName) {
   if (!base64Data || base64Data.indexOf('base64,') === -1) return '';
   var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
@@ -2135,8 +2163,8 @@ function doPost(e) {
 
     // Upload multi-foto ke Google Drive jika ada
     var finalFotoUrl = payload.foto || '-';
+    var uploadedUrls = [];
     if (Array.isArray(payload.photos) && payload.photos.length > 0) {
-      var uploadedUrls = [];
       payload.photos.forEach(function(p, idx) {
         var u = simpanFotoKeDrive(p.base64, p.fileName);
         if (u) uploadedUrls.push('Foto ' + (idx + 1) + ': ' + u);
@@ -2144,7 +2172,10 @@ function doPost(e) {
       if (uploadedUrls.length > 0) finalFotoUrl = uploadedUrls.join('\\n');
     } else if (payload.fotoBase64) {
       var singleUrl = simpanFotoKeDrive(payload.fotoBase64, payload.fotoFileName);
-      if (singleUrl) finalFotoUrl = singleUrl;
+      if (singleUrl) {
+        uploadedUrls.push(singleUrl);
+        finalFotoUrl = singleUrl;
+      }
     }
 
     // === CABANG A: LOG KELUAR-MASUK BARANG (TAB LOG_BARANG) ===
@@ -2193,7 +2224,7 @@ function doPost(e) {
         '━━━━━━━━━━━━━━━━━━\\n_Notifikasi Otomatis Gate Control BKP Yard_';
 
       if (CONFIG.KIRIM_WA) kirimWAsemuaTarget(pesanBarang);
-      return jsonResponse({ status: 'success', message: 'Log barang tersimpan & WA terkirim.' });
+      return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Log barang tersimpan & WA terkirim.' });
     }
 
     // === CABANG B: SERAH TERIMA SHIFT & PATROLI (Form Responses 1) ===
@@ -2255,7 +2286,7 @@ function doPost(e) {
     if (CONFIG.KIRIM_WA)    kirimWAsemuaTarget(pesanWA(d));
     if (CONFIG.KIRIM_EMAIL) kirimEmail(d);
 
-    return jsonResponse({ status: 'success', message: 'Laporan tersimpan & notifikasi terkirim.' });
+    return jsonResponse({ status: 'success', driveUploadedCount: uploadedUrls.length, message: 'Laporan tersimpan & notifikasi terkirim.' });
   } catch (err) {
     return jsonResponse({ status: 'error', message: err.toString() });
   }
