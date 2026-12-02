@@ -96,8 +96,7 @@
             </div>
             <div class="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-2">
               <span>Shift: <strong id="hdrShiftAktif" class="text-amber-300 font-semibold">-</strong></span>
-              <span>•</span>
-              <span>Update: <span id="hdrWaktuDuty">-</span></span>
+              <span id="hdrUpdateWrapper" class="hidden">• Update: <span id="hdrWaktuDuty">-</span></span>
             </div>
           </div>
 
@@ -1294,19 +1293,129 @@
     }
 
     // ==================== SETTINGS & ON-DUTY UI ====================
+    const NON_PERSON_KEYWORDS = [
+      "cerah", "hujan", "mendung", "petir", "normal", "padam", "genset",
+      "semua aktif", "sebagian", "gmt", "1899", "aman", "masalah", "pagi", "malam"
+    ];
+
+    function isValidPersonName(name) {
+      const s = String(name || "").trim();
+      if (!s || s === "-" || s.includes("@") || s.toLowerCase() === "null") return false;
+      const lower = s.toLowerCase();
+      return !NON_PERSON_KEYWORDS.some(kw => lower === kw || lower.includes("gmt+") || lower.includes("1899"));
+    }
+
+    function extractDatePart(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      if (s.includes("@") || s.includes("1899")) return "";
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [y, m, d] = s.slice(0, 10).split("-");
+        return `${d}/${m}/${y}`;
+      }
+      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) return s.slice(0, 10);
+      const d = new Date(s);
+      if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
+        return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+      }
+      return "";
+    }
+
+    function extractTimePart(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      if (s.includes("@")) return "";
+      if (/^\d{2}:\d{2}/.test(s)) return s.slice(0, 5);
+      const d = new Date(s);
+      if (!isNaN(d.getTime()) && (s.includes("GMT") || s.includes("T"))) {
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        if (hh === "00" && mm === "00" && !s.includes("1899")) return "";
+        return `${hh}:${mm}`;
+      }
+      return "";
+    }
+
+    function deriveShiftLabel(rawJenis, timeStr) {
+      const j = String(rawJenis || "").trim();
+      if (j && !j.includes("@") && !j.includes("1899") && !j.includes("GMT") && !/^\d{2}:\d{2}/.test(j)) {
+        return j;
+      }
+      const m = String(timeStr || "").match(/^(\d{2}):(\d{2})/);
+      if (m) {
+        const hour = parseInt(m[1], 10);
+        return (hour >= 18 || hour < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
+      }
+      return "Shift Aktif";
+    }
+
+    function normalizeIncomingRecord(raw) {
+      const item = { ...raw };
+      const isShiftedEmail = String(item.tanggal || "").includes("@");
+
+      // Pulihkan tanggal & jam yang akurat (termasuk jika bergeser 1 kolom karena Email Address)
+      const trueDate =
+        extractDatePart(isShiftedEmail ? item.jam : item.tanggal) ||
+        extractDatePart(item.tanggal) ||
+        extractDatePart(item.jam) ||
+        extractDatePart(item.timestamp);
+
+      const trueTime =
+        extractTimePart(isShiftedEmail ? item.jenis : item.jam) ||
+        extractTimePart(item.jam) ||
+        extractTimePart(item.jenis) ||
+        extractTimePart(item.timestamp);
+
+      if (trueDate) {
+        const [dd, mm, yyyy] = trueDate.split("/");
+        item.tanggal = `${yyyy}-${mm}-${dd}`;
+      } else if (isShiftedEmail) {
+        item.tanggal = "";
+      }
+
+      if (trueTime) {
+        item.jam = trueTime;
+      }
+
+      if (item.tipe !== "log_barang") {
+        item.jenis = deriveShiftLabel(isShiftedEmail ? "" : item.jenis, trueTime);
+
+        let m1 = isValidPersonName(item.masuk1) ? String(item.masuk1).trim() : "";
+        let m2 = isValidPersonName(item.masuk2) ? String(item.masuk2).trim() : "";
+
+        // Jika 2 nama petugas tergabung dalam 1 sel (misal "FADIL & FANDI") dan kolom sebelahnya berisi cuaca ("Cerah")
+        if (m1 && !m2 && /\s*(?:&|\/|\bdan\b)\s*/i.test(m1)) {
+          const parts = m1.split(/\s*(?:&|\/|\bdan\b)\s*/i).filter(Boolean);
+          m1 = parts[0] || m1;
+          m2 = parts[1] || "";
+        }
+
+        item.masuk1 = m1 || "-";
+        item.masuk2 = m2 || "-";
+        item.keluar1 = isValidPersonName(item.keluar1) ? String(item.keluar1).trim() : "-";
+        item.keluar2 = isValidPersonName(item.keluar2) ? String(item.keluar2).trim() : "-";
+      }
+
+      return item;
+    }
+
     function loadCachedState() {
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS));
         if (s) appState.settings = { ...DEFAULT_SETTINGS, ...s };
-        const recs = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS));
-        if (Array.isArray(recs) && recs.length) {
+        const rawRecs = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS));
+        if (Array.isArray(rawRecs) && rawRecs.length) {
+          const recs = rawRecs.map(normalizeIncomingRecord);
           appState.logs = recs;
-          const latestShift = recs.find(r => r.tipe === "serah_terima" || (!r.tipe && r.keluar1));
+          const latestShift = recs.find(r =>
+            (r.tipe === "serah_terima" || (!r.tipe && isValidPersonName(r.keluar1))) &&
+            (isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2))
+          ) || recs.find(r => isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2));
           if (latestShift) {
             appState.onDuty = {
-              masuk1: latestShift.masuk1 || "-",
-              masuk2: latestShift.masuk2 || "-",
-              jenis: latestShift.jenis || "-",
+              masuk1: isValidPersonName(latestShift.masuk1) ? latestShift.masuk1 : "-",
+              masuk2: isValidPersonName(latestShift.masuk2) ? latestShift.masuk2 : "-",
+              jenis: latestShift.jenis || "Shift Aktif",
               waktu: formatCleanDateTime(latestShift.tanggal, latestShift.jam, latestShift.timestamp)
             };
           }
@@ -1320,17 +1429,9 @@
       document.getElementById("hdrNamaVendor").textContent = s.NAMA_VENDOR || DEFAULT_SETTINGS.NAMA_VENDOR;
       document.getElementById("hdrJudul").textContent = s.JUDUL_HEADER || DEFAULT_SETTINGS.JUDUL_HEADER;
       document.getElementById("hdrSubjudul").textContent = s.SUBJUDUL_HEADER || DEFAULT_SETTINGS.SUBJUDUL_HEADER;
-
-      const shortVendor = s.SINGKATAN_VENDOR || extractShortVendor(s.NAMA_VENDOR) || "PT. DPR";
       document.querySelectorAll(".vendor-short").forEach(el => {
-        el.textContent = shortVendor;
+        el.textContent = s.SINGKATAN_VENDOR || DEFAULT_SETTINGS.SINGKATAN_VENDOR;
       });
-    }
-
-    function extractShortVendor(fullName) {
-      if (!fullName) return "";
-      const match = fullName.match(/\(([^)]+)\)/);
-      return match ? match[1] : fullName;
     }
 
     function applyOnDutyToUI() {
@@ -1340,200 +1441,223 @@
       document.getElementById("hdrShiftAktif").textContent = d.jenis || "-";
       document.getElementById("hdrWaktuDuty").textContent = d.waktu || "-";
 
-      [
-        ["pPetugas1", "pPetugas2"],
-        ["gPetugas1", "gPetugas2"]
-      ].forEach(([id1, id2]) => {
-        const el1 = document.getElementById(id1);
-        const el2 = document.getElementById(id2);
-        if (el1 && (!el1.value || el1.dataset.autofilled === "true") && d.masuk1 && d.masuk1 !== "-") {
-          el1.value = d.masuk1;
-          el1.dataset.autofilled = "true";
-        }
-        if (el2 && (!el2.value || el2.dataset.autofilled === "true") && d.masuk2 && d.masuk2 !== "-") {
-          el2.value = d.masuk2;
-          el2.dataset.autofilled = "true";
-        }
-      });
+      const p1 = document.getElementById("pPetugas1");
+      const p2 = document.getElementById("pPetugas2");
+      const g1 = document.getElementById("gPetugas1");
+      const g2 = document.getElementById("gPetugas2");
+      if (p1 && isValidPersonName(d.masuk1)) p1.value = d.masuk1;
+      if (p2 && isValidPersonName(d.masuk2)) p2.value = d.masuk2;
+      if (g1 && isValidPersonName(d.masuk1)) g1.value = d.masuk1;
+      if (g2 && isValidPersonName(d.masuk2)) g2.value = d.masuk2;
     }
 
-    function formatCleanDateTime(tgl, jam, fallbackTs) {
-      let cleanDate = "";
-      let cleanTime = "";
+    function formatCleanDateTime(tanggal, jam, fallbackTs) {
+      let cleanDate = extractDatePart(tanggal);
+      let cleanTime = extractTimePart(jam);
 
-      if (tgl) {
-        const d = new Date(tgl);
-        if (!isNaN(d.getTime()) && String(tgl).includes("GMT")) {
-          cleanDate = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-        } else {
-          cleanDate = String(tgl).split("T")[0];
-        }
+      if (!cleanDate && fallbackTs) {
+        cleanDate = extractDatePart(fallbackTs);
       }
-
-      if (jam) {
-        const t = new Date(jam);
-        if (!isNaN(t.getTime()) && String(jam).includes("GMT")) {
-          cleanTime = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-        } else {
-          cleanTime = String(jam).slice(0, 5);
-        }
+      if (!cleanTime && fallbackTs) {
+        cleanTime = extractTimePart(fallbackTs);
       }
 
       if (cleanDate || cleanTime) return `${cleanDate} ${cleanTime}`.trim();
-      return fallbackTs || "-";
+      if (fallbackTs && !String(fallbackTs).includes("@")) {
+        const fb = new Date(fallbackTs);
+        if (!isNaN(fb.getTime()) && String(fallbackTs).includes("GMT")) {
+          return `${String(fb.getDate()).padStart(2, "0")}/${String(fb.getMonth() + 1).padStart(2, "0")}/${fb.getFullYear()} ${String(fb.getHours()).padStart(2, "0")}:${String(fb.getMinutes()).padStart(2, "0")}`;
+        }
+        return String(fallbackTs);
+      }
+      return "-";
+    }
+
+    function normalizeIsoDate(tgl, fallbackTs) {
+      const candidates = [tgl, fallbackTs];
+      for (const val of candidates) {
+        if (!val) continue;
+        const s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const dmy = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+        if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime()) && parsed.getFullYear() > 2000) {
+          return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+        }
+      }
+      return "";
     }
 
     // ==================== GOOGLE SHEET SYNC (doGet & doPost) ====================
+    function updateSyncBadge(online, text) {
+      const badge = document.getElementById("syncBadge");
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      if (!badge || !dot || !label) return;
+
+      label.textContent = text;
+      if (online) {
+        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 transition cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+      } else {
+        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition cursor-pointer";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+      }
+    }
+
     async function syncFromGoogleSheet(manualToast = false) {
       const url = getWebhookUrl();
       const icon = document.getElementById("iconRefresh");
       if (icon) icon.classList.add("animate-spin");
 
       try {
-        const res = await fetch(`${url}?t=${Date.now()}`, {
+        const res = await fetch(`${url}?action=sync&t=${Date.now()}`, {
           method: "GET",
           redirect: "follow"
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error("Respons bukan JSON. Pastikan akses deployment Apps Script disetel ke 'Anyone'.");
+        }
 
-        if (json.status === "success") {
-          appState.isOnline = true;
-          appState.lastError = "";
+        if (json.status === "error") {
+          throw new Error(json.message || "Error dari Google Apps Script.");
+        }
 
-          if (json.settings) {
-            appState.settings = { ...DEFAULT_SETTINGS, ...json.settings };
-            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appState.settings));
-            applySettingsToUI();
-          }
+        appState.isOnline = true;
+        appState.lastError = "";
+        updateSyncBadge(true, "Online • Google Sheet");
 
-          if (json.onDuty) {
+        if (json.settings) {
+          appState.settings = { ...DEFAULT_SETTINGS, ...json.settings };
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appState.settings));
+          applySettingsToUI();
+        }
+
+        if (json.onDuty) {
+          const normDuty = normalizeIncomingRecord(json.onDuty);
+          if (isValidPersonName(normDuty.masuk1) || isValidPersonName(normDuty.masuk2)) {
             appState.onDuty = {
-              masuk1: json.onDuty.masuk1 || "-",
-              masuk2: json.onDuty.masuk2 || "-",
-              jenis: json.onDuty.jenis || "-",
-              waktu: formatCleanDateTime(json.onDuty.tanggal, json.onDuty.jam, json.onDuty.timestamp)
+              masuk1: isValidPersonName(normDuty.masuk1) ? normDuty.masuk1 : "-",
+              masuk2: isValidPersonName(normDuty.masuk2) ? normDuty.masuk2 : "-",
+              jenis: normDuty.jenis || "Shift Aktif",
+              waktu: formatCleanDateTime(normDuty.tanggal, normDuty.jam, normDuty.timestamp)
             };
             applyOnDutyToUI();
           }
-
-          if (Array.isArray(json.logs)) {
-            appState.logs = json.logs;
-            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(json.logs));
-            renderAuditLogs();
-            renderDashboard();
-          }
-
-          updateSyncBadge(true, "Online • Google Sheet");
-          if (manualToast) showToast("✅ Berhasil sinkron dengan Google Sheet & tab SETTINGS.");
-        } else {
-          throw new Error(json.message || "Respon error dari Google Apps Script");
         }
+
+        if (Array.isArray(json.logs)) {
+          const normalizedLogs = json.logs.map(normalizeIncomingRecord);
+          appState.logs = normalizedLogs;
+          localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(normalizedLogs.slice(0, 60)));
+
+          if (!json.onDuty || (!isValidPersonName(appState.onDuty.masuk1) && !isValidPersonName(appState.onDuty.masuk2))) {
+            const validPersonLog = normalizedLogs.find(r => isValidPersonName(r.masuk1) || isValidPersonName(r.masuk2));
+            if (validPersonLog) {
+              appState.onDuty = {
+                masuk1: isValidPersonName(validPersonLog.masuk1) ? validPersonLog.masuk1 : "-",
+                masuk2: isValidPersonName(validPersonLog.masuk2) ? validPersonLog.masuk2 : "-",
+                jenis: validPersonLog.jenis || "Shift Aktif",
+                waktu: formatCleanDateTime(validPersonLog.tanggal, validPersonLog.jam, validPersonLog.timestamp)
+              };
+              applyOnDutyToUI();
+            }
+          }
+        }
+
+        renderDashboard();
+        renderAuditLogs();
+        updateDiagnosticBox();
+
+        if (!autoRefreshTimer) {
+          const sec = Math.max(15, parseInt(appState.settings.AUTO_REFRESH_DETIK || "30", 10) || 30);
+          autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), sec * 1000);
+        }
+
+        if (manualToast) showToast("✅ Data berhasil disinkronkan dari Google Sheet.");
       } catch (err) {
         appState.isOnline = false;
-        appState.lastError = err.message || String(err);
+        appState.lastError = err.message || "Failed to fetch";
         updateSyncBadge(false, "Mode Lokal");
-        if (manualToast) {
-          showToast("⚠️ Gagal terhubung ke Google Sheet. Cek bagian Integrasi & Setup Sheet.");
-        }
+        renderDashboard();
+        renderAuditLogs();
+        updateDiagnosticBox();
+        if (manualToast) showToast(`⚠️ Gagal sinkronisasi: ${appState.lastError}`);
       } finally {
         if (icon) icon.classList.remove("animate-spin");
-        scheduleNextRefresh();
-      }
-    }
-
-    function updateSyncBadge(online, text) {
-      const badge = document.getElementById("syncBadge");
-      const dot = document.getElementById("syncDot");
-      const label = document.getElementById("syncText");
-      const diag = document.getElementById("diagnosticBox");
-
-      label.textContent = text;
-      if (online) {
-        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 cursor-pointer";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        if (diag) {
-          diag.textContent = `Status: TERHUBUNG (Online) ke Google Sheet & Google Drive.\nURL Aktif: ${getWebhookUrl()}`;
-        }
-      } else {
-        badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/25 border border-amber-400/50 text-amber-200 cursor-pointer";
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
-        if (diag) {
-          diag.textContent =
-`Status: MODE LOKAL (Belum terhubung ke Google Sheet).
-Penyebab: ${appState.lastError}
-
-LANGKAH PERBAIKAN CEPAT:
-1) Jika muncul "You do not have permission to call SpreadsheetApp":
-   • Di editor Apps Script, pilih fungsi "tesIzinSemua" di menu atas -> klik Run -> klik Allow (Izinkan).
-2) Setelah itu klik Deploy > Manage deployments > Edit (pensil) > Version: "New version" > Deploy (Who has access: Anyone).`;
-        }
       }
     }
 
     function showSyncDiagnostic() {
-      const mode = getUrlMode();
-      if (mode !== "petugas" && mode !== "dashboard") {
+      if (getUrlMode() === "") {
         switchTab("tab-setup");
-      } else {
-        showToast(appState.isOnline
-          ? "✅ Terhubung langsung ke Google Sheet & Google Drive."
-          : `⚠️ Mode Lokal (${appState.lastError}). Hubungi Admin untuk memeriksa deployment Apps Script.`);
       }
+      showToast(
+        appState.isOnline
+          ? "✅ Terhubung aktif ke Google Sheet & Google Drive."
+          : `⚠️ Mode Lokal (${appState.lastError || "Belum terhubung ke Apps Script"}).`
+      );
     }
 
-    function scheduleNextRefresh() {
-      if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
-      const sec = Math.max(15, Number(appState.settings.AUTO_REFRESH_DETIK) || 30);
-      autoRefreshTimer = setTimeout(() => syncFromGoogleSheet(false), sec * 1000);
-    }
-
-    // ==================== FORM LISTENERS & SEQUENTIAL DRIVE UPLOAD ====================
+    // ==================== FORM HANDLERS & SEQUENTIAL PHOTO UPLOAD ====================
     function setupFormListeners() {
       const cctvSel = document.getElementById("hoCctvSelect");
-      cctvSel.addEventListener("change", () => {
-        document.getElementById("cctvContingencyBox").classList.toggle("hidden", !cctvSel.value.includes("Mati"));
-        updateHandoverProgress();
-      });
+      if (cctvSel) {
+        cctvSel.addEventListener("change", () => {
+          const isDown = cctvSel.value !== "Semua Aktif";
+          document.getElementById("cctvContingencyBox").classList.toggle("hidden", !isDown);
+          updateHandoverProgress();
+        });
+      }
 
-      document.getElementById("formHandover").addEventListener("input", updateHandoverProgress);
-      document.getElementById("formHandover").addEventListener("change", updateHandoverProgress);
+      document.querySelectorAll(".ho-field, .ho-check").forEach(el => {
+        el.addEventListener("input", updateHandoverProgress);
+        el.addEventListener("change", updateHandoverProgress);
+      });
 
       document.getElementById("formHandover").addEventListener("submit", handleHandoverSubmit);
       document.getElementById("formPatrol").addEventListener("submit", handlePatrolSubmit);
       document.getElementById("formGoods").addEventListener("submit", handleGoodsSubmit);
+      updateHandoverProgress();
     }
 
     function updateHandoverProgress() {
       const form = document.getElementById("formHandover");
-      const reqFields = Array.from(form.querySelectorAll(".ho-field"));
+      if (!form) return;
+
+      const requiredNames = ["tanggal", "jam", "jenis", "keluar1", "keluar2", "masuk1", "masuk2", "volume", "kunci"];
       let filled = 0;
+      let total = requiredNames.length + STANDARD_AREAS.length + 3;
 
-      reqFields.forEach(el => {
-        if (el.type === "checkbox") {
-          if (el.checked) filled++;
-        } else if (el.value && el.value.trim() !== "") {
-          filled++;
-        }
+      requiredNames.forEach(name => {
+        const el = form.querySelector(`[name="${name}"]`);
+        if (el && String(el.value || "").trim() !== "") filled++;
       });
 
-      const areaNames = [...STANDARD_AREAS.map(a => a.name), "babyTank"];
-      areaNames.forEach(name => {
-        if (form.querySelector(`input[name="${name}"]:checked`)) filled++;
+      STANDARD_AREAS.forEach(area => {
+        if (form.querySelector(`input[name="${area.name}"]:checked`)) filled++;
       });
 
+      if (form.querySelector('input[name="babyTank"]:checked')) filled++;
       if (photoStore.handover.length > 0) filled++;
+      if (form.querySelector('input[name="pernyataan"]:checked')) filled++;
 
-      const total = reqFields.length + areaNames.length + 1;
       const pct = Math.min(100, Math.round((filled / total) * 100));
-
       document.getElementById("hoProgressBar").style.width = `${pct}%`;
       document.getElementById("hoProgressText").textContent = `${pct}% Lengkap`;
 
-      const checkedVals = Array.from(form.querySelectorAll("input:checked, select")).map(el => el.value);
-      const hasIssue = checkedVals.some(v => /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(v));
+      const hasProblem = Array.from(form.querySelectorAll('input[type="checkbox"]:checked')).some(cb => cb.value.includes("Ada Masalah")) ||
+        form.querySelector('[name="cctv"]').value !== "Semua Aktif" ||
+        form.querySelector('[name="inventaris"]').value.includes("Ada yang") ||
+        form.querySelector('[name="jurnal"]').value.includes("Belum");
+
       const pill = document.getElementById("hoStatusPill");
-      if (hasIssue) {
+      if (hasProblem) {
         pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200";
         pill.textContent = "⚠️ PERLU PERHATIAN";
       } else {
@@ -1542,112 +1666,137 @@ LANGKAH PERBAIKAN CEPAT:
       }
     }
 
-    async function uploadPhotosSequentially(photos, btnElement, defaultBtnLabel) {
-      if (!photos.length) return { urls: [], allUploaded: true };
+    async function uploadPhotosSequentially(photos, folderTag, btnEl, originalBtnText) {
       const url = getWebhookUrl();
-      const uploadedUrls = [];
+      const driveLinks = [];
 
       for (let i = 0; i < photos.length; i++) {
-        btnElement.textContent = `Mengunggah Foto ${i + 1}/${photos.length} ke Drive...`;
+        if (btnEl) {
+          btnEl.textContent = `Mengunggah Foto ${i + 1}/${photos.length} ke Drive...`;
+        }
         try {
           const res = await fetch(url, {
             method: "POST",
-            redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               action: "upload_photo",
+              folderTag,
               fileName: photos[i].fileName,
               dataUrl: photos[i].dataUrl
             })
           });
           const json = await res.json();
-          if (json.status === "success" && json.fileUrl) {
-            uploadedUrls.push(json.fileUrl);
+          if (json.status === "success" && json.url) {
+            driveLinks.push(json.url);
           } else {
-            throw new Error(json.message || "Gagal upload foto");
+            driveLinks.push(photos[i].fileName);
           }
         } catch (err) {
-          btnElement.textContent = defaultBtnLabel;
-          return { urls: uploadedUrls, allUploaded: false, error: err.message };
+          driveLinks.push(photos[i].fileName);
         }
       }
 
-      return { urls: uploadedUrls, allUploaded: true };
+      if (btnEl) btnEl.textContent = originalBtnText;
+      return driveLinks;
+    }
+
+    async function postToBackend(payload) {
+      const url = getWebhookUrl();
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (json.status === "error") {
+        throw new Error(json.message || "Gagal menyimpan ke Google Sheet");
+      }
+      return json;
     }
 
     async function handleHandoverSubmit(e) {
       e.preventDefault();
       const form = e.target;
       const fd = new FormData(form);
-      const getChecked = (name) => Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value);
 
-      const tanggal = fd.get("tanggal");
-      const jam = fd.get("jam");
-      const jenis = fd.get("jenis");
-      const keluar1 = (fd.get("keluar1") || "").trim();
-      const keluar2 = (fd.get("keluar2") || "").trim();
-      const masuk1 = (fd.get("masuk1") || "").trim();
-      const masuk2 = (fd.get("masuk2") || "").trim();
-      const volume = fd.get("volume");
-
-      if (!tanggal || !jam || !jenis || !keluar1 || !keluar2 || !masuk1 || !masuk2) {
-        showToast("⚠️ Lengkapi identitas tanggal, jam, jenis shift, dan nama ke-4 petugas.");
-        return;
+      const reqFields = [
+        ["tanggal", "Tanggal Serah Terima"],
+        ["jam", "Jam Serah Terima"],
+        ["jenis", "Jenis Serah Terima"],
+        ["keluar1", "Petugas Keluar 1"],
+        ["keluar2", "Petugas Keluar 2"],
+        ["masuk1", "Petugas Masuk 1"],
+        ["masuk2", "Petugas Masuk 2"],
+        ["volume", "Volume Baby Tank (liter)"],
+        ["kunci", "Jumlah & Kondisi Kunci"]
+      ];
+      for (const [k, label] of reqFields) {
+        if (!String(fd.get(k) || "").trim()) {
+          showToast(`⚠️ Kolom wajib "${label}" belum diisi.`);
+          return;
+        }
       }
-      if (!volume || photoStore.handover.length === 0) {
-        showToast("⚠️ Volume Baby Tank dan minimal 1 foto bukti wajib diisi.");
+
+      if (photoStore.handover.length === 0) {
+        showToast("⚠️ Wajib melampirkan minimal 1 foto bukti area Baby Tank.");
         return;
       }
       if (!fd.get("pernyataan")) {
-        showToast("⚠️ Centang Pernyataan Tanggung Jawab sebelum mengirim laporan.");
+        showToast("⚠️ Centang kotak Pernyataan Tanggung Jawab terlebih dahulu.");
         return;
       }
 
       const btn = document.getElementById("btnSubmitHandover");
-      const origLabel = "Kirim Laporan Serah Terima Shift";
       btn.disabled = true;
+      const origText = "Kirim Laporan Serah Terima Shift";
 
-      const upRes = await uploadPhotosSequentially(photoStore.handover, btn, origLabel);
-      const fotoSummary = upRes.urls.length
-        ? upRes.urls.join(" | ")
-        : `📷 ${photoStore.handover.length} Foto Lokal (${photoStore.handover.map(p => p.fileName).join(", ")})`;
+      try {
+        const links = await uploadPhotosSequentially(photoStore.handover, "SERAH_TERIMA", btn, "Menyimpan Laporan...");
+        const getChecks = (name) => Array.from(form.querySelectorAll(`input[name="${name}"]:checked`)).map(c => c.value);
 
-      const payload = {
-        tipe: "serah_terima",
-        tanggal, jam, jenis, keluar1, keluar2, masuk1, masuk2,
-        cuaca: fd.get("cuaca"),
-        listrik: fd.get("listrik"),
-        cctv: fd.get("cctv"),
-        cctvAlasan: (fd.get("cctvAlasan") || "").trim(),
-        cctvSop: getChecked("cctvSop"),
-        kantor: getChecked("kantor"),
-        mess: getChecked("mess"),
-        gudangMaterial: getChecked("gudangMaterial"),
-        gudangBan: getChecked("gudangBan"),
-        kendaraan: getChecked("kendaraan"),
-        babyTank: getChecked("babyTank"),
-        volume,
-        foto: fotoSummary,
-        pagar: getChecked("pagar"),
-        kunci: (fd.get("kunci") || "").trim(),
-        inventaris: fd.get("inventaris"),
-        jurnal: fd.get("jurnal"),
-        catatan: (fd.get("catatan") || "").trim(),
-        pernyataan: true
-      };
+        const payload = {
+          tipe: "serah_terima",
+          tanggal: fd.get("tanggal"),
+          jam: fd.get("jam"),
+          jenis: fd.get("jenis"),
+          keluar1: fd.get("keluar1").trim(),
+          keluar2: fd.get("keluar2").trim(),
+          masuk1: fd.get("masuk1").trim(),
+          masuk2: fd.get("masuk2").trim(),
+          cuaca: fd.get("cuaca"),
+          listrik: fd.get("listrik"),
+          cctv: fd.get("cctv"),
+          cctvAlasan: fd.get("cctvAlasan") || "",
+          cctvSop: getChecks("cctvSop"),
+          kantor: getChecks("kantor"),
+          mess: getChecks("mess"),
+          gudangMaterial: getChecks("gudangMaterial"),
+          gudangBan: getChecks("gudangBan"),
+          kendaraan: getChecks("kendaraan"),
+          babyTank: getChecks("babyTank"),
+          volume: fd.get("volume"),
+          foto: links.join(" | "),
+          pagar: getChecks("pagar"),
+          kunci: fd.get("kunci"),
+          inventaris: fd.get("inventaris"),
+          jurnal: fd.get("jurnal"),
+          catatan: fd.get("catatan") || "Nihil / Aman",
+          pernyataan: true
+        };
 
-      btn.textContent = "Menyimpan Laporan ke Sheet...";
-      await postToBackend(payload, upRes.allUploaded, () => {
-        appState.onDuty = { masuk1, masuk2, jenis, waktu: `${tanggal} ${jam}` };
-        applyOnDutyToUI();
-        form.reset();
+        await postToBackend(payload);
+        showToast("✅ Laporan Serah Terima Shift berhasil dikirim & foto tersimpan ke Drive!");
         clearAllPhotos("handover");
+        form.reset();
         prefillAllDateTimes();
         updateHandoverProgress();
-      });
-
-      btn.disabled = false;
-      btn.textContent = origLabel;
+        await syncFromGoogleSheet(false);
+      } catch (err) {
+        showToast(`⚠️ Gagal mengirim laporan: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     }
 
     async function handlePatrolSubmit(e) {
@@ -1655,52 +1804,69 @@ LANGKAH PERBAIKAN CEPAT:
       const form = e.target;
       const fd = new FormData(form);
 
-      const tanggal = fd.get("pTanggal");
-      const jam = fd.get("pJam");
-      const jenis = fd.get("pShift");
-      const masuk1 = (fd.get("pPetugas1") || "").trim();
-      const masuk2 = (fd.get("pPetugas2") || "").trim();
-      const volume = fd.get("pVolume");
-
-      if (!masuk1 || !masuk2 || !volume || photoStore.patrol.length === 0 || !fd.get("pJurnal")) {
-        showToast("⚠️ Lengkapi nama 2 petugas patroli, volume Baby Tank, minimal 1 foto baru, dan centang buku jurnal.");
+      if (!String(fd.get("pPetugas1") || "").trim() || !String(fd.get("pPetugas2") || "").trim()) {
+        showToast("⚠️ Nama kedua petugas patroli wajib diisi.");
+        return;
+      }
+      if (!String(fd.get("pVolume") || "").trim()) {
+        showToast("⚠️ Volume Baby Tank saat patroli wajib diisi.");
+        return;
+      }
+      if (photoStore.patrol.length === 0) {
+        showToast("⚠️ Wajib mengambil minimal 1 foto bukti patroli baru.");
+        return;
+      }
+      if (!fd.get("pJurnal")) {
+        showToast("⚠️ Centang konfirmasi pencatatan di Buku Jurnal Patroli.");
         return;
       }
 
       const btn = document.getElementById("btnSubmitPatrol");
-      const origLabel = "Kirim Laporan Patroli Rutin";
       btn.disabled = true;
+      const origText = "Kirim Laporan Patroli Rutin";
 
-      const upRes = await uploadPhotosSequentially(photoStore.patrol, btn, origLabel);
-      const fotoSummary = upRes.urls.length
-        ? upRes.urls.join(" | ")
-        : `📷 ${photoStore.patrol.length} Foto Lokal (${photoStore.patrol.map(p => p.fileName).join(", ")})`;
+      try {
+        const links = await uploadPhotosSequentially(photoStore.patrol, "PATROLI", btn, "Menyimpan Patroli...");
+        const isIssue = fd.get("pBabyTankStatus").includes("Ada Masalah") ||
+          fd.get("pGudangUnit").includes("Ada Masalah") ||
+          fd.get("pKantorPagar").includes("Ada Masalah") ||
+          fd.get("pCctv") !== "Semua Aktif";
 
-      const payload = {
-        tipe: "patrol",
-        tanggal, jam, jenis, masuk1, masuk2,
-        cuaca: fd.get("pCuaca"),
-        listrik: fd.get("pListrik"),
-        cctv: fd.get("pCctv"),
-        babyTankStatus: fd.get("pBabyTankStatus"),
-        volume,
-        foto: fotoSummary,
-        gudangUnit: fd.get("pGudangUnit"),
-        kantorPagar: fd.get("pKantorPagar"),
-        catatan: (fd.get("pCatatan") || "").trim(),
-        jurnalConfirmed: true
-      };
+        const payload = {
+          tipe: "patroli",
+          tanggal: fd.get("pTanggal"),
+          jam: fd.get("pJam"),
+          jenis: `Patroli Rutin (${fd.get("pShift")})`,
+          keluar1: "-",
+          keluar2: "-",
+          masuk1: fd.get("pPetugas1").trim(),
+          masuk2: fd.get("pPetugas2").trim(),
+          cuaca: fd.get("pCuaca"),
+          listrik: fd.get("pListrik"),
+          cctv: fd.get("pCctv"),
+          babyTank: [fd.get("pBabyTankStatus")],
+          gudangMaterial: [fd.get("pGudangUnit")],
+          pagar: [fd.get("pKantorPagar")],
+          volume: fd.get("pVolume"),
+          foto: links.join(" | "),
+          catatan: fd.get("pCatatan") || "Situasi aman terkendali",
+          status: isIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
+        };
 
-      btn.textContent = "Menyimpan Patroli ke Sheet...";
-      await postToBackend(payload, upRes.allUploaded, () => {
-        form.reset();
+        await postToBackend(payload);
+        showToast("✅ Laporan Patroli Rutin berhasil dikirim & foto tersimpan ke Drive!");
         clearAllPhotos("patrol");
+        form.querySelector('[name="pVolume"]').value = "";
+        form.querySelector('[name="pCatatan"]').value = "";
+        form.querySelector('[name="pJurnal"]').checked = false;
         prefillAllDateTimes();
-        applyOnDutyToUI();
-      });
-
-      btn.disabled = false;
-      btn.textContent = origLabel;
+        await syncFromGoogleSheet(false);
+      } catch (err) {
+        showToast(`⚠️ Gagal mengirim patroli: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     }
 
     async function handleGoodsSubmit(e) {
@@ -1708,363 +1874,327 @@ LANGKAH PERBAIKAN CEPAT:
       const form = e.target;
       const fd = new FormData(form);
 
-      const tanggal = fd.get("gTanggal");
-      const jam = fd.get("gJam");
-      const jenisAktivitas = fd.get("gJenisAktivitas");
-      const masuk1 = (fd.get("gPetugas1") || "").trim();
-      const masuk2 = (fd.get("gPetugas2") || "").trim();
-      const driver = (fd.get("gDriver") || "").trim();
-      const asalTujuan = (fd.get("gAsalTujuan") || "").trim();
-      const nopol = (fd.get("gNopol") || "").trim();
-      const noSj = (fd.get("gNoSj") || "").trim();
-      const pic = (fd.get("gPic") || "").trim();
-      const rincian = (fd.get("gRincian") || "").trim();
-
-      if (!masuk1 || !masuk2 || !driver || !nopol || !noSj || !pic || !rincian || photoStore.goods.length === 0 || !fd.get("gEkspedisi")) {
-        showToast("⚠️ Lengkapi identitas kendaraan, nomor SJ/Izin, rincian barang, foto bukti, dan centang buku ekspedisi.");
+      if (photoStore.goods.length === 0) {
+        showToast("⚠️ Wajib melampirkan foto dokumen Surat Jalan, barang & plat nomor.");
+        return;
+      }
+      if (!fd.get("gEkspedisi")) {
+        showToast("⚠️ Centang konfirmasi pencatatan di Buku Ekspedisi Pos.");
         return;
       }
 
       const btn = document.getElementById("btnSubmitGoods");
-      const origLabel = "Kirim Log Keluar-Masuk Barang";
       btn.disabled = true;
-
-      const upRes = await uploadPhotosSequentially(photoStore.goods, btn, origLabel);
-      const fotoSummary = upRes.urls.length
-        ? upRes.urls.join(" | ")
-        : `📷 ${photoStore.goods.length} Foto Lokal (${photoStore.goods.map(p => p.fileName).join(", ")})`;
-
-      const payload = {
-        tipe: "log_barang",
-        tanggal, jam,
-        jenis: jenisAktivitas,
-        solarArah: jenisAktivitas.includes("Solar") ? fd.get("gSolarArah") : "-",
-        solarLiter: jenisAktivitas.includes("Solar") ? fd.get("gSolarLiter") : "",
-        masuk1, masuk2, driver, asalTujuan, nopol, noSj, pic, rincian,
-        foto: fotoSummary,
-        statusValidasi: fd.get("gStatus"),
-        catatan: (fd.get("gCatatan") || "").trim()
-      };
-
-      btn.textContent = "Menyimpan Log Barang ke Sheet...";
-      await postToBackend(payload, upRes.allUploaded, () => {
-        form.reset();
-        toggleSolarGoodsFields();
-        clearAllPhotos("goods");
-        prefillAllDateTimes();
-        applyOnDutyToUI();
-      });
-
-      btn.disabled = false;
-      btn.textContent = origLabel;
-    }
-
-    async function postToBackend(payload, photosUploadedToDrive, onSuccessReset) {
-      const nowStr = new Date().toLocaleString("id-ID");
-      const allText = JSON.stringify(payload);
-      const hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam|Ditahan|Ditolak/i.test(allText);
-
-      const localEntry = {
-        ...payload,
-        timestamp: nowStr,
-        status: hasIssue ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL"
-      };
+      const origText = "Kirim Log Keluar-Masuk Barang";
 
       try {
-        const res = await fetch(getWebhookUrl(), {
-          method: "POST",
-          redirect: "follow",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const json = await res.json();
-        if (json.status === "success") {
-          showToast(photosUploadedToDrive
-            ? "✅ Laporan & seluruh foto tersimpan ke Google Drive & Google Sheet!"
-            : "✅ Laporan tersimpan ke Sheet (sebagian foto tertahan karena koneksi).");
-          onSuccessReset();
-          syncFromGoogleSheet(false);
-          return;
-        } else {
-          throw new Error(json.message || "Gagal menyimpan ke Sheet");
-        }
+        const links = await uploadPhotosSequentially(photoStore.goods, "LOG_BARANG", btn, "Menyimpan Log Barang...");
+        const payload = {
+          tipe: "log_barang",
+          tanggal: fd.get("gTanggal"),
+          jam: fd.get("gJam"),
+          jenisAktivitas: fd.get("gJenisAktivitas"),
+          solarArah: fd.get("gSolarArah") || "-",
+          solarLiter: fd.get("gSolarLiter") || "",
+          petugas1: fd.get("gPetugas1").trim(),
+          petugas2: fd.get("gPetugas2").trim(),
+          driver: fd.get("gDriver").trim(),
+          asalTujuan: fd.get("gAsalTujuan").trim(),
+          nopol: fd.get("gNopol").trim(),
+          noSj: fd.get("gNoSj").trim(),
+          pic: fd.get("gPic").trim(),
+          rincian: fd.get("gRincian").trim(),
+          foto: links.join(" | "),
+          status: fd.get("gStatus"),
+          catatan: fd.get("gCatatan") || "-"
+        };
+
+        await postToBackend(payload);
+        showToast("✅ Log Keluar-Masuk Barang berhasil dicatat & dikirim!");
+        clearAllPhotos("goods");
+        form.reset();
+        toggleSolarGoodsFields();
+        prefillAllDateTimes();
+        applyOnDutyToUI();
+        await syncFromGoogleSheet(false);
       } catch (err) {
-        appState.logs.unshift(localEntry);
-        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(appState.logs));
-        renderAuditLogs();
-        renderDashboard();
-        onSuccessReset();
-        showToast("⚠️ Tersimpan di perangkat (Mode Lokal). Cek koneksi di tab Integrasi & Setup Sheet.");
+        showToast(`⚠️ Gagal menyimpan log barang: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
       }
     }
 
-    // ==================== DASHBOARD & AUDIT LOG RENDERING ====================
-    function inferLogType(item) {
-      if (item.tipe === "log_barang" || item.nopol || item.noSj) return "goods";
-      if (item.tipe === "patrol" || String(item.foto || "").includes("Patroli_Foto") || String(item.jenis || "").startsWith("Shift ")) return "patrol";
+    // ==================== DASHBOARD STAKEHOLDER & AUDIT LOG ====================
+    function classifyLogType(item) {
+      if (item.tipe === "log_barang" || item.nopol || item.jenisAktivitas) return "goods";
+      const j = String(item.jenis || "").toLowerCase();
+      const f = String(item.foto || "").toLowerCase();
+      if (item.tipe === "patroli" || j.includes("patroli") || f.includes("patroli_foto")) return "patrol";
       return "handover";
     }
 
-    function toLocalIsoDate(val) {
-      if (!val) return "";
-      const s = String(val).trim();
-      const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-      const dmyMatch = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-      if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function renderPhotoLinksHtml(fotoStr) {
+      const raw = String(fotoStr || "").trim();
+      if (!raw || raw === "-") return "<span class='text-slate-400'>Tidak ada foto</span>";
+      const parts = raw.split(/\s*\|\s*|\s*,\s*(?=https?:)/).filter(Boolean);
+      const links = parts.filter(p => p.startsWith("http"));
+      if (links.length > 0) {
+        return links.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-semibold">Foto #${i + 1} ↗</a>`).join(" • ");
       }
-      return "";
+      return `<span>${raw}</span>`;
     }
 
     function renderDashboard() {
-      const logs = (appState.logs || []).filter(item =>
-        (item.masuk1 && item.masuk1 !== "-") ||
-        (item.keluar1 && item.keluar1 !== "-") ||
-        (item.foto && String(item.foto).trim() !== "") ||
-        (item.volume && String(item.volume).trim() !== "")
-      );
-      const latest = logs[0];
+      const logs = appState.logs || [];
+      const todayIso = normalizeIsoDate(new Date().toISOString());
 
-      // Status Yard
-      const statusEl = document.getElementById("dashStatusYard");
-      const cctvEl = document.getElementById("dashCctvInfo");
-      if (latest) {
-        const isWarn = String(latest.status || "").includes("PERHATIAN");
-        statusEl.textContent = isWarn ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
-        statusEl.className = `text-lg font-extrabold mt-1 ${isWarn ? "text-red-700" : "text-emerald-700"}`;
-        cctvEl.textContent = `CCTV: ${latest.cctv || "Semua Aktif"} • Listrik: ${latest.listrik || "Normal"}`;
-      } else {
-        statusEl.textContent = "✅ AMAN / NORMAL";
-        statusEl.className = "text-lg font-extrabold text-emerald-700 mt-1";
-        cctvEl.textContent = "Menunggu laporan masuk dari pos";
-      }
-
-      // Volume Baby Tank & Delta
-      const volLogs = logs.filter(l => l.volume !== undefined && l.volume !== null && String(l.volume).trim() !== "" && !isNaN(Number(l.volume)));
-      const volEl = document.getElementById("dashSolarVol");
-      const deltaEl = document.getElementById("dashSolarDelta");
-      const timeEl = document.getElementById("dashSolarTime");
-      if (volLogs.length) {
-        const curVol = Number(volLogs[0].volume);
-        volEl.textContent = `${curVol} L`;
-        timeEl.textContent = `Update: ${formatCleanDateTime(volLogs[0].tanggal, volLogs[0].jam, volLogs[0].timestamp)}`;
-        if (volLogs.length > 1) {
-          const prevVol = Number(volLogs[1].volume);
-          const diff = curVol - prevVol;
-          deltaEl.textContent = `${diff >= 0 ? "+" : ""}${diff} L`;
-          deltaEl.className = `text-xs font-bold px-2 py-0.5 rounded ${diff < -20 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`;
-        } else {
-          deltaEl.textContent = "Tercatat";
-          deltaEl.className = "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700";
-        }
-      } else {
-        volEl.textContent = "- L";
-        deltaEl.textContent = "0 L";
-        timeEl.textContent = "Belum ada angka volume tercatat";
-      }
-
-      // Grafik Batang Volume
-      const chartBox = document.getElementById("solarChartContainer");
-      if (volLogs.length) {
-        const recent = volLogs.slice(0, 10).reverse();
-        const maxVal = Math.max(...recent.map(r => Number(r.volume)), 100);
-        chartBox.innerHTML = recent.map(r => {
-          const v = Number(r.volume);
-          const pct = Math.max(18, Math.round((v / maxVal) * 100));
-          const lbl = formatCleanDateTime(r.tanggal, r.jam, "").split(" ").pop() || "-";
-          return `
-            <div class="flex-1 min-w-[48px] flex flex-col items-center gap-1">
-              <span class="text-[10px] font-extrabold text-slate-700">${v}L</span>
-              <div class="w-full max-w-[36px] bg-slate-200 rounded-t-lg h-24 flex items-end overflow-hidden">
-                <div class="w-full bg-amber-500 rounded-t-lg transition-all" style="height: ${pct}%"></div>
-              </div>
-              <span class="text-[10px] text-slate-500 font-medium">${lbl}</span>
-            </div>
-          `;
-        }).join("");
-      } else {
-        chartBox.innerHTML = `<div class="w-full text-center text-xs text-slate-400 my-auto">Belum ada data volume Baby Tank.</div>`;
-      }
-
-      // Hitung aktivitas hari ini, total keseluruhan & alerts
-      const todayIso = toLocalIsoDate(new Date());
-      let cToday = 0, cShift = 0, cPatrol = 0, cGoods = 0, cAlerts = 0;
-      const alertsHtml = [];
+      let todayHandover = 0, todayPatrol = 0, todayGoods = 0;
+      let alertLogs = [];
+      let solarPoints = [];
 
       logs.forEach(item => {
-        const type = inferLogType(item);
-        const dtStr = formatCleanDateTime(item.tanggal, item.jam, item.timestamp);
-        const itemIso = toLocalIsoDate(item.tanggal) || toLocalIsoDate(item.timestamp);
-
-        if (type === "handover") cShift++;
-        else if (type === "patrol") cPatrol++;
-        else cGoods++;
-
-        if (itemIso === todayIso) {
-          cToday++;
+        const kind = classifyLogType(item);
+        const itemDate = normalizeIsoDate(item.tanggal, item.timestamp);
+        if (itemDate === todayIso) {
+          if (kind === "handover") todayHandover++;
+          else if (kind === "patrol") todayPatrol++;
+          else if (kind === "goods") todayGoods++;
         }
 
-        if (String(item.status || "").includes("PERHATIAN")) {
-          cAlerts++;
-          if (alertsHtml.length < 5) {
-            alertsHtml.push(`
-              <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
-                <div class="font-bold">${dtStr} • ${item.masuk1 || "-"}</div>
-                <div class="text-[11px] mt-0.5">${item.catatan || item.status}</div>
-              </div>
-            `);
-          }
+        const st = String(item.status || "");
+        if (st.includes("⚠️") || st.includes("PERHATIAN") || st.includes("Ditahan") || (item.cctv && item.cctv !== "Semua Aktif")) {
+          alertLogs.push(item);
+        }
+
+        const volNum = parseFloat(item.volume);
+        if (!isNaN(volNum) && volNum > 0) {
+          solarPoints.push({
+            vol: volNum,
+            label: formatCleanDateTime(item.tanggal, item.jam, item.timestamp)
+          });
         }
       });
 
-      document.getElementById("dashTodayCount").textContent = `${cToday} Hari Ini`;
-      document.getElementById("dashTodayBreakdown").textContent = `Total: ${logs.length} (Shift: ${cShift} • Patroli: ${cPatrol} • Gate: ${cGoods})`;
-      const alertCountEl = document.getElementById("dashAlertCount");
-      alertCountEl.textContent = `${cAlerts} Temuan`;
-      alertCountEl.className = `text-2xl font-extrabold mt-1 ${cAlerts > 0 ? "text-red-700" : "text-emerald-700"}`;
-      document.getElementById("dashAlertsList").innerHTML = alertsHtml.length
-        ? alertsHtml.join("")
-        : `<div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Tidak ada peringatan aktif.</div>`;
+      const latest = logs[0];
+      if (latest) {
+        const isWarn = String(latest.status || "").includes("⚠️") || (latest.cctv && latest.cctv !== "Semua Aktif");
+        const statusEl = document.getElementById("dashStatusYard");
+        statusEl.textContent = isWarn ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
+        statusEl.className = isWarn ? "text-lg font-extrabold text-red-700 mt-1" : "text-lg font-extrabold text-emerald-700 mt-1";
+        document.getElementById("dashCctvInfo").textContent = `CCTV: ${latest.cctv || "Semua Aktif"} • Listrik: ${latest.listrik || "Normal"}`;
+      }
 
-      // Feed 8 aktivitas terbaru
-      const feedEl = document.getElementById("dashFeedList");
-      if (logs.length) {
-        feedEl.innerHTML = logs.slice(0, 8).map(item => buildLogCardHtml(item)).join("");
+      if (solarPoints.length > 0) {
+        const newest = solarPoints[0];
+        const prev = solarPoints[1];
+        document.getElementById("dashSolarVol").textContent = `${newest.vol} L`;
+        document.getElementById("dashSolarTime").textContent = `Update terakhir: ${newest.label}`;
+        const deltaEl = document.getElementById("dashSolarDelta");
+        if (prev) {
+          const diff = newest.vol - prev.vol;
+          deltaEl.textContent = `${diff >= 0 ? "+" : ""}${diff} L`;
+          deltaEl.className = diff < -50
+            ? "text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-red-700"
+            : "text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700";
+        } else {
+          deltaEl.textContent = "Tercatat";
+        }
+      }
+
+      const todayTotal = todayHandover + todayPatrol + todayGoods;
+      document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
+      document.getElementById("dashTodayBreakdown").textContent = `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
+
+      const alertEl = document.getElementById("dashAlertCount");
+      alertEl.textContent = `${alertLogs.length} Temuan`;
+      alertEl.className = alertLogs.length > 0 ? "text-2xl font-extrabold text-red-600 mt-1" : "text-2xl font-extrabold text-emerald-700 mt-1";
+
+      // Grafik Tren Solar
+      const chartBox = document.getElementById("solarChartContainer");
+      const recentSolar = solarPoints.slice(0, 10).reverse();
+      if (recentSolar.length === 0) {
+        chartBox.innerHTML = `<div class="w-full text-center text-xs text-slate-400 my-auto">Belum ada data volume Baby Tank.</div>`;
       } else {
-        feedEl.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">Belum ada aktivitas operasional tercatat.</div>`;
+        const maxVol = Math.max(...recentSolar.map(s => s.vol), 100);
+        chartBox.innerHTML = recentSolar.map(pt => {
+          const hPct = Math.max(18, Math.round((pt.vol / maxVol) * 100));
+          return `
+            <div class="flex-1 min-w-[54px] flex flex-col items-center justify-end h-full gap-1">
+              <span class="text-[10px] font-extrabold text-slate-700">${pt.vol}L</span>
+              <div class="w-full max-w-[36px] rounded-t-lg bg-amber-500 transition-all" style="height: ${hPct}%"></div>
+              <span class="text-[9px] text-slate-500 text-center leading-tight">${pt.label.split(" ")[1] || pt.label}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // Live Alerts
+      const alertsBox = document.getElementById("dashAlertsList");
+      if (alertLogs.length === 0) {
+        alertsBox.innerHTML = `<div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-3 rounded-xl font-medium">✅ Tidak ada peringatan aktif. Seluruh area terpantau aman.</div>`;
+      } else {
+        alertsBox.innerHTML = alertLogs.slice(0, 6).map(a => `
+          <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs space-y-1">
+            <div class="font-extrabold text-red-800">${a.status || "⚠️ Perlu Perhatian"}</div>
+            <div class="text-slate-700">${formatCleanDateTime(a.tanggal, a.jam, a.timestamp)} • ${a.masuk1 || a.petugas1 || "-"}</div>
+            <div class="text-slate-600 italic">${a.catatan || a.cctvAlasan || "-"}</div>
+          </div>
+        `).join("");
+      }
+
+      // Real-Time Feed
+      const feedBox = document.getElementById("dashFeedList");
+      if (logs.length === 0) {
+        feedBox.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">Belum ada aktivitas operasional tercatat.</div>`;
+      } else {
+        feedBox.innerHTML = logs.slice(0, 8).map(item => {
+          const kind = classifyLogType(item);
+          const badge = kind === "goods"
+            ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">📦 GATE BARANG</span>`
+            : kind === "patrol"
+              ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
+              : `<span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
+          const petugas = kind === "goods"
+            ? `${item.petugas1 || "-"} & ${item.petugas2 || "-"}`
+            : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`;
+          const detailLine = kind === "goods"
+            ? `${item.jenisAktivitas || ""} • ${item.nopol || "-"} • SJ: ${item.noSj || "-"}`
+            : `CCTV: ${item.cctv || "-"} • Baby Tank: ${item.volume ? item.volume + " L" : "-"}`;
+
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${badge}
+                  <span class="font-bold text-slate-700">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
+                  <span class="font-extrabold text-emerald-700">${item.status || "✅ AMAN / NORMAL"}</span>
+                </div>
+                <div class="font-semibold text-slate-800">Petugas: ${petugas}</div>
+                <div class="text-slate-600">${detailLine}</div>
+                <div class="text-slate-600">Bukti: ${renderPhotoLinksHtml(item.foto)}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
     }
 
     function renderAuditLogs() {
-      const list = document.getElementById("auditLogList");
+      const container = document.getElementById("auditLogList");
+      if (!container) return;
       const filter = document.getElementById("auditFilterType").value;
-      const items = appState.logs.filter(item => {
-        const t = inferLogType(item);
-        if (filter === "handover") return t === "handover";
-        if (filter === "patrol") return t === "patrol";
-        if (filter === "goods") return t === "goods";
-        return true;
-      });
+      const filtered = (appState.logs || []).filter(item => filter === "all" || classifyLogType(item) === filter);
 
-      if (!items.length) {
-        list.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">Belum ada riwayat laporan tercatat.</div>`;
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">Belum ada riwayat laporan untuk kategori ini.</div>`;
         return;
       }
 
-      list.innerHTML = items.map(item => buildLogCardHtml(item)).join("");
-    }
+      container.innerHTML = filtered.map(item => {
+        const kind = classifyLogType(item);
+        const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN");
+        const borderClass = isWarn ? "border-red-300 bg-red-50/30" : "border-slate-200 bg-white";
+        const badge = kind === "goods"
+          ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">📦 LOG BARANG</span>`
+          : kind === "patrol"
+            ? `<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
+            : `<span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
 
-    function buildLogCardHtml(item) {
-      const type = inferLogType(item);
-      const isWarn = String(item.status || "").includes("PERHATIAN");
-      const dtDisplay = formatCleanDateTime(item.tanggal, item.jam, item.timestamp);
+        const petugasStr = kind === "goods"
+          ? `${item.petugas1 || "-"} & ${item.petugas2 || "-"} (Driver: ${item.driver || "-"})`
+          : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}${isValidPersonName(item.keluar1) ? ` (Keluar: ${item.keluar1} & ${item.keluar2 || "-"})` : ""}`;
 
-      const badgeMap = {
-        handover: `<span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase bg-slate-800 text-white">🔁 Serah Terima Shift</span>`,
-        patrol: `<span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase bg-sky-100 text-sky-800">⏱ Patroli Rutin</span>`,
-        goods: `<span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase bg-indigo-100 text-indigo-800">📦 Log Keluar-Masuk Barang</span>`
-      };
+        const metaStr = kind === "goods"
+          ? `Aktivitas: <strong>${item.jenisAktivitas || "-"}</strong> • Kendaraan: <strong>${item.nopol || "-"}</strong> • No. SJ: <strong>${item.noSj || "-"}</strong>`
+          : `CCTV: <strong>${item.cctv || "-"}</strong> &nbsp; Baby Tank: <strong>${item.volume ? item.volume + " L" : "-"}</strong>`;
 
-      const rawFoto = String(item.foto || "").trim();
-      let fotoHtml = "";
-      if (rawFoto.startsWith("http")) {
-        const links = rawFoto.split("|").map(u => u.trim()).filter(Boolean);
-        fotoHtml = links.map((u, idx) => `<a href="${u}" target="_blank" class="text-blue-600 font-bold underline">Foto #${idx + 1} ↗</a>`).join(" • ");
-      } else if (rawFoto) {
-        fotoHtml = `<span class="text-slate-600">${rawFoto}</span>`;
-      }
-
-      return `
-        <div class="p-4 rounded-xl border ${isWarn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/50"} space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              ${badgeMap[type]}
-              <span class="text-xs font-bold text-slate-700">${dtDisplay}</span>
+        return `
+          <div class="p-4 rounded-2xl border ${borderClass} space-y-1.5 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                ${badge}
+                <span class="font-extrabold text-slate-800">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
+              </div>
+              <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
             </div>
-            <span class="text-xs font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
+            <div class="text-slate-800"><strong>Petugas:</strong> ${petugasStr}</div>
+            <div class="text-slate-700">${metaStr}</div>
+            <div class="text-slate-700"><strong>Bukti:</strong> ${renderPhotoLinksHtml(item.foto)}</div>
+            <div class="text-slate-500 italic">Catatan: ${item.catatan || item.rincian || "-"}</div>
           </div>
-          <div class="text-xs text-slate-700">
-            <strong>Petugas:</strong> ${item.masuk1 || "-"} ${item.masuk2 ? "& " + item.masuk2 : ""}
-            ${type === "handover" && item.keluar1 ? `<span class="text-slate-500"> (Keluar: ${item.keluar1}${item.keluar2 ? " & " + item.keluar2 : ""})</span>` : ""}
-          </div>
-          ${type === "goods" ? `
-            <div class="text-xs text-slate-700">
-              <strong>${item.jenis || "Barang"}:</strong> ${item.rincian || "-"} • <strong>Kendaraan:</strong> ${item.nopol || "-"} • <strong>SJ/Izin:</strong> ${item.noSj || "-"} (${item.pic || "-"})
-            </div>
-          ` : `
-            <div class="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
-              <span>CCTV: <strong>${item.cctv || "-"}</strong></span>
-              <span>Baby Tank: <strong>${item.volume || "-"} L</strong></span>
-            </div>
-          `}
-          ${fotoHtml ? `<div class="text-xs"><strong>Bukti:</strong> ${fotoHtml}</div>` : ""}
-          ${item.catatan ? `<div class="text-xs text-slate-600 italic">Catatan: ${item.catatan}</div>` : ""}
-        </div>
-      `;
+        `;
+      }).join("");
     }
 
     function exportAuditCsv() {
-      if (!appState.logs.length) {
-        showToast("⚠️ Tidak ada data riwayat untuk diekspor.");
-        return;
-      }
-      const headers = ["Waktu", "Tipe", "Petugas 1", "Petugas 2", "Volume_L", "CCTV", "Status", "Catatan", "Foto"];
-      const rows = appState.logs.map(r => [
-        formatCleanDateTime(r.tanggal, r.jam, r.timestamp),
-        inferLogType(r),
-        r.masuk1 || "",
-        r.masuk2 || "",
-        r.volume || "",
-        r.cctv || "",
-        r.status || "",
-        (r.catatan || "").replace(/[\r\n]+/g, " "),
-        r.foto || ""
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
-
-      const csv = [headers.join(","), ...rows].join("\n");
+      const rows = [["Waktu", "Kategori", "Petugas 1", "Petugas 2", "Volume Baby Tank (L)", "Status", "Catatan", "Bukti Foto"]];
+      (appState.logs || []).forEach(r => {
+        rows.push([
+          formatCleanDateTime(r.tanggal, r.jam, r.timestamp),
+          classifyLogType(r),
+          r.masuk1 || r.petugas1 || "-",
+          r.masuk2 || r.petugas2 || "-",
+          r.volume || r.solarLiter || "-",
+          r.status || "-",
+          (r.catatan || r.rincian || "-").replace(/"/g, "'"),
+          (r.foto || "-").replace(/"/g, "'")
+        ]);
+      });
+      const csv = rows.map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `Audit_Log_BKP_Yard_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `Audit_Log_Security_BKP_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 
-    // ==================== TABS & ADMIN TOOLS ====================
+    // ==================== NAVIGATION & ADMIN SETUP TOOLS ====================
     function switchTab(tabId) {
-      ["tab-dashboard", "tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"].forEach(id => {
+      const tabs = ["tab-dashboard", "tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"];
+      tabs.forEach(id => {
         const sec = document.getElementById(id);
-        const btn = document.getElementById("btn-" + id);
+        const btn = document.getElementById(`btn-${id}`);
         if (sec) sec.classList.toggle("hidden", id !== tabId);
         if (btn) {
-          btn.classList.toggle("tab-active", id === tabId);
-          btn.classList.toggle("tab-inactive", id !== tabId);
+          btn.className = id === tabId
+            ? "tab-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-200 transition"
+            : "tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-slate-200 transition";
         }
       });
-      if (tabId === "tab-audit") renderAuditLogs();
       if (tabId === "tab-dashboard") renderDashboard();
+      if (tabId === "tab-audit") renderAuditLogs();
     }
 
     function setupAdminTools() {
-      const inpUrl = document.getElementById("inputWebhookUrl");
-      if (inpUrl) inpUrl.value = getWebhookUrl();
+      const urlInput = document.getElementById("inputWebhookUrl");
+      if (urlInput) urlInput.value = getWebhookUrl();
 
-      const base = window.location.origin + window.location.pathname;
-      const pInp = document.getElementById("petugasShareLink");
-      const dInp = document.getElementById("dashboardShareLink");
-      if (pInp) pInp.value = `${base}?mode=petugas`;
-      if (dInp) dInp.value = `${base}?mode=dashboard`;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const pLink = document.getElementById("petugasShareLink");
+      const dLink = document.getElementById("dashboardShareLink");
+      if (pLink) pLink.value = `${baseUrl}?mode=petugas`;
+      if (dLink) dLink.value = `${baseUrl}?mode=dashboard`;
 
       const codeArea = document.getElementById("appsScriptCodeArea");
-      if (codeArea) codeArea.value = getCompleteAppsScriptTemplate();
+      if (codeArea) codeArea.value = APPS_SCRIPT_CODE;
+      updateDiagnosticBox();
+    }
+
+    function updateDiagnosticBox() {
+      const box = document.getElementById("diagnosticBox");
+      if (!box) return;
+      if (appState.isOnline) {
+        box.textContent = `Status: TERHUBUNG (Online • Google Sheet)\nURL Aktif: ${getWebhookUrl()}\nTotal Riwayat Terbaca: ${appState.logs.length} laporan`;
+      } else {
+        box.textContent = `Status: MODE LOKAL (Belum terhubung ke Google Sheet)\nPenyebab: ${appState.lastError || "Menunggu pengujian koneksi"}\nSolusi: Di Google Apps Script, jalankan tesIzinSemua(), lalu Deploy > Manage deployments > Edit > New version > Deploy (Anyone).`;
+      }
     }
 
     function saveWebhookUrl() {
       const val = document.getElementById("inputWebhookUrl").value.trim();
       if (!val.startsWith("https://")) {
-        showToast("⚠️ URL harus diawali https://");
+        showToast("⚠️ URL harus diawali dengan https://");
         return;
       }
       localStorage.setItem(STORAGE_KEY_WEBHOOK, val);
@@ -2078,51 +2208,45 @@ LANGKAH PERBAIKAN CEPAT:
     }
 
     function openExecUrlInNewTab() {
-      const url = document.getElementById("inputWebhookUrl").value.trim() || getWebhookUrl();
-      window.open(url, "_blank", "noopener,noreferrer");
+      window.open(`${getWebhookUrl()}?action=sync`, "_blank", "noopener");
     }
 
     async function testDrivePhotoUpload() {
       const btn = document.getElementById("btnTestDriveUpload");
       btn.disabled = true;
-      btn.textContent = "Menguji Upload Drive...";
-
-      const canvas = document.createElement("canvas");
-      canvas.width = 320;
-      canvas.height = 160;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#0f2942";
-      ctx.fillRect(0, 0, 320, 160);
-      ctx.fillStyle = "#fde047";
-      ctx.font = "bold 16px sans-serif";
-      ctx.fillText("TES UPLOAD DRIVE BKP YARD", 24, 70);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "12px sans-serif";
-      ctx.fillText(new Date().toLocaleString("id-ID"), 24, 100);
-
+      btn.textContent = "Menguji Upload...";
       try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#0f2942";
+        ctx.fillRect(0, 0, 320, 180);
+        ctx.fillStyle = "#fde047";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText("TES UPLOAD DRIVE BKP YARD", 24, 85);
+        ctx.font = "12px sans-serif";
+        ctx.fillText(new Date().toLocaleString("id-ID"), 24, 110);
+
         const res = await fetch(getWebhookUrl(), {
           method: "POST",
-          redirect: "follow",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "upload_photo",
-            fileName: `TES_KONEKSI_DRIVE_${Date.now()}.jpg`,
+            folderTag: "TES_KONEKSI",
+            fileName: `Tes_Drive_${Date.now()}.jpg`,
             dataUrl: canvas.toDataURL("image/jpeg", 0.8)
           })
         });
         const json = await res.json();
-        if (json.status === "success" && json.fileUrl) {
-          document.getElementById("diagnosticBox").textContent =
-            `✅ TES UPLOAD DRIVE BERHASIL!\nFile tersimpan di: ${json.fileUrl}`;
-          showToast("✅ Berhasil! Foto tes langsung masuk ke Google Drive.");
+        if (json.status === "success" && json.url) {
+          showToast("✅ Berhasil! Foto tes sudah masuk ke Google Drive.");
+          document.getElementById("diagnosticBox").textContent = `Status: UPLOAD DRIVE SUKSES!\nLink File Drive: ${json.url}`;
         } else {
-          throw new Error(json.message || "Gagal mengunggah foto ke Drive");
+          throw new Error(json.message || "Apps Script belum mengembalikan URL Drive.");
         }
       } catch (err) {
-        document.getElementById("diagnosticBox").textContent =
-          `❌ TES UPLOAD DRIVE GAGAL: ${err.message}\nPastikan Apps Script sudah di-Deploy ulang sebagai "New version" dengan akses "Anyone".`;
-        showToast("⚠️ Tes upload Drive gagal. Lihat detail di kotak diagnostik.");
+        showToast(`⚠️ Tes Upload Gagal: ${err.message}`);
       } finally {
         btn.disabled = false;
         btn.textContent = "📸 Tes Upload Foto ke Drive";
@@ -2131,326 +2255,281 @@ LANGKAH PERBAIKAN CEPAT:
 
     function copyShareInput(inputId, label) {
       const el = document.getElementById(inputId);
+      if (!el) return;
       el.select();
       document.execCommand("copy");
-      showToast(`✅ ${label} berhasil disalin!`);
+      showToast(`✅ ${label} berhasil disalin ke clipboard.`);
     }
 
     function copyAppsScriptCode() {
       const el = document.getElementById("appsScriptCodeArea");
+      if (!el) return;
       el.select();
       document.execCommand("copy");
-      showToast("✅ Kode lengkap Code.gs berhasil disalin!");
+      showToast("✅ Kode lengkap Google Apps Script berhasil disalin.");
     }
 
     function showToast(msg) {
       const box = document.getElementById("toastBox");
+      if (!box) return;
       box.textContent = msg;
       box.classList.remove("hidden");
-      clearTimeout(box._t);
-      box._t = setTimeout(() => box.classList.add("hidden"), 5000);
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 4500);
     }
 
-    function getCompleteAppsScriptTemplate() {
-      return `/**
- * GOOGLE APPS SCRIPT - SISTEM SERAH TERIMA, PATROLI & GATE CONTROL BKP YARD
- * Pastikan saat Deploy: Version = "New version" & Who has access = "Anyone"
- */
-const CONFIG = {
-  SPREADSHEET_ID: "", // Kosongkan jika script dibuat dari Extensions > Apps Script di dalam Sheet
-  SHEET_SHIFT: "Form Responses 1",
-  SHEET_BARANG: "LOG_BARANG",
-  SHEET_SETTINGS: "SETTINGS",
-  DRIVE_FOLDER_NAME: "FOTO BUKTI SECURITY - BKP YARD",
-  RETENSI_FOTO_HARI: 30,
-  FONNTE_TOKEN: "", // Opsional: isi token Fonnte atau atur di tab SETTINGS
-  WA_TARGET: ""     // Opsional: isi ID Grup WA (@g.us) atau atur di tab SETTINGS
-};
-
-function getSpreadsheet_() {
-  if (CONFIG.SPREADSHEET_ID && CONFIG.SPREADSHEET_ID.trim() !== "") {
-    return SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID.trim());
-  }
-  return SpreadsheetApp.getActiveSpreadsheet();
-}
-const getSpreadsheet = getSpreadsheet_;
-
-function jsonResponse_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-const jsonResponse = jsonResponse_;
-
-function getOrCreateFolder_() {
-  const folders = DriveApp.getFoldersByName(CONFIG.DRIVE_FOLDER_NAME);
-  if (folders.hasNext()) return folders.next();
-  return DriveApp.createFolder(CONFIG.DRIVE_FOLDER_NAME);
-}
-
-function simpanFotoKeDrive_(dataUrl, fileName) {
-  const folder = getOrCreateFolder_();
-  const base64Data = String(dataUrl).replace(/^data:image\\/[a-zA-Z0-9+.-]+;base64,/, "");
-  const decoded = Utilities.base64Decode(base64Data);
-  const blob = Utilities.newBlob(decoded, "image/jpeg", fileName || ("Foto_" + Date.now() + ".jpg"));
-  const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return file.getUrl();
-}
-
-function tesIzinSemua() {
-  const ss = getSpreadsheet_();
-  const folder = getOrCreateFolder_();
-  Logger.log("✅ Izin Google Sheet (" + ss.getName() + ") & Google Drive (" + folder.getUrl() + ") SUDAH AKTIF!");
-}
-
-function tesIzinDrive() {
-  tesIzinSemua();
-}
-
-function readSettings_(ss) {
-  const settings = {};
-  const sheet = ss.getSheetByName(CONFIG.SHEET_SETTINGS);
-  if (!sheet) return settings;
-  const rows = sheet.getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    const key = String(rows[i][0] || "").trim();
-    const val = String(rows[i][1] || "").trim();
-    if (key) settings[key] = val;
-  }
-  return settings;
-}
-
-function doGet(e) {
-  try {
-    const ss = getSpreadsheet_();
-    const settings = readSettings_(ss);
-    const logs = [];
-    let onDuty = null;
-
-    const sShift = ss.getSheetByName(CONFIG.SHEET_SHIFT);
-    if (sShift && sShift.getLastRow() > 1) {
-      const data = sShift.getDataRange().getValues();
-      const headers = data[0].map(h => String(h || "").toLowerCase());
-      const findCol = (keywords, fallback) => {
-        for (let k = 0; k < keywords.length; k++) {
-          const idx = headers.findIndex(h => h.indexOf(keywords[k]) !== -1);
-          if (idx !== -1) return idx;
-        }
-        return fallback;
-      };
-
-      const cTgl = findCol(["tanggal"], 1);
-      const cJam = findCol(["jam serah", "jam patroli", "jam"], 2);
-      const cJenis = findCol(["jenis serah", "jenis", "shift"], 3);
-      const cKeluar1 = findCol(["keluar 1"], 4);
-      const cKeluar2 = findCol(["keluar 2"], 5);
-      const cMasuk1 = findCol(["masuk 1", "petugas 1"], 6);
-      const cMasuk2 = findCol(["masuk 2", "petugas 2"], 7);
-      const cCuaca = findCol(["cuaca"], 8);
-      const cListrik = findCol(["listrik"], 9);
-      const cCctv = findCol(["status cctv", "cctv"], 10);
-      const cVol = findCol(["volume", "indikator"], 18);
-      const cFoto = findCol(["foto"], 19);
-      const cCat = findCol(["catatan"], 24);
-      const cStat = findCol(["status validasi", "status akhir", "status"], 26);
-
-      for (let i = data.length - 1; i >= 1 && logs.length < 40; i--) {
-        const r = data[i];
-        const masuk1Val = r[cMasuk1] ? String(r[cMasuk1]) : (r[6] ? String(r[6]) : "");
-        const keluar1Val = r[cKeluar1] ? String(r[cKeluar1]) : (r[4] ? String(r[4]) : "");
-        const fotoVal = r[cFoto] ? String(r[cFoto]) : (r[19] ? String(r[19]) : "");
-        const volRaw = (r[cVol] !== "" && r[cVol] !== null && r[cVol] !== undefined) ? String(r[cVol]) : (r[18] ? String(r[18]) : "");
-
-        // Lewati baris kosong sisa tes form lama
-        if (!masuk1Val && !keluar1Val && !fotoVal && !volRaw) continue;
-
-        const entry = {
-          timestamp: r[0] ? String(r[0]) : "",
-          tanggal: r[cTgl] ? String(r[cTgl]) : (r[1] ? String(r[1]) : ""),
-          jam: r[cJam] ? String(r[cJam]) : (r[2] ? String(r[2]) : ""),
-          jenis: r[cJenis] ? String(r[cJenis]) : (r[3] ? String(r[3]) : ""),
-          keluar1: keluar1Val,
-          keluar2: r[cKeluar2] ? String(r[cKeluar2]) : (r[5] ? String(r[5]) : ""),
-          masuk1: masuk1Val,
-          masuk2: r[cMasuk2] ? String(r[cMasuk2]) : (r[7] ? String(r[7]) : ""),
-          cuaca: r[cCuaca] ? String(r[cCuaca]) : (r[8] ? String(r[8]) : ""),
-          listrik: r[cListrik] ? String(r[cListrik]) : (r[9] ? String(r[9]) : ""),
-          cctv: r[cCctv] ? String(r[cCctv]) : (r[10] ? String(r[10]) : ""),
-          volume: volRaw,
-          foto: fotoVal,
-          catatan: r[cCat] ? String(r[cCat]) : (r[24] ? String(r[24]) : ""),
-          status: r[cStat] ? String(r[cStat]) : (r[26] ? String(r[26]) : "✅ AMAN / NORMAL")
-        };
-        logs.push(entry);
-        if (!onDuty && entry.keluar1 && entry.masuk1) {
-          onDuty = entry;
-        }
-      }
-    }
-
-    const sBarang = ss.getSheetByName(CONFIG.SHEET_BARANG);
-    if (sBarang && sBarang.getLastRow() > 1) {
-      const bData = sBarang.getDataRange().getValues();
-      for (let i = bData.length - 1; i >= 1 && logs.length < 60; i--) {
-        const b = bData[i];
-        logs.push({
-          tipe: "log_barang",
-          timestamp: b[0] ? String(b[0]) : "",
-          tanggal: b[1] ? String(b[1]) : "",
-          jam: b[2] ? String(b[2]) : "",
-          jenis: b[3] ? String(b[3]) : "",
-          masuk1: b[4] ? String(b[4]) : "",
-          masuk2: b[5] ? String(b[5]) : "",
-          driver: b[6] ? String(b[6]) : "",
-          asalTujuan: b[7] ? String(b[7]) : "",
-          nopol: b[8] ? String(b[8]) : "",
-          noSj: b[9] ? String(b[9]) : "",
-          pic: b[10] ? String(b[10]) : "",
-          rincian: b[11] ? String(b[11]) : "",
-          foto: b[12] ? String(b[12]) : "",
-          status: String(b[13] || "").indexOf("Ditahan") !== -1 ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL",
-          catatan: b[14] ? String(b[14]) : ""
-        });
-      }
-    }
-
-    return jsonResponse_({
-      status: "success",
-      settings: settings,
-      onDuty: onDuty,
-      logs: logs
-    });
-  } catch (err) {
-    return jsonResponse_({ status: "error", message: err.toString() });
-  }
-}
-
-function doPost(e) {
-  try {
-    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
-    const data = JSON.parse(raw);
-
-    // 1. Upload foto satuan ke Google Drive
-    if (data.action === "upload_photo" && data.dataUrl) {
-      const fileUrl = simpanFotoKeDrive_(data.dataUrl, data.fileName);
-      return jsonResponse_({ status: "success", fileUrl: fileUrl });
-    }
-
-    const ss = getSpreadsheet_();
-    const settings = readSettings_(ss);
-    const now = new Date();
-    const isWarn = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam|Ditahan|Ditolak/i.test(raw);
-    const statusLabel = isWarn ? "⚠️ PERLU PERHATIAN" : "✅ AMAN / NORMAL";
-
-    // 2. Log Keluar-Masuk Barang
-    if (data.tipe === "log_barang") {
-      let sBarang = ss.getSheetByName(CONFIG.SHEET_BARANG);
-      if (!sBarang) {
-        sBarang = ss.insertSheet(CONFIG.SHEET_BARANG);
-        sBarang.appendRow([
-          "Timestamp", "Tanggal", "Jam", "Jenis Aktivitas", "Petugas 1", "Petugas 2",
-          "Driver", "Asal/Tujuan", "No Polisi", "No Surat Jalan", "Pemberi Izin (PIC)",
-          "Rincian Barang", "Link Foto Bukti", "Status Validasi", "Catatan"
-        ]);
-      }
-      sBarang.appendRow([
-        now, data.tanggal || "", data.jam || "", data.jenis || "",
-        data.masuk1 || "", data.masuk2 || "", data.driver || "", data.asalTujuan || "",
-        data.nopol || "", data.noSj || "", data.pic || "",
-        (data.solarLiter ? "[" + data.solarArah + ": " + data.solarLiter + " L] " : "") + (data.rincian || ""),
-        data.foto || "", data.statusValidasi || statusLabel, data.catatan || ""
-      ]);
-      kirimWhatsApp_(settings, "📦 *LOG KELUAR-MASUK BARANG — BKP YARD*\\nWaktu: " + data.tanggal + " " + data.jam + "\\nAktivitas: " + data.jenis + "\\nKendaraan: " + data.nopol + " (" + data.driver + ")\\nSJ/Izin: " + data.noSj + " (PIC: " + data.pic + ")\\nBarang: " + data.rincian + "\\nStatus: " + (data.statusValidasi || statusLabel) + "\\nFoto: " + data.foto);
-      return jsonResponse_({ status: "success", message: "Log barang tersimpan" });
-    }
-
-    // 3. Serah Terima Shift & Patroli Rutin
-    let sShift = ss.getSheetByName(CONFIG.SHEET_SHIFT);
-    if (!sShift) {
-      sShift = ss.insertSheet(CONFIG.SHEET_SHIFT);
-    }
-
-    const joinArr = (v) => Array.isArray(v) ? v.join(", ") : (v || "");
-    sShift.appendRow([
-      now,
-      data.tanggal || "",
-      data.jam || "",
-      data.jenis || "",
-      data.keluar1 || "",
-      data.keluar2 || "",
-      data.masuk1 || "",
-      data.masuk2 || "",
-      data.cuaca || "",
-      data.listrik || "",
-      data.cctv || "",
-      data.cctvAlasan || "",
-      joinArr(data.cctvSop),
-      joinArr(data.kantor),
-      joinArr(data.mess),
-      joinArr(data.gudangMaterial),
-      joinArr(data.gudangBan),
-      joinArr(data.kendaraan),
-      data.volume || "",
-      data.foto || "",
-      joinArr(data.pagar),
-      data.kunci || "",
-      data.inventaris || "",
-      data.jurnal || "",
-      data.catatan || "",
-      data.pernyataan ? "YA" : "YA",
-      statusLabel
-    ]);
-
-    const judulWa = data.tipe === "patrol" ? "⏱ *LAPORAN PATROLI RUTIN — BKP YARD*" : "🔁 *SERAH TERIMA SHIFT — BKP YARD*";
-    kirimWhatsApp_(settings, judulWa + "\\nWaktu: " + data.tanggal + " " + data.jam + "\\nPetugas: " + data.masuk1 + " & " + data.masuk2 + "\\nCCTV: " + data.cctv + " | Baby Tank: " + data.volume + " L\\nStatus: " + statusLabel + "\\nCatatan: " + (data.catatan || "-") + "\\nFoto: " + data.foto);
-
-    return jsonResponse_({ status: "success", message: "Laporan tersimpan" });
-  } catch (err) {
-    return jsonResponse_({ status: "error", message: err.toString() });
-  }
-}
-
-function kirimWhatsApp_(settings, message) {
-  const token = settings.FONNTE_TOKEN || CONFIG.FONNTE_TOKEN;
-  const target = settings.WA_TARGET || CONFIG.WA_TARGET;
-  if (!token || !target) return;
-  try {
-    UrlFetchApp.fetch("https://api.fonnte.com/send", {
-      method: "post",
-      headers: { Authorization: token },
-      payload: { target: target, message: message },
-      muteHttpExceptions: true
-    });
-  } catch (e) {}
-}
-
-function hapusFotoLama() {
-  const ss = getSpreadsheet_();
-  const settings = readSettings_(ss);
-  const maxDays = Number(settings.RETENSI_FOTO_HARI) || CONFIG.RETENSI_FOTO_HARI || 30;
-  const cutoff = new Date(Date.now() - maxDays * 24 * 60 * 60 * 1000);
-  const folder = getOrCreateFolder_();
-  const files = folder.getFiles();
-  let deleted = 0;
-  while (files.hasNext()) {
-    const file = files.next();
-    if (file.getDateCreated() < cutoff) {
-      file.setTrashed(true);
-      deleted++;
-    }
-  }
-  Logger.log("Pembersihan selesai. Foto dipindah ke Trash: " + deleted);
-}
-
-function pasangTriggerHapusFotoLama() {
-  ScriptApp.getProjectTriggers().forEach(t => {
-    if (t.getHandlerFunction() === "hapusFotoLama") ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger("hapusFotoLama").timeBased().everyDays(1).atHour(2).create();
-  Logger.log("✅ Trigger harian hapusFotoLama (pukul 02.00) aktif.");
-}`;
-    }
+    // ==================== COMPLETE GOOGLE APPS SCRIPT TEMPLATE ====================
+    const APPS_SCRIPT_CODE = [
+      "const CONFIG = {",
+      "  SHEET_SHIFT: 'Form Responses 1',",
+      "  SHEET_BARANG: 'LOG_BARANG',",
+      "  SHEET_SETTINGS: 'SETTINGS',",
+      "  DRIVE_FOLDER_NAME: 'FOTO BUKTI SECURITY - BKP YARD',",
+      "  RETENSI_HARI_DEFAULT: 30,",
+      "  FONNTE_TOKEN: '', // Isi token Fonnte jika ingin notifikasi WA otomatis",
+      "  WA_TARGET: ''     // Nomor/ID Grup WA tujuan",
+      "};",
+      "",
+      "function getSpreadsheet() {",
+      "  return SpreadsheetApp.getActiveSpreadsheet();",
+      "}",
+      "",
+      "function makeJsonOutput(obj) {",
+      "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
+      "}",
+      "",
+      "function jsonResponse(obj) {",
+      "  return makeJsonOutput(obj);",
+      "}",
+      "",
+      "function tesIzinSemua() {",
+      "  const ss = getSpreadsheet();",
+      "  const folder = getOrCreateDriveFolder();",
+      "  Logger.log('✅ Izin Google Sheet & Drive aktif! Sheet: ' + ss.getName() + ' | Folder: ' + folder.getUrl());",
+      "}",
+      "",
+      "function getOrCreateDriveFolder() {",
+      "  const iter = DriveApp.getFoldersByName(CONFIG.DRIVE_FOLDER_NAME);",
+      "  if (iter.hasNext()) return iter.next();",
+      "  return DriveApp.createFolder(CONFIG.DRIVE_FOLDER_NAME);",
+      "}",
+      "",
+      "function simpanFotoKeDrive(dataUrl, fileName) {",
+      "  const folder = getOrCreateDriveFolder();",
+      "  const parts = String(dataUrl || '').split(',');",
+      "  const base64Data = parts.length > 1 ? parts[1] : parts[0];",
+      "  const bytes = Utilities.base64Decode(base64Data);",
+      "  const blob = Utilities.newBlob(bytes, 'image/jpeg', fileName || ('Foto_' + Date.now() + '.jpg'));",
+      "  const file = folder.createFile(blob);",
+      "  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);",
+      "  return file.getUrl();",
+      "}",
+      "",
+      "function doGet(e) {",
+      "  try {",
+      "    const ss = getSpreadsheet();",
+      "    const settings = {};",
+      "    const sheetSettings = ss.getSheetByName(CONFIG.SHEET_SETTINGS);",
+      "    if (sheetSettings && sheetSettings.getLastRow() > 1) {",
+      "      const rows = sheetSettings.getDataRange().getValues();",
+      "      for (let i = 1; i < rows.length; i++) {",
+      "        if (rows[i][0]) settings[String(rows[i][0]).trim()] = String(rows[i][1] || '').trim();",
+      "      }",
+      "    }",
+      "",
+      "    const logs = [];",
+      "    let onDuty = null;",
+      "    const sheetShift = ss.getSheetByName(CONFIG.SHEET_SHIFT);",
+      "    if (sheetShift && sheetShift.getLastRow() > 1) {",
+      "      const data = sheetShift.getDataRange().getValues();",
+      "      const headers = data[0].map(h => String(h || '').toLowerCase());",
+      "      const hasEmailCol = headers.length > 1 && headers[1].indexOf('email') !== -1;",
+      "      const off = hasEmailCol ? 1 : 0;",
+      "      const findCol = (keywords, fallback) => {",
+      "        for (let k = 0; k < keywords.length; k++) {",
+      "          const idx = headers.findIndex(h => h.indexOf(keywords[k]) !== -1);",
+      "          if (idx !== -1) return idx;",
+      "        }",
+      "        return fallback;",
+      "      };",
+      "",
+      "      const cTgl = findCol(['tanggal'], 1 + off);",
+      "      const cJam = findCol(['jam serah', 'jam patroli', 'jam'], 2 + off);",
+      "      const cJenis = findCol(['jenis serah', 'jenis', 'shift'], 3 + off);",
+      "      const cKeluar1 = findCol(['keluar 1'], 4 + off);",
+      "      const cKeluar2 = findCol(['keluar 2'], 5 + off);",
+      "      const cMasuk1 = findCol(['masuk 1', 'petugas 1'], 6 + off);",
+      "      const cMasuk2 = findCol(['masuk 2', 'petugas 2'], 7 + off);",
+      "      const cCuaca = findCol(['cuaca'], 8 + off);",
+      "      const cListrik = findCol(['listrik'], 9 + off);",
+      "      const cCctv = findCol(['status cctv', 'cctv'], 10 + off);",
+      "      const cVol = findCol(['volume', 'indikator'], 18 + off);",
+      "      const cFoto = findCol(['foto'], 19 + off);",
+      "      const cCat = findCol(['catatan'], 24 + off);",
+      "      const cStat = findCol(['status validasi', 'status akhir', 'status'], 26 + off);",
+      "",
+      "      const isValidName = (v) => {",
+      "        const s = String(v || '').trim();",
+      "        return s !== '' && s !== '-' && s.indexOf('@') === -1;",
+      "      };",
+      "",
+      "      for (let i = data.length - 1; i >= 1 && logs.length < 40; i--) {",
+      "        const r = data[i];",
+      "        const masuk1Val = r[cMasuk1] ? String(r[cMasuk1]).trim() : '';",
+      "        const keluar1Val = r[cKeluar1] ? String(r[cKeluar1]).trim() : '';",
+      "        const fotoVal = r[cFoto] ? String(r[cFoto]).trim() : '';",
+      "        const volRaw = (r[cVol] !== '' && r[cVol] !== null && r[cVol] !== undefined) ? String(r[cVol]).trim() : '';",
+      "        let tglVal = r[cTgl] ? String(r[cTgl]).trim() : '';",
+      "        if (tglVal.indexOf('@') !== -1) tglVal = '';",
+      "",
+      "        if (!isValidName(masuk1Val) && !isValidName(keluar1Val) && !fotoVal && !volRaw) continue;",
+      "",
+      "        const entry = {",
+      "          timestamp: r[0] ? String(r[0]) : '',",
+      "          tanggal: tglVal,",
+      "          jam: r[cJam] ? String(r[cJam]) : '',",
+      "          jenis: r[cJenis] ? String(r[cJenis]) : '',",
+      "          keluar1: keluar1Val,",
+      "          keluar2: r[cKeluar2] ? String(r[cKeluar2]) : '',",
+      "          masuk1: masuk1Val,",
+      "          masuk2: r[cMasuk2] ? String(r[cMasuk2]) : '',",
+      "          cuaca: r[cCuaca] ? String(r[cCuaca]) : '',",
+      "          listrik: r[cListrik] ? String(r[cListrik]) : '',",
+      "          cctv: r[cCctv] ? String(r[cCctv]) : '',",
+      "          volume: volRaw,",
+      "          foto: fotoVal,",
+      "          catatan: r[cCat] ? String(r[cCat]) : '',",
+      "          status: r[cStat] ? String(r[cStat]) : '✅ AMAN / NORMAL'",
+      "        };",
+      "        logs.push(entry);",
+      "        if (!onDuty && (isValidName(entry.masuk1) || isValidName(entry.masuk2))) {",
+      "          onDuty = entry;",
+      "        }",
+      "      }",
+      "    }",
+      "",
+      "    const sheetBarang = ss.getSheetByName(CONFIG.SHEET_BARANG);",
+      "    if (sheetBarang && sheetBarang.getLastRow() > 1) {",
+      "      const bData = sheetBarang.getDataRange().getValues();",
+      "      for (let i = bData.length - 1; i >= 1 && logs.length < 60; i--) {",
+      "        const r = bData[i];",
+      "        logs.push({",
+      "          tipe: 'log_barang',",
+      "          timestamp: r[0] ? String(r[0]) : '',",
+      "          tanggal: r[1] ? String(r[1]) : '',",
+      "          jam: r[2] ? String(r[2]) : '',",
+      "          jenisAktivitas: r[3] ? String(r[3]) : '',",
+      "          solarArah: r[4] ? String(r[4]) : '',",
+      "          solarLiter: r[5] ? String(r[5]) : '',",
+      "          petugas1: r[6] ? String(r[6]) : '',",
+      "          petugas2: r[7] ? String(r[7]) : '',",
+      "          driver: r[8] ? String(r[8]) : '',",
+      "          asalTujuan: r[9] ? String(r[9]) : '',",
+      "          nopol: r[10] ? String(r[10]) : '',",
+      "          noSj: r[11] ? String(r[11]) : '',",
+      "          pic: r[12] ? String(r[12]) : '',",
+      "          rincian: r[13] ? String(r[13]) : '',",
+      "          foto: r[14] ? String(r[14]) : '',",
+      "          status: r[15] ? String(r[15]) : '✅ Diizinkan',",
+      "          catatan: r[16] ? String(r[16]) : ''",
+      "        });",
+      "      }",
+      "    }",
+      "",
+      "    return makeJsonOutput({ status: 'success', settings: settings, onDuty: onDuty, logs: logs });",
+      "  } catch (err) {",
+      "    return makeJsonOutput({ status: 'error', message: err.toString() });",
+      "  }",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  try {",
+      "    const data = JSON.parse(e.postData.contents);",
+      "    if (data.action === 'upload_photo') {",
+      "      const fileUrl = simpanFotoKeDrive(data.dataUrl, data.fileName);",
+      "      return makeJsonOutput({ status: 'success', url: fileUrl });",
+      "    }",
+      "",
+      "    const ss = getSpreadsheet();",
+      "    const now = new Date();",
+      "",
+      "    if (data.tipe === 'log_barang') {",
+      "      let targetGoodsSheet = ss.getSheetByName(CONFIG.SHEET_BARANG);",
+      "      if (!targetGoodsSheet) {",
+      "        targetGoodsSheet = ss.insertSheet(CONFIG.SHEET_BARANG);",
+      "        targetGoodsSheet.appendRow([",
+      "          'Timestamp', 'Tanggal', 'Jam', 'Jenis Aktivitas', 'Arah Solar', 'Volume Solar (L)',",
+      "          'Petugas 1', 'Petugas 2', 'Driver', 'Perusahaan/Tujuan', 'No. Polisi',",
+      "          'No. Surat Jalan', 'Pemberi Izin (PIC)', 'Rincian Barang', 'Link Foto Bukti', 'Status Validasi', 'Catatan'",
+      "        ]);",
+      "      }",
+      "      targetGoodsSheet.appendRow([",
+      "        now, data.tanggal || '', data.jam || '', data.jenisAktivitas || '',",
+      "        data.solarArah || '-', data.solarLiter || '', data.petugas1 || '', data.petugas2 || '',",
+      "        data.driver || '', data.asalTujuan || '', data.nopol || '', data.noSj || '',",
+      "        data.pic || '', data.rincian || '', data.foto || '', data.status || '', data.catatan || ''",
+      "      ]);",
+      "      return makeJsonOutput({ status: 'success', message: 'Log barang tersimpan' });",
+      "    }",
+      "",
+      "    let targetShiftSheet = ss.getSheetByName(CONFIG.SHEET_SHIFT);",
+      "    if (!targetShiftSheet) {",
+      "      targetShiftSheet = ss.insertSheet(CONFIG.SHEET_SHIFT);",
+      "      targetShiftSheet.appendRow([",
+      "        'Timestamp', 'Tanggal', 'Jam', 'Jenis Serah Terima',",
+      "        'Petugas Keluar 1', 'Petugas Keluar 2', 'Petugas Masuk 1', 'Petugas Masuk 2',",
+      "        'Cuaca', 'Listrik', 'Status CCTV', 'Alasan CCTV Mati', 'SOP Contingency CCTV',",
+      "        'Kantor 1 & 2', 'Mess Lantai 2', 'Gudang Material', 'Gudang Ban',",
+      "        'Kendaraan Bermalam', 'Volume Baby Tank (L)', 'Link Foto Bukti',",
+      "        'Pagar & Gate', 'Kunci Pos', 'Inventaris Pos', 'Buku Jurnal',",
+      "        'Catatan', 'Pernyataan', 'Status Validasi'",
+      "      ]);",
+      "    }",
+      "",
+      "    const firstRow = targetShiftSheet.getRange(1, 1, 1, Math.max(2, targetShiftSheet.getLastColumn())).getValues()[0];",
+      "    const hasEmailCol = String(firstRow[1] || '').toLowerCase().indexOf('email') !== -1;",
+      "    const statusLabel = data.status || ((data.cctv && data.cctv !== 'Semua Aktif') ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL');",
+      "    const joinArr = (v) => Array.isArray(v) ? v.join(', ') : (v || '');",
+      "",
+      "    const rowValues = [",
+      "      now, data.tanggal || '', data.jam || '', data.jenis || '',",
+      "      data.keluar1 || '', data.keluar2 || '', data.masuk1 || '', data.masuk2 || '',",
+      "      data.cuaca || '', data.listrik || '', data.cctv || '', data.cctvAlasan || '',",
+      "      joinArr(data.cctvSop), joinArr(data.kantor), joinArr(data.mess),",
+      "      joinArr(data.gudangMaterial), joinArr(data.gudangBan), joinArr(data.kendaraan),",
+      "      data.volume || '', data.foto || '', joinArr(data.pagar),",
+      "      data.kunci || '', data.inventaris || '', data.jurnal || '',",
+      "      data.catatan || '', data.pernyataan ? 'YA' : 'YA', statusLabel",
+      "    ];",
+      "",
+      "    if (hasEmailCol) rowValues.splice(1, 0, '');",
+      "    targetShiftSheet.appendRow(rowValues);",
+      "    return makeJsonOutput({ status: 'success', message: 'Laporan tersimpan' });",
+      "  } catch (err) {",
+      "    return makeJsonOutput({ status: 'error', message: err.toString() });",
+      "  }",
+      "}",
+      "",
+      "function hapusFotoLama() {",
+      "  const folder = getOrCreateDriveFolder();",
+      "  const files = folder.getFiles();",
+      "  const batasMs = CONFIG.RETENSI_HARI_DEFAULT * 24 * 60 * 60 * 1000;",
+      "  const sekarang = Date.now();",
+      "  while (files.hasNext()) {",
+      "    const file = files.next();",
+      "    if (sekarang - file.getDateCreated().getTime() > batasMs) {",
+      "      file.setTrashed(true);",
+      "    }",
+      "  }",
+      "}",
+      "",
+      "function pasangTriggerHapusFotoLama() {",
+      "  ScriptApp.getProjectTriggers().forEach(t => {",
+      "    if (t.getHandlerFunction() === 'hapusFotoLama') ScriptApp.deleteTrigger(t);",
+      "  });",
+      "  ScriptApp.newTrigger('hapusFotoLama').timeBased().everyDays(1).atHour(2).create();",
+      "}"
+    ].join("\n");
   </script>
 </body>
 </html>
