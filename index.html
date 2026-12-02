@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem Serah Terima & Patroli Security - BKP Yard</title>
+  <title>Sistem Serah Terima, Patroli & Gate Control - BKP Yard</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -130,7 +130,7 @@
 
   <!-- ==================== NAVIGATION TABS ==================== -->
   <nav class="max-w-6xl w-full mx-auto px-4 pt-4">
-    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+    <div class="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap gap-2">
       <button type="button" onclick="switchTab('tab-handover')" id="btn-tab-handover"
         class="tab-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
         <span>1. Form Serah Terima Shift</span>
@@ -139,6 +139,11 @@
       <button type="button" onclick="switchTab('tab-patrol')" id="btn-tab-patrol"
         class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
         <span>2. Form Patroli Rutin (Per Jam)</span>
+      </button>
+
+      <button type="button" onclick="switchTab('tab-goods')" id="btn-tab-goods"
+        class="tab-inactive px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border transition cursor-pointer">
+        <span>3. Log Keluar-Masuk Barang</span>
       </button>
 
       <button type="button" onclick="switchTab('tab-audit')" id="btn-tab-audit" data-admin-only="true"
@@ -369,12 +374,10 @@
                     </span>
                   </div>
 
-                  <!-- Input Kamera & Galeri Tersembunyi -->
                   <input type="file" id="handover-camera-input" accept="image/*" capture="environment" class="hidden" />
                   <input type="file" id="handover-gallery-input" accept="image/*" multiple class="hidden" />
                   <input type="hidden" id="handover-foto-hidden" class="ho-field" />
 
-                  <!-- Tombol Pilihan Kamera atau Galeri -->
                   <div class="grid grid-cols-2 gap-2.5">
                     <button type="button" onclick="triggerPhotoPicker('handover-camera-input')"
                       class="px-3.5 py-3 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
@@ -393,7 +396,6 @@
                     </button>
                   </div>
 
-                  <!-- Grid Preview Multiple Foto Terpilih -->
                   <div id="handover-foto-preview-box" class="hidden rounded-xl border border-emerald-300 bg-emerald-50/70 p-3 space-y-2.5">
                     <div id="handover-foto-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                     <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-emerald-200/80">
@@ -405,7 +407,6 @@
                     </div>
                   </div>
 
-                  <!-- Opsi Cadangan Tempel Link Manual -->
                   <details class="text-xs text-slate-600">
                     <summary class="cursor-pointer font-semibold text-[#1F4E78] hover:underline select-none">
                       Atau tempel link Google Drive / Google Photos manual
@@ -482,7 +483,7 @@
             </label>
 
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-              <button type="button" onclick="openResetConfirmModal()"
+              <button type="button" onclick="openResetConfirmModal('formHandover', 'handover')"
                 class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
                 Reset Formulir
               </button>
@@ -535,7 +536,10 @@
                 <input type="date" name="pTanggal" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">Jam Patroli <span class="text-red-500">*</span></label>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-bold text-slate-700">Jam Patroli <span class="text-red-500">*</span></label>
+                  <button type="button" onclick="refreshSingleTime('#formPatrol input[name=pJam]')" class="text-[11px] font-bold text-[#1F4E78] hover:underline cursor-pointer">Jam Sekarang</button>
+                </div>
                 <input type="time" name="pJam" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
               </div>
               <div>
@@ -619,7 +623,7 @@
                 </div>
               </div>
 
-              <!-- Upload Foto Bukti Patroli (Kamera / Galeri - Multiple Foto) -->
+              <!-- Upload Foto Bukti Patroli -->
               <div class="bg-white p-4 rounded-xl border border-amber-200 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <label class="block text-xs sm:text-sm font-bold text-slate-800">
@@ -630,11 +634,9 @@
                   </span>
                 </div>
 
-                <!-- Input Kamera & Galeri Tersembunyi -->
                 <input type="file" id="patrol-camera-input" accept="image/*" capture="environment" class="hidden" />
                 <input type="file" id="patrol-gallery-input" accept="image/*" multiple class="hidden" />
 
-                <!-- Tombol Pilihan Kamera atau Galeri -->
                 <div class="grid grid-cols-2 gap-2.5">
                   <button type="button" onclick="triggerPhotoPicker('patrol-camera-input')"
                     class="px-3.5 py-3 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
@@ -653,7 +655,6 @@
                   </button>
                 </div>
 
-                <!-- Grid Preview Multiple Foto Patroli -->
                 <div id="patrol-foto-preview-box" class="hidden rounded-xl border border-emerald-300 bg-emerald-50/70 p-2.5 space-y-2">
                   <div id="patrol-foto-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
                   <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-emerald-200/80">
@@ -665,7 +666,6 @@
                   </div>
                 </div>
 
-                <!-- Opsi Cadangan Tempel Link Manual -->
                 <details class="text-xs text-slate-600">
                   <summary class="cursor-pointer font-semibold text-[#1F4E78] hover:underline select-none">
                     Atau tempel link Google Drive / Google Photos manual
@@ -723,20 +723,263 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- TAB 3: AUDIT LOG & RIWAYAT (ADMIN)                               -->
+    <!-- TAB 3: LOG KELUAR-MASUK BARANG (GATE CONTROL)                    -->
+    <!-- ================================================================ -->
+    <section id="tab-goods" class="hidden space-y-5">
+
+      <!-- Info SOP Gate Control -->
+      <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-xs sm:text-sm text-indigo-950">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-200 text-indigo-900 flex items-center justify-center shrink-0 font-extrabold">📦</div>
+          <div class="space-y-1">
+            <h2 class="font-extrabold uppercase tracking-wide text-indigo-950">
+              PENCATATAN KELUAR-MASUK BARANG & SOLAR (GATE CONTROL BKP YARD)
+            </h2>
+            <p>• Wajib diisi setiap ada aktivitas <strong>Barang Masuk</strong>, <strong>Barang Keluar</strong>, maupun <strong>Pengisian / Pengambilan Solar (Baby Tank)</strong>.</p>
+            <p>• <strong>Barang Keluar WAJIB memiliki Surat Jalan / Gate Pass / Izin PIC.</strong> Jika tidak ada dokumen sah, tahan di gerbang dan laporkan ke Supervisor.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="formGoods" class="space-y-5" novalidate>
+
+        <!-- BAGIAN A: WAKTU, AKTIVITAS & PETUGAS PEMERIKSA -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#0f2942] text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-sm sm:text-base">A. WAKTU KEJADIAN, JENIS AKTIVITAS & PETUGAS PEMERIKSA</h3>
+              <p class="text-xs text-slate-300">Pilih kategori keluar/masuk barang dan pastikan nama petugas pemeriksa sesuai.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-200 text-xs font-bold shrink-0">Gate Control</span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Kejadian <span class="text-red-500">*</span></label>
+                <input type="date" name="gTanggal" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs font-bold text-slate-700">Jam Kejadian <span class="text-red-500">*</span></label>
+                  <button type="button" onclick="refreshSingleTime('#formGoods input[name=gJam]')" class="text-[11px] font-bold text-[#1F4E78] hover:underline cursor-pointer">Jam Sekarang</button>
+                </div>
+                <input type="time" name="gJam" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Aktivitas <span class="text-red-500">*</span></label>
+                <select name="gAktivitas" id="gAktivitasSelect" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold bg-white">
+                  <option value="📥 Barang Masuk (Inbound)">📥 Barang Masuk (Inbound)</option>
+                  <option value="📤 Barang Keluar (Outbound)">📤 Barang Keluar (Outbound)</option>
+                  <option value="⛽ Pengisian / Pengambilan Solar (Baby Tank)">⛽ Pengisian / Pengambilan Solar (Baby Tank)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Kotak Khusus Solar Baby Tank (muncul otomatis jika memilih aktivitas solar) -->
+            <div id="goodsSolarBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold text-amber-950 mb-1">Arah Transaksi Solar <span class="text-red-600">*</span></label>
+                <select name="gArahSolar" class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm">
+                  <option value="Pengambilan Solar dari Baby Tank (Keluar)">Pengambilan Solar dari Baby Tank (Keluar)</option>
+                  <option value="Pengisian / Refill Solar ke Baby Tank (Masuk)">Pengisian / Refill Solar ke Baby Tank (Masuk)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-amber-950 mb-1">Volume Solar Keluar / Masuk (Liter) <span class="text-red-600">*</span></label>
+                <div class="relative">
+                  <input type="number" name="gLiterSolar" min="0" step="any" placeholder="Contoh: 200"
+                    class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 pr-14 text-sm font-bold" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">LITER</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pemeriksa 1 (On Duty) <span class="text-red-500">*</span></label>
+                <input type="text" name="gPetugas1" id="gPetugas1" required placeholder="Nama petugas 1"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pemeriksa 2 (On Duty) <span class="text-red-500">*</span></label>
+                <input type="text" name="gPetugas2" id="gPetugas2" required placeholder="Nama petugas 2"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN B: IDENTITAS KENDARAAN, DOKUMEN & RINCIAN BARANG -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#0f2942] text-white px-5 py-3.5">
+            <h3 class="font-bold text-sm sm:text-base">B. IDENTITAS KENDARAAN, SURAT JALAN & RINCIAN BARANG</h3>
+            <p class="text-xs text-slate-300">Periksa kesesuaian fisik muatan dengan surat jalan / izin PIC sebelum membuka gerbang.</p>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Driver / Pembawa Barang <span class="text-red-500">*</span></label>
+                <input type="text" name="gPembawa" required placeholder="Contoh: Budi Santoso"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Perusahaan / Asal / Tujuan <span class="text-red-500">*</span></label>
+                <input type="text" name="gPerusahaan" required placeholder="Contoh: Internal OMSS / PT. Supplier"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">No. Polisi & Jenis Kendaraan <span class="text-red-500">*</span></label>
+                <input type="text" name="gKendaraan" required placeholder="Contoh: BM 8890 XY — Pickup / Truk"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Nomor Surat Jalan / Gate Pass / Memo Izin <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="gNoSuratJalan" id="gNoSuratJalan" required placeholder="Contoh: SJ/BKP/XII/045 (atau 'Tidak Ada' jika ditahan)"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Nama Pemberi Izin (PIC Logistik / Supervisor / HSE) <span class="text-red-500">*</span>
+                </label>
+                <input type="text" name="gPemberiIzin" required placeholder="Contoh: Bpk. Andi (Logistik) / Supervisor"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Rincian Nama Barang & Jumlah Fisik <span class="text-red-500">*</span></label>
+              <textarea name="gRincianBarang" rows="3" required
+                placeholder="Tuliskan nama barang dan jumlah hasil hitungan fisik security. Contoh: 2 Unit Ban Luar 1000-20 & 1 Drum Oli"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN C: BUKTI FOTO & KEPUTUSAN VALIDASI SECURITY -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#0f2942] text-white px-5 py-3.5">
+            <h3 class="font-bold text-sm sm:text-base">C. BUKTI FOTO DOKUMEN & FISIK BARANG SERTA KEPUTUSAN</h3>
+            <p class="text-xs text-slate-300">Ambil foto Surat Jalan, fisik muatan, dan plat nomor kendaraan di gerbang.</p>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Upload Foto Bukti Barang -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs sm:text-sm font-bold text-slate-800">
+                  📸 Foto Bukti Surat Jalan, Fisik Barang & Plat Nomor (Maks. 20 Foto) <span class="text-red-600">*</span>
+                </label>
+                <span id="goods-foto-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  0 / 20 Foto
+                </span>
+              </div>
+
+              <input type="file" id="goods-camera-input" accept="image/*" capture="environment" class="hidden" />
+              <input type="file" id="goods-gallery-input" accept="image/*" multiple class="hidden" />
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="triggerPhotoPicker('goods-camera-input')"
+                  class="px-3.5 py-3 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                  </svg>
+                  <span>+ Kamera</span>
+                </button>
+                <button type="button" onclick="triggerPhotoPicker('goods-gallery-input')"
+                  class="px-3.5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                  <svg class="w-4 h-4 text-[#1F4E78] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                  </svg>
+                  <span>+ Galeri (Multi)</span>
+                </button>
+              </div>
+
+              <div id="goods-foto-preview-box" class="hidden rounded-xl border border-emerald-300 bg-emerald-50/70 p-2.5 space-y-2">
+                <div id="goods-foto-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-emerald-200/80">
+                  <span id="goods-foto-meta" class="text-emerald-900 font-semibold truncate">0 foto siap diunggah</span>
+                  <button type="button" onclick="clearSelectedPhoto('goods')"
+                    class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold shrink-0 cursor-pointer">
+                    Hapus Semua
+                  </button>
+                </div>
+              </div>
+
+              <details class="text-xs text-slate-600">
+                <summary class="cursor-pointer font-semibold text-[#1F4E78] hover:underline select-none">
+                  Atau tempel link Google Drive / Google Photos manual
+                </summary>
+                <input type="url" id="goods-foto-manual"
+                  placeholder="https://drive.google.com/... atau Google Photos"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs mt-1.5" />
+              </details>
+            </div>
+
+            <!-- Keputusan Validasi -->
+            <div id="goodsDecisionBox" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+              <label class="block text-xs font-extrabold text-slate-800 uppercase">Keputusan / Status Validasi Security <span class="text-red-600">*</span></label>
+              <select name="gKeputusan" id="gKeputusanSelect" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold">
+                <option value="✅ Diizinkan — Dokumen & Fisik Barang Sesuai">✅ Diizinkan — Dokumen & Fisik Barang Sesuai</option>
+                <option value="⚠️ Ditahan / Ditolak — Tanpa Surat Jalan / Jumlah Tidak Sesuai">⚠️ Ditahan / Ditolak — Tanpa Surat Jalan / Jumlah Tidak Sesuai</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Tambahan Gate Control</label>
+              <textarea name="gCatatan" rows="2" placeholder="Contoh: Barang diterima oleh staf gudang / Kendaraan ditahan menunggu konfirmasi Supervisor."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+            </div>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" name="gKonfirmasi" required class="mt-0.5 w-4 h-4 rounded text-[#1F4E78]" />
+              <span class="text-xs sm:text-sm text-slate-800">
+                Kami telah memeriksa kesesuaian fisik barang dengan dokumen izin, mencatatnya di <strong>Buku Ekspedisi / Gate Log Pos</strong>, dan melampirkan foto bukti. <span class="text-red-500 font-bold">*</span>
+              </span>
+            </label>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+              <button type="button" onclick="openResetConfirmModal('formGoods', 'goods')"
+                class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm border border-slate-300 transition cursor-pointer">
+                Reset Form Barang
+              </button>
+              <button type="submit" id="btnSubmitGoods"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm shadow-lg shadow-indigo-700/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                <span>Kirim Log Keluar-Masuk Barang</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: AUDIT LOG & RIWAYAT (ADMIN)                               -->
     <!-- ================================================================ -->
     <section id="tab-audit" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">Audit Log Serah Terima & Patroli</h2>
+            <h2 class="text-base font-extrabold text-slate-900">Audit Log Serah Terima, Patroli & Gate Barang</h2>
             <p class="text-xs text-slate-500">Menampilkan riwayat laporan terbaru dari Google Sheet maupun penyimpanan perangkat.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="auditFilterType" onchange="renderAuditLogs()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-bold bg-white">
               <option value="all">Semua Aktivitas</option>
-              <option value="handover">Serah Terima Shift</option>
-              <option value="patrol">Patroli Rutin</option>
+              <option value="handover">1. Serah Terima Shift</option>
+              <option value="patrol">2. Patroli Rutin</option>
+              <option value="barang">3. Keluar-Masuk Barang</option>
             </select>
             <button type="button" onclick="exportLogsToCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
               Ekspor CSV
@@ -754,7 +997,7 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- TAB 4: INTEGRASI & SETUP GOOGLE SHEET (ADMIN)                    -->
+    <!-- TAB 5: INTEGRASI & SETUP GOOGLE SHEET (ADMIN)                    -->
     <!-- ================================================================ -->
     <section id="tab-setup" class="hidden space-y-5">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
@@ -780,7 +1023,7 @@
 
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <h2 class="text-base font-extrabold text-slate-900">2. Link Khusus Petugas (Tanpa Menu Admin)</h2>
-        <p class="text-xs text-slate-600">Bagikan link dengan akhiran <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">?mode=petugas</code> kepada petugas security agar mereka hanya melihat <strong>Form Serah Terima Shift</strong> dan <strong>Form Patroli Rutin</strong>.</p>
+        <p class="text-xs text-slate-600">Bagikan link dengan akhiran <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold">?mode=petugas</code> kepada petugas security agar mereka melihat ke-3 formulir operasional: <strong>Serah Terima Shift</strong>, <strong>Patroli Rutin</strong>, dan <strong>Log Keluar-Masuk Barang</strong>.</p>
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="petugasShareLink" readonly class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-mono" />
           <button type="button" onclick="copyPetugasLink()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
@@ -789,18 +1032,18 @@
         </div>
       </div>
 
-      <!-- Kode Apps Script untuk Upload Foto ke Google Drive + Tab SETTINGS -->
+      <!-- Kode Lengkap Apps Script untuk Gate Control (LOG_BARANG), Foto Drive & Auto-Hapus 30 Hari -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">3. Kode Google Apps Script (Simpan Foto Kamera ke Drive + Tab SETTINGS)</h2>
-            <p class="text-xs text-slate-600">Pastikan kode ini terpasang di <code class="font-bold">Code.gs</code> dan sudah di-Deploy sebagai <strong>New version</strong>.</p>
+            <h2 class="text-base font-extrabold text-slate-900">3. Kode Google Apps Script (Support Tab LOG_BARANG + Foto Drive + Auto-Hapus 30 Hari)</h2>
+            <p class="text-xs text-slate-600">Tempelkan ke <code class="font-bold">Code.gs</code>, lalu klik <strong>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</strong>.</p>
           </div>
           <button type="button" onclick="copyAppsScriptCode()" class="px-4 py-2 rounded-xl bg-[#1F4E78] hover:bg-[#163857] text-white text-xs font-bold cursor-pointer">
             Salin Kode Apps Script
           </button>
         </div>
-        <textarea id="appsScriptSnippet" readonly rows="10" class="w-full rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 p-3.5 text-xs font-mono leading-relaxed"></textarea>
+        <textarea id="appsScriptSnippet" readonly rows="14" class="w-full rounded-xl border border-slate-300 bg-slate-900 text-emerald-300 p-3.5 text-xs font-mono leading-relaxed"></textarea>
       </div>
     </section>
 
@@ -809,7 +1052,7 @@
   <!-- ==================== FOOTER ==================== -->
   <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-8">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>Sistem Serah Terima & Patroli Security • <strong id="ftrSubjudul">BKP YARD SP. PERAWANG — OMSS PROJECT</strong></span>
+      <span>Sistem Serah Terima, Patroli & Gate Control • <strong id="ftrSubjudul">BKP YARD SP. PERAWANG — OMSS PROJECT</strong></span>
       <span>Vendor: <strong id="ftrVendor">PT. DUTA PENGAMANAN RIAU (PT. DPR)</strong></span>
     </div>
   </footer>
@@ -840,9 +1083,9 @@
     // URL Deployment Google Apps Script (/exec)
     const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzMBmXU4J27nX-QehF4ZfaIqacW-OkjM0dU2NYMt72LzbVwAd6Cu9Bgcr7DRZ0Pw0wbow/exec";
 
-    const STORAGE_KEY_RECORDS  = "bkp_yard_records_v4";
-    const STORAGE_KEY_WEBHOOK  = "bkp_yard_webhook_v4";
-    const STORAGE_KEY_SETTINGS = "bkp_yard_settings_v4";
+    const STORAGE_KEY_RECORDS  = "bkp_yard_records_v5";
+    const STORAGE_KEY_WEBHOOK  = "bkp_yard_webhook_v5";
+    const STORAGE_KEY_SETTINGS = "bkp_yard_settings_v5";
 
     const DEFAULT_SETTINGS = {
       JUDUL_HEADER: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
@@ -901,11 +1144,13 @@
 
     const uploadedPhotos = {
       handover: [],
-      patrol: []
+      patrol: [],
+      goods: []
     };
     const MAX_PHOTOS_PER_REPORT = 20;
 
     let autoRefreshTimer = null;
+    let pendingResetTarget = { formId: "formHandover", photoKey: "handover" };
 
     // ==================== INITIALIZATION ====================
     document.addEventListener("DOMContentLoaded", () => {
@@ -945,15 +1190,28 @@
       const dateStr = `${yyyy}-${mm}-${dd}`;
       const timeStr = `${hh}:${min}`;
 
-      const hoTgl = document.querySelector('#formHandover input[name="tanggal"]');
-      const hoJam = document.querySelector('#formHandover input[name="jam"]');
-      const pTgl  = document.querySelector('#formPatrol input[name="pTanggal"]');
-      const pJam  = document.querySelector('#formPatrol input[name="pJam"]');
+      const setIfEmpty = (sel, val) => {
+        const el = document.querySelector(sel);
+        if (el && !el.value) el.value = val;
+      };
 
-      if (hoTgl && !hoTgl.value) hoTgl.value = dateStr;
-      if (hoJam && !hoJam.value) hoJam.value = timeStr;
-      if (pTgl && !pTgl.value)   pTgl.value  = dateStr;
-      if (pJam && !pJam.value)   pJam.value  = timeStr;
+      setIfEmpty('#formHandover input[name="tanggal"]', dateStr);
+      setIfEmpty('#formHandover input[name="jam"]', timeStr);
+      setIfEmpty('#formPatrol input[name="pTanggal"]', dateStr);
+      setIfEmpty('#formPatrol input[name="pJam"]', timeStr);
+      setIfEmpty('#formGoods input[name="gTanggal"]', dateStr);
+      setIfEmpty('#formGoods input[name="gJam"]', timeStr);
+    }
+
+    function refreshSingleTime(selector) {
+      const now = new Date();
+      const hh  = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      const el  = document.querySelector(selector);
+      if (el) {
+        el.value = `${hh}:${min}`;
+        showToast(`🕒 Jam diperbarui ke ${hh}:${min}`);
+      }
     }
 
     function renderStandardAreas() {
@@ -1045,16 +1303,15 @@
       bindFileInput("handover-gallery-input", "handover");
       bindFileInput("patrol-camera-input", "patrol");
       bindFileInput("patrol-gallery-input", "patrol");
+      bindFileInput("goods-camera-input", "goods");
+      bindFileInput("goods-gallery-input", "goods");
 
-      const hoManual = document.getElementById("handover-foto-manual");
-      if (hoManual) {
-        hoManual.addEventListener("input", () => renderPhotoPreviews("handover"));
-      }
-
-      const ptManual = document.getElementById("patrol-foto-manual");
-      if (ptManual) {
-        ptManual.addEventListener("input", () => renderPhotoPreviews("patrol"));
-      }
+      ["handover", "patrol", "goods"].forEach(key => {
+        const manualEl = document.getElementById(`${key}-foto-manual`);
+        if (manualEl) {
+          manualEl.addEventListener("input", () => renderPhotoPreviews(key));
+        }
+      });
     }
 
     function renderPhotoPreviews(targetKey) {
@@ -1151,7 +1408,6 @@
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, w, h);
 
-            // Stempel waktu + nomor urut foto di pojok kanan bawah
             const now = new Date();
             const pad = n => String(n).padStart(2, "0");
             const stamp = `BKP YARD • ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} • #${photoIndex}`;
@@ -1169,7 +1425,7 @@
 
             const base64 = canvas.toDataURL("image/jpeg", 0.72);
             const sizeKB = Math.round((base64.length * 3) / 4 / 1024);
-            const prefix = targetKey === "handover" ? "SerahTerima" : "Patroli";
+            const prefix = targetKey === "handover" ? "SerahTerima" : targetKey === "patrol" ? "Patroli" : "LogBarang";
             const fileName = `${prefix}_Foto${photoIndex}_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
 
             resolve({ base64, fileName, sizeKB });
@@ -1188,7 +1444,7 @@
         const recs = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS));
         if (Array.isArray(recs) && recs.length) {
           appState.logs = recs;
-          const latestShift = recs.find(r => r.tipe !== "patrol");
+          const latestShift = recs.find(r => r.tipe === "serah_terima" || (!r.tipe && r.keluar1));
           if (latestShift) {
             appState.onDuty = {
               masuk1: latestShift.masuk1 || "-",
@@ -1229,16 +1485,21 @@
       document.getElementById("hdrShiftAktif").textContent = d.jenis || "-";
       document.getElementById("hdrWaktuDuty").textContent  = d.waktu || "-";
 
-      const p1 = document.getElementById("pPetugas1");
-      const p2 = document.getElementById("pPetugas2");
-      if (p1 && (!p1.value || p1.dataset.autofilled === "true") && d.masuk1 && d.masuk1 !== "-") {
-        p1.value = d.masuk1;
-        p1.dataset.autofilled = "true";
-      }
-      if (p2 && (!p2.value || p2.dataset.autofilled === "true") && d.masuk2 && d.masuk2 !== "-") {
-        p2.value = d.masuk2;
-        p2.dataset.autofilled = "true";
-      }
+      const fillPair = (id1, id2) => {
+        const el1 = document.getElementById(id1);
+        const el2 = document.getElementById(id2);
+        if (el1 && (!el1.value || el1.dataset.autofilled === "true") && d.masuk1 && d.masuk1 !== "-") {
+          el1.value = d.masuk1;
+          el1.dataset.autofilled = "true";
+        }
+        if (el2 && (!el2.value || el2.dataset.autofilled === "true") && d.masuk2 && d.masuk2 !== "-") {
+          el2.value = d.masuk2;
+          el2.dataset.autofilled = "true";
+        }
+      };
+
+      fillPair("pPetugas1", "pPetugas2");
+      fillPair("gPetugas1", "gPetugas2");
     }
 
     function updateVolumeDeltaBox() {
@@ -1265,7 +1526,7 @@
       const diff = curVal - prevVol;
       if (diff < -10) {
         box.className = "mt-3 text-xs p-2.5 rounded-lg bg-red-50 text-red-800 border border-red-200 font-semibold";
-        box.innerHTML = `⚠️ Terdeteksi penyusutan <strong>${Math.abs(diff)} Liter</strong> dibanding catatan terakhir (${prevVol} L). Pastikan dicatat di bagian Catatan!`;
+        box.innerHTML = `⚠️ Terdeteksi penyusutan <strong>${Math.abs(diff)} Liter</strong> dibanding catatan terakhir (${prevVol} L). Pastikan dicatat di bagian Catatan atau Log Barang!`;
       } else {
         box.className = "mt-3 text-xs p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200";
         box.innerHTML = `✅ Selisih volume: <strong>${diff >= 0 ? "+" + diff : diff} Liter</strong> dari catatan terakhir (${prevVol} L).`;
@@ -1370,6 +1631,7 @@
 
     // ==================== FORM LISTENERS & VALIDATION ====================
     function setupFormListeners() {
+      // Tab 1: CCTV Contingency toggle
       const cctvSel = document.getElementById("hoCctvSelect");
       cctvSel.addEventListener("change", () => {
         const box = document.getElementById("cctvContingencyBox");
@@ -1381,7 +1643,28 @@
       document.getElementById("formHandover").addEventListener("input", updateHandoverProgress);
       document.getElementById("formHandover").addEventListener("change", updateHandoverProgress);
       document.getElementById("formHandover").addEventListener("submit", handleHandoverSubmit);
+
+      // Tab 2: Patrol Submit
       document.getElementById("formPatrol").addEventListener("submit", handlePatrolSubmit);
+
+      // Tab 3: Gate Barang dynamic UI & Submit
+      const gAktSel = document.getElementById("gAktivitasSelect");
+      gAktSel.addEventListener("change", () => {
+        const solarBox = document.getElementById("goodsSolarBox");
+        solarBox.classList.toggle("hidden", !gAktSel.value.includes("Solar"));
+      });
+
+      const gKepSel = document.getElementById("gKeputusanSelect");
+      gKepSel.addEventListener("change", () => {
+        const box = document.getElementById("goodsDecisionBox");
+        if (gKepSel.value.includes("Ditahan")) {
+          box.className = "p-4 rounded-xl border-2 border-red-300 bg-red-50 space-y-3";
+        } else {
+          box.className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3";
+        }
+      });
+
+      document.getElementById("formGoods").addEventListener("submit", handleGoodsSubmit);
     }
 
     function updateHandoverProgress() {
@@ -1567,6 +1850,82 @@
       btn.innerHTML = `<span>Kirim Laporan Patroli Rutin</span>`;
     }
 
+    async function handleGoodsSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const fd   = new FormData(form);
+
+      const manualGoodsFoto      = (document.getElementById("goods-foto-manual")?.value || "").trim();
+      const photoList            = uploadedPhotos.goods;
+      const hasUploadedGoodsFoto = photoList.length > 0;
+      const fotoDisplay          = hasUploadedGoodsFoto
+        ? `📷 ${photoList.length} Foto Kamera/Galeri (${photoList.map(p => p.fileName).join(", ")})`
+        : manualGoodsFoto;
+
+      const aktivitas  = fd.get("gAktivitas");
+      const isSolar    = aktivitas.includes("Solar");
+      const literSolar = (fd.get("gLiterSolar") || "").trim();
+      const arahSolar  = fd.get("gArahSolar") || "";
+
+      if (isSolar && !literSolar) {
+        showToast("⚠️ Isi jumlah Volume Solar (Liter) untuk transaksi Baby Tank.");
+        return;
+      }
+
+      const payload = {
+        tipe: "barang",
+        tanggal: fd.get("gTanggal"),
+        jam: fd.get("gJam"),
+        jenis: aktivitas,
+        arahSolar: isSolar ? arahSolar : "",
+        literSolar: isSolar ? literSolar : "",
+        masuk1: (fd.get("gPetugas1") || "").trim(),
+        masuk2: (fd.get("gPetugas2") || "").trim(),
+        pembawa: (fd.get("gPembawa") || "").trim(),
+        perusahaan: (fd.get("gPerusahaan") || "").trim(),
+        kendaraan: (fd.get("gKendaraan") || "").trim(),
+        noSuratJalan: (fd.get("gNoSuratJalan") || "").trim(),
+        pemberiIzin: (fd.get("gPemberiIzin") || "").trim(),
+        rincianBarang: (fd.get("gRincianBarang") || "").trim(),
+        keputusan: fd.get("gKeputusan"),
+        catatan: (fd.get("gCatatan") || "").trim(),
+        foto: fotoDisplay,
+        photos: photoList.map(p => ({ base64: p.base64, fileName: p.fileName })),
+        fotoBase64: hasUploadedGoodsFoto ? photoList[0].base64 : "",
+        fotoFileName: hasUploadedGoodsFoto ? photoList[0].fileName : "",
+        konfirmasi: !!fd.get("gKonfirmasi")
+      };
+
+      if (!payload.tanggal || !payload.jam || !payload.masuk1 || !payload.masuk2 || !payload.pembawa || !payload.kendaraan || !payload.noSuratJalan || !payload.pemberiIzin || !payload.rincianBarang) {
+        showToast("⚠️ Lengkapi identitas driver, kendaraan, nomor surat jalan, PIC pemberi izin, dan rincian barang.");
+        return;
+      }
+      if (!hasUploadedGoodsFoto && !manualGoodsFoto) {
+        showToast("⚠️ Foto bukti surat jalan & fisik barang wajib diambil dari kamera/galeri atau diisi link-nya.");
+        return;
+      }
+      if (!payload.konfirmasi) {
+        showToast("⚠️ Centang konfirmasi pencatatan di Buku Ekspedisi / Gate Log Pos.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmitGoods");
+      btn.disabled  = true;
+      btn.innerHTML = `<span>Mengunggah ${photoList.length || 1} Foto & Log Barang...</span>`;
+
+      await postToBackend(payload, () => {
+        form.reset();
+        document.getElementById("goodsSolarBox").classList.add("hidden");
+        document.getElementById("goodsDecisionBox").className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3";
+        clearSelectedPhoto("goods");
+        prefillDateTime();
+        applyOnDutyToUI();
+      });
+
+      btn.disabled  = false;
+      btn.innerHTML = `<span>Kirim Log Keluar-Masuk Barang</span>`;
+    }
+
     async function postToBackend(payload, onSuccessReset) {
       const nowStr   = new Date().toLocaleString("id-ID");
       const copySafe = { ...payload };
@@ -1574,7 +1933,7 @@
       delete copySafe.photos;
 
       const allText  = JSON.stringify(copySafe);
-      const hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(allText);
+      const hasIssue = /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam|Ditahan|Ditolak/i.test(allText);
 
       const localEntry = {
         ...copySafe,
@@ -1610,7 +1969,7 @@
 
     // ==================== TABS, AUDIT LOG, CSV & ADMIN SETTINGS ====================
     function switchTab(tabId) {
-      ["tab-handover", "tab-patrol", "tab-audit", "tab-setup"].forEach(id => {
+      ["tab-handover", "tab-patrol", "tab-goods", "tab-audit", "tab-setup"].forEach(id => {
         const sec = document.getElementById(id);
         const btn = document.getElementById("btn-" + id);
         if (sec) sec.classList.toggle("hidden", id !== tabId);
@@ -1626,8 +1985,9 @@
       const list   = document.getElementById("auditLogList");
       const filter = document.getElementById("auditFilterType").value;
       const items  = appState.logs.filter(item => {
-        if (filter === "handover") return item.tipe !== "patrol";
+        if (filter === "handover") return item.tipe !== "patrol" && item.tipe !== "barang";
         if (filter === "patrol") return item.tipe === "patrol";
+        if (filter === "barang") return item.tipe === "barang";
         return true;
       });
 
@@ -1638,22 +1998,42 @@
 
       list.innerHTML = items.map(item => {
         const isPatrol = item.tipe === "patrol";
-        const isWarn   = (item.status || "").includes("PERHATIAN");
+        const isBarang = item.tipe === "barang";
+        const isWarn   = (item.status || "").includes("PERHATIAN") || (item.keputusan || "").includes("Ditahan");
         const urls     = (item.foto || "").match(/https?:\/\/[^\s,]+/g) || [];
         const fotoHtml = urls.length
           ? urls.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-[#1F4E78] font-semibold underline">Foto #${i + 1} ↗</a>`).join(" • ")
           : `<span>Bukti: <strong>${item.foto || "-"}</strong></span>`;
-        return `
-          <div class="p-4 rounded-xl border ${isWarn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/50"} space-y-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase ${isPatrol ? "bg-sky-100 text-sky-800" : "bg-[#0f2942] text-white"}">
-                  ${isPatrol ? "⏱ Patroli Rutin" : "🔁 Serah Terima Shift"}
-                </span>
-                <span class="text-xs font-bold text-slate-700">${item.tanggal || "-"} • ${item.jam || "-"}</span>
-              </div>
-              <span class="text-xs font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN"}</span>
+
+        const badgeClass = isBarang
+          ? "bg-indigo-100 text-indigo-900"
+          : isPatrol
+            ? "bg-sky-100 text-sky-800"
+            : "bg-[#0f2942] text-white";
+        const badgeLabel = isBarang
+          ? `📦 ${item.jenis || "Log Barang"}`
+          : isPatrol
+            ? "⏱ Patroli Rutin"
+            : "🔁 Serah Terima Shift";
+
+        const detailHtml = isBarang
+          ? `
+            <div class="text-xs text-slate-700">
+              <strong>Kendaraan & Pembawa:</strong> ${item.kendaraan || "-"} • ${item.pembawa || "-"} (${item.perusahaan || "-"})
             </div>
+            <div class="text-xs text-slate-700">
+              <strong>No. SJ/Izin:</strong> <span class="font-mono">${item.noSuratJalan || "-"}</span> • <strong>PIC:</strong> ${item.pemberiIzin || "-"}
+              ${item.literSolar ? ` • <strong>Solar:</strong> ${item.literSolar} L (${item.arahSolar || ""})` : ""}
+            </div>
+            <div class="text-xs text-slate-800 bg-white/80 p-2 rounded-lg border border-slate-200">
+              <strong>Barang:</strong> ${item.rincianBarang || "-"}
+            </div>
+            <div class="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
+              <span>Pemeriksa: <strong>${item.masuk1 || "-"} ${item.masuk2 ? "& " + item.masuk2 : ""}</strong></span>
+              ${fotoHtml}
+            </div>
+          `
+          : `
             <div class="text-xs text-slate-700">
               <strong>Petugas On Duty / Patroli:</strong> ${item.masuk1 || "-"} ${item.masuk2 ? "& " + item.masuk2 : ""}
               ${!isPatrol && item.keluar1 ? `<span class="text-slate-500"> (Keluar: ${item.keluar1}${item.keluar2 ? " & " + item.keluar2 : ""})</span>` : ""}
@@ -1663,6 +2043,20 @@
               <span>Baby Tank: <strong>${item.volume || "-"} L</strong></span>
               ${fotoHtml}
             </div>
+          `;
+
+        return `
+          <div class="p-4 rounded-xl border ${isWarn ? "border-red-200 bg-red-50/40" : "border-slate-200 bg-slate-50/50"} space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase ${badgeClass}">
+                  ${badgeLabel}
+                </span>
+                <span class="text-xs font-bold text-slate-700">${item.tanggal || "-"} • ${item.jam || "-"}</span>
+              </div>
+              <span class="text-xs font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.keputusan || item.status || "✅ AMAN"}</span>
+            </div>
+            ${detailHtml}
             ${item.catatan ? `<div class="text-xs text-slate-600 italic">Catatan: ${item.catatan}</div>` : ""}
           </div>
         `;
@@ -1674,21 +2068,20 @@
         showToast("⚠️ Belum ada data log untuk diekspor.");
         return;
       }
-      const headers = ["Timestamp", "Tipe", "Tanggal", "Jam", "Shift", "Keluar 1", "Keluar 2", "Masuk/Patroli 1", "Masuk/Patroli 2", "CCTV", "Volume (L)", "Foto", "Status", "Catatan"];
+      const headers = ["Timestamp", "Tipe", "Tanggal", "Jam", "Aktivitas/Shift", "Petugas 1", "Petugas 2", "Kendaraan/CCTV", "No SJ / Volume", "Rincian Barang", "Foto", "Status", "Catatan"];
       const rows = appState.logs.map(r => [
         r.timestamp || "-",
-        r.tipe === "patrol" ? "Patroli Rutin" : "Serah Terima Shift",
+        r.tipe === "barang" ? "Log Barang" : r.tipe === "patrol" ? "Patroli Rutin" : "Serah Terima Shift",
         r.tanggal || "-",
         r.jam || "-",
         r.jenis || "-",
-        r.keluar1 || "-",
-        r.keluar2 || "-",
         r.masuk1 || "-",
         r.masuk2 || "-",
-        r.cctv || "-",
-        r.volume || "-",
+        r.tipe === "barang" ? `${r.kendaraan || "-"} (${r.pembawa || "-"})` : (r.cctv || "-"),
+        r.tipe === "barang" ? `SJ: ${r.noSuratJalan || "-"} | PIC: ${r.pemberiIzin || "-"}` : `${r.volume || "-"} L`,
+        (r.rincianBarang || "-").replace(/[\r\n]+/g, " "),
         r.foto || "-",
-        r.status || "-",
+        r.keputusan || r.status || "-",
         (r.catatan || "-").replace(/[\r\n]+/g, " ")
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
 
@@ -1714,7 +2107,7 @@
 
       const gsArea = document.getElementById("appsScriptSnippet");
       if (gsArea) {
-        gsArea.value = `// Helper simpan 1 atau multiple foto kamera ke Google Drive di Code.gs:
+        gsArea.value = `// 1. Helper simpan 1 atau multiple foto kamera ke Google Drive:
 function simpanFotoKeDrive(base64Data, fileName) {
   if (!base64Data || base64Data.indexOf('base64,') === -1) return '';
   var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
@@ -1732,18 +2125,170 @@ function simpanFotoKeDrive(base64Data, fileName) {
   return file.getUrl();
 }
 
-// Di dalam doPost(e), sebelum sheet.appendRow(...):
-var finalFotoUrl = payload.foto || '-';
-if (Array.isArray(payload.photos) && payload.photos.length > 0) {
-  var uploadedUrls = [];
-  payload.photos.forEach(function(p, idx) {
-    var u = simpanFotoKeDrive(p.base64, p.fileName);
-    if (u) uploadedUrls.push('Foto ' + (idx + 1) + ': ' + u);
+// 2. Di dalam doPost(e): proses foto, routing Log Barang (LOG_BARANG) vs Shift/Patroli:
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = getSpreadsheet();
+    var now = new Date();
+    var waktuStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
+
+    // Upload multi-foto ke Google Drive jika ada
+    var finalFotoUrl = payload.foto || '-';
+    if (Array.isArray(payload.photos) && payload.photos.length > 0) {
+      var uploadedUrls = [];
+      payload.photos.forEach(function(p, idx) {
+        var u = simpanFotoKeDrive(p.base64, p.fileName);
+        if (u) uploadedUrls.push('Foto ' + (idx + 1) + ': ' + u);
+      });
+      if (uploadedUrls.length > 0) finalFotoUrl = uploadedUrls.join('\\n');
+    } else if (payload.fotoBase64) {
+      var singleUrl = simpanFotoKeDrive(payload.fotoBase64, payload.fotoFileName);
+      if (singleUrl) finalFotoUrl = singleUrl;
+    }
+
+    // === CABANG A: LOG KELUAR-MASUK BARANG (TAB LOG_BARANG) ===
+    if (payload.tipe === 'barang') {
+      var bSheet = ss.getSheetByName('LOG_BARANG');
+      if (!bSheet) {
+        bSheet = ss.insertSheet('LOG_BARANG');
+        bSheet.appendRow([
+          'Timestamp', 'Tanggal', 'Jam', 'Jenis Aktivitas', 'Petugas Pemeriksa',
+          'Pembawa / Driver', 'Perusahaan / Asal / Tujuan', 'Kendaraan & Nopol',
+          'No. Surat Jalan / Izin', 'Pemberi Izin (PIC)', 'Rincian Barang',
+          'Detail Solar (Liter)', 'Keputusan Validasi', 'Catatan', 'Foto Bukti'
+        ]);
+        bSheet.getRange('A1:O1').setBackground('#1F4E78').setFontColor('#FFFFFF').setFontWeight('bold');
+      }
+
+      var pemeriksa = [payload.masuk1, payload.masuk2].filter(Boolean).join(' & ');
+      var infoSolar = payload.literSolar ? (payload.literSolar + ' L (' + (payload.arahSolar || '-') + ')') : '-';
+
+      bSheet.appendRow([
+        now, payload.tanggal || '-', payload.jam || '-', payload.jenis || '-', pemeriksa,
+        payload.pembawa || '-', payload.perusahaan || '-', payload.kendaraan || '-',
+        payload.noSuratJalan || '-', payload.pemberiIzin || '-', payload.rincianBarang || '-',
+        infoSolar, payload.keputusan || '-', payload.catatan || '-', finalFotoUrl
+      ]);
+
+      // Cek apakah kejadian di jam malam (18:00 - 05:59)
+      var jamNum = Number(String(payload.jam || '12:00').split(':')[0]);
+      var labelMalam = (jamNum >= 18 || jamNum < 6) ? '\\n🚨 *AKTIVITAS JAM MALAM*' : '';
+
+      var pesanBarang =
+        '📦 *LOG KELUAR-MASUK BARANG — BKP YARD*' + labelMalam + '\\n' +
+        '━━━━━━━━━━━━━━━━━━\\n' +
+        '📌 Aktivitas : *' + (payload.jenis || '-') + '*\\n' +
+        '📅 Waktu     : ' + (payload.tanggal || '-') + ' • ' + (payload.jam || '-') + ' WIB\\n' +
+        '👮 Pemeriksa : ' + pemeriksa + '\\n\\n' +
+        '🚚 Kendaraan : ' + (payload.kendaraan || '-') + '\\n' +
+        '👤 Pembawa   : ' + (payload.pembawa || '-') + ' (' + (payload.perusahaan || '-') + ')\\n' +
+        '📄 No. SJ    : ' + (payload.noSuratJalan || '-') + '\\n' +
+        '✅ Pemberi Izin : ' + (payload.pemberiIzin || '-') + '\\n' +
+        (payload.literSolar ? ('⛽ Transaksi Solar : *' + infoSolar + '*\\n') : '') +
+        '\\n📋 *Rincian Barang:*\\n' + (payload.rincianBarang || '-') + '\\n\\n' +
+        '📊 Status    : *' + (payload.keputusan || '-') + '*\\n' +
+        (payload.catatan ? ('📝 Catatan   : ' + payload.catatan + '\\n') : '') +
+        '📸 Foto Bukti:\\n' + finalFotoUrl + '\\n' +
+        '━━━━━━━━━━━━━━━━━━\\n_Notifikasi Otomatis Gate Control BKP Yard_';
+
+      if (CONFIG.KIRIM_WA) kirimWAsemuaTarget(pesanBarang);
+      return jsonResponse({ status: 'success', message: 'Log barang tersimpan & WA terkirim.' });
+    }
+
+    // === CABANG B: SERAH TERIMA SHIFT & PATROLI (Form Responses 1) ===
+    var sheet = ss.getSheetByName('Form Responses 1') || ss.getSheets()[0];
+    var keluarGabung = [payload.keluar1, payload.keluar2].filter(Boolean).join(' & ');
+    var masukGabung  = [payload.masuk1, payload.masuk2].filter(Boolean).join(' & ');
+
+    var rowValues = [
+      now,
+      payload.email || 'webapp-github@bkp.local',
+      payload.tanggal || '-',
+      payload.jam || '-',
+      payload.jenis || '-',
+      keluarGabung || (payload.tipe === 'patrol' ? '[PATROLI RUTIN]' : '-'),
+      masukGabung || '-',
+      payload.cuaca || '-',
+      payload.listrik || '-',
+      payload.cctv || '-',
+      payload.cctvAlasan || '',
+      Array.isArray(payload.cctvSop) ? payload.cctvSop.join(', ') : (payload.cctvSop || ''),
+      Array.isArray(payload.kantor) ? payload.kantor.join(', ') : (payload.kantorPagar || ''),
+      Array.isArray(payload.mess) ? payload.mess.join(', ') : '',
+      Array.isArray(payload.gudangMaterial) ? payload.gudangMaterial.join(', ') : (payload.gudangUnit || ''),
+      Array.isArray(payload.gudangBan) ? payload.gudangBan.join(', ') : '',
+      Array.isArray(payload.kendaraan) ? payload.kendaraan.join(', ') : '',
+      Array.isArray(payload.babyTank) ? payload.babyTank.join(', ') : (payload.babyTankStatus || ''),
+      payload.volume || '-',
+      finalFotoUrl,
+      Array.isArray(payload.pagar) ? payload.pagar.join(', ') : '',
+      payload.kunci || '-',
+      payload.inventaris || '-',
+      payload.jurnal || (payload.jurnalConfirmed ? 'Sudah dicatat di buku jurnal patroli' : '-'),
+      payload.catatan || '-',
+      (payload.pernyataan || payload.jurnalConfirmed) ? 'Ya (Disetujui via Web App)' : '-'
+    ];
+    sheet.appendRow(rowValues);
+
+    var d = {
+      id: 'web_' + now.getTime(),
+      waktu: waktuStr,
+      email: payload.email || 'Web App Petugas',
+      tanggal: payload.tanggal || '-',
+      jam: payload.jam || '-',
+      jenis: payload.jenis || '-',
+      keluar: keluarGabung || (payload.tipe === 'patrol' ? 'Patroli Per Jam' : '-'),
+      masuk: masukGabung || '-',
+      cuaca: payload.cuaca || '-',
+      listrik: payload.listrik || '-',
+      cctv: payload.cctv || '-',
+      volume: payload.volume || '-',
+      foto: finalFotoUrl,
+      jurnal: rowValues[23],
+      invent: rowValues[22],
+      catatan: payload.catatan || '-',
+      masalah: /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(JSON.stringify(rowValues)) ? ['• Ditemukan catatan/masalah pada laporan'] : [],
+      status: /Ada Masalah|Rusak|Kurang|Belum diisi|Tidak lengkap|Mati|Padam/i.test(JSON.stringify(rowValues)) ? '⚠️ PERLU PERHATIAN' : '✅ AMAN / NORMAL'
+    };
+
+    if (CONFIG.KIRIM_WA)    kirimWAsemuaTarget(pesanWA(d));
+    if (CONFIG.KIRIM_EMAIL) kirimEmail(d);
+
+    return jsonResponse({ status: 'success', message: 'Laporan tersimpan & notifikasi terkirim.' });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+// 3. Auto-hapus foto berumur > 30 hari (1 bulan) di Google Drive:
+function hapusFotoLama() {
+  var folderName = 'FOTO BUKTI SECURITY - BKP YARD';
+  var folders = DriveApp.getFoldersByName(folderName);
+  if (!folders.hasNext()) return;
+
+  var maxUmurHari = 30;
+  var batasWaktu = new Date();
+  batasWaktu.setDate(batasWaktu.getDate() - maxUmurHari);
+
+  var files = folders.next().getFiles();
+  var dihapus = 0;
+  while (files.hasNext()) {
+    var file = files.next();
+    if (file.getDateCreated() < batasWaktu) {
+      file.setTrashed(true);
+      dihapus++;
+    }
+  }
+  Logger.log('🧹 ' + dihapus + ' foto berumur > ' + maxUmurHari + ' hari dipindahkan ke Trash.');
+}
+
+function pasangTriggerHapusFotoLama() {
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    if (t.getHandlerFunction() === 'hapusFotoLama') ScriptApp.deleteTrigger(t);
   });
-  if (uploadedUrls.length > 0) finalFotoUrl = uploadedUrls.join('\\n');
-} else if (payload.fotoBase64) {
-  var singleUrl = simpanFotoKeDrive(payload.fotoBase64, payload.fotoFileName);
-  if (singleUrl) finalFotoUrl = singleUrl;
+  ScriptApp.newTrigger('hapusFotoLama').timeBased().everyDays(1).atHour(2).create();
+  Logger.log('✅ Trigger otomatis hapus foto lama aktif setiap hari pukul 02.00 WIB.');
 }`;
       }
     }
@@ -1783,7 +2328,8 @@ if (Array.isArray(payload.photos) && payload.photos.length > 0) {
       copyTextSafely(document.getElementById("appsScriptSnippet"), "✅ Kode Apps Script berhasil disalin!");
     }
 
-    function openResetConfirmModal() {
+    function openResetConfirmModal(formId = "formHandover", photoKey = "handover") {
+      pendingResetTarget = { formId, photoKey };
       document.getElementById("resetConfirmModal").classList.remove("hidden");
     }
 
@@ -1792,9 +2338,15 @@ if (Array.isArray(payload.photos) && payload.photos.length > 0) {
     }
 
     function executeFormReset() {
-      document.getElementById("formHandover").reset();
-      clearSelectedPhoto("handover");
+      const formEl = document.getElementById(pendingResetTarget.formId);
+      if (formEl) formEl.reset();
+      clearSelectedPhoto(pendingResetTarget.photoKey);
+      if (pendingResetTarget.photoKey === "goods") {
+        document.getElementById("goodsSolarBox").classList.add("hidden");
+        document.getElementById("goodsDecisionBox").className = "p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-3";
+      }
       prefillDateTime();
+      applyOnDutyToUI();
       updateHandoverProgress();
       closeResetConfirmModal();
       showToast("✅ Formulir berhasil direset.");
