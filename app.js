@@ -549,59 +549,91 @@ function applyOnDutyToUI() {
   if (hdrDuty2) hdrDuty2.textContent = d2;
   if (hdrShift) hdrShift.textContent = shiftClean;
 
-  // 1. Kumpulkan semua nama petugas unik dari server (On Duty) dan riwayat laporan
   const uniqueNames = new Set();
+  
+  // 1. Ambil dari Master Sheet DAFTAR_PETUGAS (json.officers dari backend)
+  if (appState.daftarPetugas && Array.isArray(appState.daftarPetugas)) {
+    appState.daftarPetugas.forEach(nama => {
+      if (isLikelyPersonName(nama)) uniqueNames.add(nama.trim());
+    });
+  }
+
+  // 2. Tambahkan dari yang sedang On Duty
   if (isLikelyPersonName(d1)) uniqueNames.add(d1);
   if (isLikelyPersonName(d2)) uniqueNames.add(d2);
   
+  // 3. Tambahkan dari Riwayat Laporan
   (appState.logs || []).forEach(item => {
     [item.masuk1, item.masuk2, item.keluar1, item.keluar2, item.petugas1, item.petugas2].forEach(n => {
       if (isLikelyPersonName(n)) uniqueNames.add(n.trim());
     });
   });
+  
   const sortedNames = Array.from(uniqueNames).sort();
 
-  // 2. Fungsi bantuan untuk mengisi otomatis, baik itu <input> maupun <select>
   const setField = (el, defaultName) => {
     if (!el) return;
     
     if (el.tagName === "SELECT") {
       const currentVal = el.value;
-      // Ambil opsi placeholder pertama (misal: "-- Pilih Petugas 1 --")
       const firstOpt = Array.from(el.options).find(o => o.value === "")?.outerHTML || `<option value="">-- Pilih --</option>`;
       
-      // Bersihkan dan masukkan placeholder
       el.innerHTML = firstOpt;
       
-      // Masukkan semua nama sebagai pilihan
       sortedNames.forEach(name => {
         const opt = document.createElement("option");
         opt.value = name;
         opt.textContent = name;
         el.appendChild(opt);
       });
+
+      const addNewOpt = document.createElement("option");
+      addNewOpt.value = "__ADD_NEW__";
+      addNewOpt.textContent = "➕ Tambah Petugas Baru...";
+      addNewOpt.style.fontWeight = "bold";
+      addNewOpt.style.color = "#2563eb";
+      el.appendChild(addNewOpt);
+
+      if (!el._hasAddNewListener) {
+        el.addEventListener("change", (event) => {
+          if (event.target.value === "__ADD_NEW__") {
+            const newName = prompt("Masukkan nama petugas baru:");
+            if (newName && newName.trim() !== "") {
+              const cleanName = newName.trim();
+              let exists = Array.from(event.target.options).find(o => o.value === cleanName);
+              if (!exists) {
+                exists = document.createElement("option");
+                exists.value = cleanName;
+                exists.textContent = cleanName;
+                event.target.insertBefore(exists, addNewOpt);
+              }
+              event.target.value = cleanName;
+            } else {
+              event.target.value = ""; 
+            }
+          }
+        });
+        el._hasAddNewListener = true;
+      }
       
-      // Set nilai default (jika ada)
       if (defaultName && defaultName !== "-") {
         if (!sortedNames.includes(defaultName)) {
           const opt = document.createElement("option");
           opt.value = defaultName;
           opt.textContent = defaultName;
-          el.appendChild(opt);
+          el.insertBefore(opt, addNewOpt);
         }
         el.value = defaultName;
-      } else if (currentVal && currentVal !== "") {
+      } else if (currentVal && currentVal !== "" && currentVal !== "__ADD_NEW__") {
         el.value = currentVal;
       }
     } else {
-      // Jika menggunakan input text biasa
       if (defaultName && defaultName !== "-" && !el.value) {
         el.value = defaultName;
       }
     }
   };
 
-  // 3. Terapkan ke semua kolom petugas di berbagai form
   setField(document.getElementById("pPetugas1"), d1);
   setField(document.getElementById("pPetugas2"), d2);
   setField(document.getElementById("gPetugas1"), d1);
@@ -1874,6 +1906,7 @@ async function syncFromGoogleSheet(manual) {
     catch (parseErr) { throw new Error("Respons bukan JSON valid. Pastikan Deployment 'Anyone' dan tidak ada error sintaks di Code.gs."); }
     if (json.status === "error") throw new Error(json.message || "Apps Script error.");
     if (json.settings) { appState.settings = { ...appState.settings, ...json.settings }; applySettingsToUI(); }
+    if (json.officers) {appState.daftarPetugas = json.officers;  }
     const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
     appState.logs = rawList.map(normalizeIncomingRecord);
     appState.onDuty = resolveLatestOnDuty(json.onDuty, appState.logs, appState.onDuty);
