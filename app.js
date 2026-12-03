@@ -541,15 +541,79 @@ function applySettingsToUI() {
 function applyOnDutyToUI() {
   const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
   const shiftClean = cleanShiftLabel(appState.onDuty.shift, "");
-  document.getElementById("hdrDuty1").textContent = d1;
-  document.getElementById("hdrDuty2").textContent = d2;
-  document.getElementById("hdrShiftAktif").textContent = shiftClean;
-  const p1 = document.getElementById("pPetugas1"), p2 = document.getElementById("pPetugas2");
-  const g1 = document.getElementById("gPetugas1"), g2 = document.getElementById("gPetugas2");
-  if (p1 && d1 !== "-" && !p1.value) p1.value = d1;
-  if (p2 && d2 !== "-" && !p2.value) p2.value = d2;
-  if (g1 && d1 !== "-" && !g1.value) g1.value = d1;
-  if (g2 && d2 !== "-" && !g2.value) g2.value = d2;
+  
+  const hdrDuty1 = document.getElementById("hdrDuty1");
+  const hdrDuty2 = document.getElementById("hdrDuty2");
+  const hdrShift = document.getElementById("hdrShiftAktif");
+  if (hdrDuty1) hdrDuty1.textContent = d1;
+  if (hdrDuty2) hdrDuty2.textContent = d2;
+  if (hdrShift) hdrShift.textContent = shiftClean;
+
+  // 1. Kumpulkan semua nama petugas unik dari server (On Duty) dan riwayat laporan
+  const uniqueNames = new Set();
+  if (isLikelyPersonName(d1)) uniqueNames.add(d1);
+  if (isLikelyPersonName(d2)) uniqueNames.add(d2);
+  
+  (appState.logs || []).forEach(item => {
+    [item.masuk1, item.masuk2, item.keluar1, item.keluar2, item.petugas1, item.petugas2].forEach(n => {
+      if (isLikelyPersonName(n)) uniqueNames.add(n.trim());
+    });
+  });
+  const sortedNames = Array.from(uniqueNames).sort();
+
+  // 2. Fungsi bantuan untuk mengisi otomatis, baik itu <input> maupun <select>
+  const setField = (el, defaultName) => {
+    if (!el) return;
+    
+    if (el.tagName === "SELECT") {
+      const currentVal = el.value;
+      // Ambil opsi placeholder pertama (misal: "-- Pilih Petugas 1 --")
+      const firstOpt = Array.from(el.options).find(o => o.value === "")?.outerHTML || `<option value="">-- Pilih --</option>`;
+      
+      // Bersihkan dan masukkan placeholder
+      el.innerHTML = firstOpt;
+      
+      // Masukkan semua nama sebagai pilihan
+      sortedNames.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        el.appendChild(opt);
+      });
+      
+      // Set nilai default (jika ada)
+      if (defaultName && defaultName !== "-") {
+        if (!sortedNames.includes(defaultName)) {
+          const opt = document.createElement("option");
+          opt.value = defaultName;
+          opt.textContent = defaultName;
+          el.appendChild(opt);
+        }
+        el.value = defaultName;
+      } else if (currentVal && currentVal !== "") {
+        el.value = currentVal;
+      }
+    } else {
+      // Jika menggunakan input text biasa
+      if (defaultName && defaultName !== "-" && !el.value) {
+        el.value = defaultName;
+      }
+    }
+  };
+
+  // 3. Terapkan ke semua kolom petugas di berbagai form
+  setField(document.getElementById("pPetugas1"), d1);
+  setField(document.getElementById("pPetugas2"), d2);
+  setField(document.getElementById("gPetugas1"), d1);
+  setField(document.getElementById("gPetugas2"), d2);
+  
+  const hoForm = document.getElementById("formHandover");
+  if (hoForm) {
+    setField(hoForm.querySelector('[name="masuk1"]'), d1);
+    setField(hoForm.querySelector('[name="masuk2"]'), d2);
+    setField(hoForm.querySelector('[name="keluar1"]'), null);
+    setField(hoForm.querySelector('[name="keluar2"]'), null);
+  }
 }
 
 // ==================== OUTBOX ====================
