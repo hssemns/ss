@@ -1534,25 +1534,10 @@
     }
 
     function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
-      const st = appState.settings || {};
-      const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
-      if (st1 !== "-") {
-        return {
-          duty1: st1,
-          duty2: st2,
-          shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
-          updatedAt: st.ON_DUTY_UPDATED || "-"
-        };
-      }
       if (serverOnDuty) {
         const [sd1, sd2] = splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2);
         if (sd1 !== "-") {
-          return {
-            duty1: sd1,
-            duty2: sd2,
-            shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
-            updatedAt: serverOnDuty.updatedAt || "-"
-          };
+          return { duty1: sd1, duty2: sd2, shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt), updatedAt: serverOnDuty.updatedAt || "-" };
         }
       }
       if (Array.isArray(logs)) {
@@ -1560,58 +1545,44 @@
           const item = logs[i];
           const [ld1, ld2] = splitCombinedNames(item.masuk1 || item.petugas1 || item.keluar1, item.masuk2 || item.petugas2 || item.keluar2);
           if (ld1 !== "-") {
-            return {
-              duty1: ld1,
-              duty2: ld2,
-              shift: cleanShiftLabel(item.jenis, item.jam),
-              updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-"
-            };
+            return { duty1: ld1, duty2: ld2, shift: cleanShiftLabel(item.jenis, item.jam), updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-" };
           }
         }
       }
       if (fallbackOnDuty) {
         const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
         if (fd1 !== "-") {
-          return {
-            duty1: fd1,
-            duty2: fd2,
-            shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt),
-            updatedAt: fallbackOnDuty.updatedAt || "-"
-          };
+          return { duty1: fd1, duty2: fd2, shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt), updatedAt: fallbackOnDuty.updatedAt || "-" };
         }
       }
       return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
     }
 
-    function applyOnDutyToUI() {
-      const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
-      const shiftClean = cleanShiftLabel(appState.onDuty.shift, "");
+    function normalizeIncomingRecord(rec) {
+      const copy = { ...rec };
+      copy.timestamp = copy.timestamp || copy.waktuInput || copy.createdAt || "";
+      copy.tanggal = copy.tanggal || copy.tgl || "";
+      copy.jam = copy.jam || copy.waktu || "";
+      copy.foto = copy.foto || copy.linkFoto || copy.fotoUrl || "";
+      copy.volume = (copy.volume !== undefined && copy.volume !== null && copy.volume !== "") ? copy.volume : (copy.volumeSolar || "");
 
-      document.getElementById("hdrDuty1").textContent = d1;
-      document.getElementById("hdrDuty2").textContent = d2;
-      document.getElementById("hdrShiftAktif").textContent = shiftClean;
+      let [m1, m2] = splitCombinedNames(copy.masuk1 || copy.petugas1 || "", copy.masuk2 || copy.petugas2 || "");
+      const [k1, k2] = splitCombinedNames(copy.keluar1 || "", copy.keluar2 || "");
+      if (m1 === "-" && k1 !== "-") { m1 = k1; m2 = k2; }
 
-      const pairs = [
-        [document.getElementById("hoKeluar1"), d1],
-        [document.getElementById("hoKeluar2"), d2],
-        [document.getElementById("pPetugas1"), d1],
-        [document.getElementById("pPetugas2"), d2],
-        [document.getElementById("gPetugas1"), d1],
-        [document.getElementById("gPetugas2"), d2]
-      ];
+      copy.masuk1 = m1;
+      copy.masuk2 = m2;
+      copy.petugas1 = m1;
+      copy.petugas2 = m2;
+      copy.keluar1 = k1;
+      copy.keluar2 = k2;
 
-      pairs.forEach(([el, val]) => {
-        if (!el) return;
-        if (!el.dataset.boundEdit) {
-          el.dataset.boundEdit = "1";
-          el.addEventListener("change", () => { el.dataset.userEdited = "1"; });
-        }
-        if (!el.dataset.userEdited && val && val !== "-") {
-          setSelectValueSmart(el, val);
-        }
-      });
-
-      updateHandoverProgress();
+      const cleanIso = normalizeIsoDate(copy.tanggal, copy.timestamp);
+      const cleanTm = extractCleanTime(copy.jam, copy.timestamp, copy.tanggal);
+      if (cleanIso) copy.tanggal = cleanIso;
+      copy.jam = cleanTm || "";
+      copy.jenis = cleanShiftLabel(copy.jenis, copy.jam);
+      return copy;
     }
 
     // ==================== STATE CACHE & UI BINDING ====================
