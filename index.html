@@ -1620,7 +1620,7 @@
       document.querySelectorAll(".vendor-short").forEach(el => { el.textContent = st.SINGKATAN_VENDOR || "PT. Security"; });
     }
 
-    function applyOnDutyToUI() {
+   function applyOnDutyToUI() {
       const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
       const shiftClean = cleanShiftLabel(appState.onDuty.shift, "");
 
@@ -1628,20 +1628,26 @@
       document.getElementById("hdrDuty2").textContent = d2;
       document.getElementById("hdrShiftAktif").textContent = shiftClean;
 
-      // Isi otomatis dropdown Petugas Keluar (Serah Terima) & Petugas On Duty (Patroli & Gate)
-      const hoK1 = document.getElementById("hoKeluar1");
-      const hoK2 = document.getElementById("hoKeluar2");
-      const p1 = document.getElementById("pPetugas1");
-      const p2 = document.getElementById("pPetugas2");
-      const g1 = document.getElementById("gPetugas1");
-      const g2 = document.getElementById("gPetugas2");
+      const pairs = [
+        [document.getElementById("hoKeluar1"), d1],
+        [document.getElementById("hoKeluar2"), d2],
+        [document.getElementById("pPetugas1"), d1],
+        [document.getElementById("pPetugas2"), d2],
+        [document.getElementById("gPetugas1"), d1],
+        [document.getElementById("gPetugas2"), d2]
+      ];
 
-      if (hoK1 && !hoK1.value) setSelectValueSmart(hoK1, d1);
-      if (hoK2 && !hoK2.value) setSelectValueSmart(hoK2, d2);
-      if (p1 && !p1.value) setSelectValueSmart(p1, d1);
-      if (p2 && !p2.value) setSelectValueSmart(p2, d2);
-      if (g1 && !g1.value) setSelectValueSmart(g1, d1);
-      if (g2 && !g2.value) setSelectValueSmart(g2, d2);
+      pairs.forEach(([el, val]) => {
+        if (!el) return;
+        if (!el.dataset.boundEdit) {
+          el.dataset.boundEdit = "1";
+          el.addEventListener("change", () => { el.dataset.userEdited = "1"; });
+        }
+        if (!el.dataset.userEdited && val && val !== "-") {
+          setSelectValueSmart(el, val);
+        }
+      });
+
       updateHandoverProgress();
     }
 
