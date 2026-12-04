@@ -332,12 +332,12 @@ function prefillAllDateTimes() {
   const jenisSel = document.querySelector('#formHandover select[name="jenis"]');
   if (jenisSel && !jenisSel.value) {
     const h = now.getHours();
-    jenisSel.value = (h >= 15 || h < 3) ? "Pagi → Malam (18.00)" : "Malam → Pagi (06.00)";
+    jenisSel.value = (h >= 15 || h < 3) ? "Pagi → Malam (19.00)" : "Malam → Pagi (07.00)";
   }
   const pShiftSel = document.querySelector('#formPatrol select[name="pShift"]');
   if (pShiftSel) {
     const h = now.getHours();
-    pShiftSel.value = (h >= 18 || h < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
+    pShiftSel.value = (h >= 18 || h < 6) ? "Shift Malam (19.00 - 07.00)" : "Shift Pagi (07.00 - 19.00)";
   }
 }
 
