@@ -448,23 +448,62 @@ function splitCombinedNames(n1, n2) {
 }
 
 function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
-  if (serverOnDuty) {
-    const [sd1, sd2] = splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2);
-    if (sd1 !== "-") return { duty1: sd1, duty2: sd2, shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt), updatedAt: serverOnDuty.updatedAt || "-" };
-  }
-  if (Array.isArray(logs)) {
-    for (let i = 0; i < logs.length; i++) {
-      const item = logs[i];
-      const [ld1, ld2] = splitCombinedNames(item.masuk1 || item.petugas1 || item.keluar1, item.masuk2 || item.petugas2 || item.keluar2);
-      if (ld1 !== "-") return { duty1: ld1, duty2: ld2, shift: cleanShiftLabel(item.jenis, item.jam), updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-" };
+      const st = appState.settings || {};
+      const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
+      const [sd1, sd2] = serverOnDuty
+        ? splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2)
+        : ["-", "-"];
+
+      if (st1 !== "-") {
+        return {
+          duty1: st1,
+          duty2: st2 !== "-" ? st2 : sd2,
+          shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
+          updatedAt: st.ON_DUTY_UPDATED || "-"
+        };
+      }
+
+      if (sd1 !== "-") {
+        return {
+          duty1: sd1,
+          duty2: sd2,
+          shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
+          updatedAt: serverOnDuty.updatedAt || "-"
+        };
+      }
+
+      if (Array.isArray(logs)) {
+        for (let i = 0; i < logs.length; i++) {
+          const item = logs[i];
+          const [ld1, ld2] = splitCombinedNames(
+            item.masuk1 || item.petugas1 || item.keluar1,
+            item.masuk2 || item.petugas2 || item.keluar2
+          );
+          if (ld1 !== "-") {
+            return {
+              duty1: ld1,
+              duty2: ld2,
+              shift: cleanShiftLabel(item.jenis, item.jam),
+              updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-"
+            };
+          }
+        }
+      }
+
+      if (fallbackOnDuty) {
+        const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
+        if (fd1 !== "-") {
+          return {
+            duty1: fd1,
+            duty2: fd2,
+            shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt),
+            updatedAt: fallbackOnDuty.updatedAt || "-"
+          };
+        }
+      }
+
+      return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
     }
-  }
-  if (fallbackOnDuty) {
-    const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
-    if (fd1 !== "-") return { duty1: fd1, duty2: fd2, shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt), updatedAt: fallbackOnDuty.updatedAt || "-" };
-  }
-  return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
-}
 
 function normalizeIncomingRecord(rec) {
   const copy = { ...rec };
