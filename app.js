@@ -367,14 +367,23 @@ function isAdminSessionValid() {
 function isAdminUnlocked() { return isAdminSessionValid(); }
 
 function updateAdminLockUI() {
-  const unlocked = isAdminUnlocked();
-  const lockAudit = document.getElementById("lockIconAudit");
-  const lockSetup = document.getElementById("lockIconSetup");
-  const btnLock = document.getElementById("btnAdminLockStatus");
-  if (lockAudit) lockAudit.textContent = unlocked ? "🔓" : "🔒";
-  if (lockSetup) lockSetup.textContent = unlocked ? "🔓" : "🔒";
-  if (btnLock) btnLock.classList.toggle("hidden", !unlocked);
-}
+      const unlocked = isAdminUnlocked();
+      const lockAudit = document.getElementById("lockIconAudit");
+      const lockSetup = document.getElementById("lockIconSetup");
+      const btnLock = document.getElementById("btnAdminLockStatus");
+      const adminControls = document.getElementById("adminHeaderControls");
+
+      if (lockAudit) lockAudit.textContent = unlocked ? "🔓" : "🔒";
+      if (lockSetup) lockSetup.textContent = unlocked ? "🔓" : "🔒";
+      if (btnLock) btnLock.classList.toggle("hidden", !unlocked);
+
+      if (adminControls) {
+        const mode = getUrlMode();
+        const showControls = unlocked && mode !== "petugas" && mode !== "dashboard";
+        adminControls.classList.toggle("hidden", !showControls);
+        adminControls.classList.toggle("flex", showControls);
+      }
+    }
 
 function requireAdminAccess(targetTabId) {
   if (isAdminUnlocked()) return true;
