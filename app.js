@@ -94,10 +94,182 @@ async function idbDeletePhoto(key) {
     });
   } catch (e) {}
 }
+// ==================== AUDIO NOTIFICATION & CRITICAL ALERT ENGINE ====================
+    let soundEnabled = localStorage.getItem("bkp_security_sound_enabled") !== "false";
+    let sharedAudioCtx = null;
+    let hasBaselineSync = false;
+    const seenReportSignatures = new Set();
 
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    // Buka kunci audio browser otomatis saat klik pertama di halaman
+    ["click", "touchstart", "keydown"].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (soundEnabled) getAudioContext();
+      }, { once: true, passive: true });
+    });
+
+    function updateSoundButtonUI() {
+      const btn = document.getElementById("btnSoundToggle");
+      const icon = document.getElementById("soundIcon");
+      const label = document.getElementById("soundLabel");
+      if (!btn || !icon || !label) return;
+
+      if (soundEnabled) {
+        btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition";
+        icon.textContent = "🔔";
+        label.textContent = "Suara ON";
+      } else {
+        btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-700/60 hover:bg-slate-700 text-slate-300 border border-slate-500/40 flex items-center gap-1 transition";
+        icon.textContent = "🔕";
+        label.textContent = "Suara OFF";
+      }
+    }
+
+    function toggleSoundAlert() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem("bkp_security_sound_enabled", String(soundEnabled));
+      updateSoundButtonUI();
+      if (soundEnabled) {
+        getAudioContext();
+        playSecuritySound("patrol");
+        showToast("🔔 Notifikasi suara diaktifkan.");
+      } else {
+        showToast("🔕 Notifikasi suara dimatikan.");
+      }
+    }
+
+    function playSecuritySound(mode) {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      if (mode === "alert") {
+        // SIRINE ALERT DARURAT (3x bunyi peringatan naik-turun untuk situasi tidak aman)
+        for (let i = 0; i < 3; i++) {
+          const start = now + i * 0.42;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(880, start);
+          osc.frequency.linearRampToValueAtTime(1180, start + 0.16);
+          osc.frequency.linearRampToValueAtTime(740, start + 0.34);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.37);
+        }
+      } else {
+        // NADA NOTIFIKASI PATROLI / LAPORAN BARU (2 nada lembut & jelas)
+        const notes = [659.25, 880]; // E5 -> A5
+        notes.forEach((freq, idx) => {
+          const start = now + idx * 0.16;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.3);
+        });
+      }
+    }
+
+    function testAlertSounds() {
+      soundEnabled = true;
+      localStorage.setItem("bkp_security_sound_enabled", "true");
+      updateSoundButtonUI();
+      getAudioContext();
+      playSecuritySound("patrol");
+      showToast("🔔 Tes 1/2: Bunyi notifikasi patroli masuk...");
+      setTimeout(() => {
+        playSecuritySound("alert");
+        showToast("🚨 Tes 2/2: Bunyi SIRINE ALERT situasi tidak aman!");
+      }, 1100);
+    }
+
+    function buildLogSignature(item) {
+      return [
+        item.id || "",
+        item.tanggal || "",
+        item.jam || "",
+        item.masuk1 || item.petugas1 || "",
+        item.catatan || ""
+      ].join("|");
+    }
+
+    function isUnsafeReport(item) {
+      const status = String(item.status || "").toUpperCase();
+      const cctv = String(item.cctv || "").toLowerCase();
+      const catatan = String(item.catatan || "").toLowerCase();
+      return status.includes("⚠️")
+        || status.includes("PERHATIAN")
+        || status.includes("DITAHAN")
+        || status.includes("DITOLAK")
+        || (cctv && cctv !== "-" && cctv !== "semua aktif")
+        || catatan.includes("ada masalah");
+    }
+
+    function evaluateIncomingReportsSound(logs) {
+      if (!Array.isArray(logs) || logs.length === 0) return;
+
+      if (!hasBaselineSync) {
+        logs.forEach(item => seenReportSignatures.add(buildLogSignature(item)));
+        hasBaselineSync = true;
+        return;
+      }
+
+      const freshItems = [];
+      logs.forEach(item => {
+        const sig = buildLogSignature(item);
+        if (!seenReportSignatures.has(sig)) {
+          seenReportSignatures.add(sig);
+          freshItems.push(item);
+        }
+      });
+
+      if (freshItems.length === 0) return;
+
+      const unsafeItem = freshItems.find(isUnsafeReport);
+      if (unsafeItem) {
+        playSecuritySound("alert");
+        const petugas = unsafeItem.masuk1 || unsafeItem.petugas1 || "-";
+        showToast(`🚨 ALERT SITUASI TIDAK AMAN! (${petugas} • ${unsafeItem.status || "Perlu Perhatian"})`);
+        return;
+      }
+
+      const patrolItem = freshItems.find(item => classifyLogType(item) === "patrol");
+      const targetItem = patrolItem || freshItems[0];
+      const petugas = targetItem.masuk1 || targetItem.petugas1 || "-";
+      const jenisLabel = patrolItem ? "Laporan Patroli Rutin" : "Laporan Operasional";
+      playSecuritySound("patrol");
+      showToast(`🔔 ${jenisLabel} baru masuk dari ${petugas} (${targetItem.jam || "Baru saja"}).`);
+    }
 // ==================== INIT ====================
 document.addEventListener("DOMContentLoaded", () => {
   startLiveClock();
+  updateSoundButtonUI();
   updateAdminLockUI();
   applyRoleModeIfRequested();
   renderStandardAreas();
@@ -576,6 +748,12 @@ function applySettingsToUI() {
   document.querySelectorAll(".vendor-short").forEach(el => {
     el.textContent = st.SINGKATAN_VENDOR || "PT. Security";
   });
+  const intervalSec = Math.max(15, parseInt(st.AUTO_REFRESH_DETIK, 10) || 30);
+      if (!window.__livePollIntervalSec || window.__livePollIntervalSec !== intervalSec) {
+        window.__livePollIntervalSec = intervalSec;
+        if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+        autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), intervalSec * 1000);
+      }
 }
 function applyOnDutyToUI() {
   const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
@@ -1948,6 +2126,7 @@ async function syncFromGoogleSheet(manual) {
     if (json.officers) {appState.daftarPetugas = json.officers;  }
     const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
     appState.logs = rawList.map(normalizeIncomingRecord);
+    evaluateIncomingReportsSound(appState.logs);
     appState.onDuty = resolveLatestOnDuty(json.onDuty, appState.logs, appState.onDuty);
     applyOnDutyToUI();
     appState.lastError = "";
