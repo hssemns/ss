@@ -123,6 +123,27 @@
               </button>
             </div>
             <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5">
+              <button type="button" onclick="toggleSoundAlert()" id="btnSoundToggle"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition"
+                title="Aktifkan/Matikan Notifikasi Suara">
+                <span id="soundIcon">🔔</span>
+                <span id="soundLabel" class="hidden sm:inline">Suara ON</span>
+              </button>
+              <button type="button" onclick="testAlertSounds()"
+                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition"
+                title="Tes bunyi notifikasi & sirine alert">
+                🔊 Tes
+              </button>
+              <button type="button" onclick="toggleWallboardMode()" id="btnWallboard"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
+                <span class="hidden sm:inline">Layar Penuh</span>
+              </button>
+              <button type="button" onclick="syncFromGoogleSheet(true)" id="btnRefresh"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
+                <span>Refresh</span>
+              </button>
+            </div>
               <button type="button" onclick="toggleWallboardMode()" id="btnWallboard"
                 class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
                 <span class="hidden sm:inline">Layar Penuh</span>
