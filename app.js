@@ -422,10 +422,10 @@ function cleanShiftLabel(rawShift, jamStr) {
   if (!s || s === "-" || s.includes("1899") || s.includes("GMT")) {
     const tm = extractCleanTime(jamStr, rawShift);
     const hr = tm ? parseInt(tm.split(":")[0], 10) : new Date().getHours();
-    return (hr >= 18 || hr < 6) ? "Shift Malam (18.00 - 06.00)" : "Shift Pagi (06.00 - 18.00)";
+    return (hr >= 18 || hr < 6) ? "Shift Malam (19.00 - 07.00)" : "Shift Pagi (07.00 - 19.00)";
   }
-  if (s.includes("Pagi → Malam")) return "Shift Malam (18.00 - 06.00)";
-  if (s.includes("Malam → Pagi")) return "Shift Pagi (06.00 - 18.00)";
+  if (s.includes("Pagi → Malam")) return "Shift Malam (19.00 - 07.00)";
+  if (s.includes("Malam → Pagi")) return "Shift Pagi (07.00 - 19.00)";
   return s;
 }
 
