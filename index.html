@@ -194,7 +194,41 @@
 
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1">
+    
+    <!-- BANNER PENGINGAT PATROLI KELILING (KHUSUS MODE PETUGAS) -->
+    <div id="patrolReminderBanner" class="hidden mb-4 rounded-2xl p-4 shadow-sm border transition-all bg-sky-50 border-sky-300">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div id="patrolReminderIcon" class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0">
+            ⏱️
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="patrolReminderBadge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-sky-600 text-white">
+                JADWAL PATROLI PER JAM
+              </span>
+              <span id="patrolCountdownText" class="text-sm font-mono font-extrabold text-slate-900 tabular-nums">
+                --:--:--
+              </span>
+            </div>
+            <p id="patrolReminderDesc" class="text-xs text-slate-700 font-medium">
+              Menghitung jadwal patroli keliling berikutnya...
+            </p>
+          </div>
+        </div>
 
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnEnablePushNotif" onclick="requestPatrolNotificationPermission()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">
+            🔔 Izinkan Notifikasi HP
+          </button>
+          <button type="button" onclick="switchTab('tab-patrol')"
+            class="px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold shadow transition">
+            Isi Form Patroli →
+          </button>
+        </div>
+      </div>
+    </div>
     <!-- BANNER ANTREAN OFFLINE / PENDING OUTBOX -->
     <div id="outboxBanner" class="hidden mb-5 bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
