@@ -34,6 +34,7 @@ let appState = {
     SUBJUDUL: "BKP YARD SP. PERAWANG — OMSS PROJECT"
   },
   daftarPetugas: [],
+  officerPhotos: {},
   onDuty: { duty1: "-", duty2: "-", shift: "-", updatedAt: "-" },
   logs: [],
   lastError: ""
@@ -783,6 +784,8 @@ function applyOnDutyToUI() {
   if (hdrDuty1) hdrDuty1.textContent = d1;
   if (hdrDuty2) hdrDuty2.textContent = d2;
   if (hdrShift) hdrShift.textContent = shiftClean;
+  renderHeaderAvatar("hdrAvatar1", d1, "1");
+  renderHeaderAvatar("hdrAvatar2", d2, "2");
 
   const uniqueNames = new Set();
   
@@ -2177,6 +2180,9 @@ async function syncFromGoogleSheet(manual) {
     if (json.status === "error") throw new Error(json.message || "Apps Script error.");
     if (json.settings) { appState.settings = { ...appState.settings, ...json.settings }; applySettingsToUI(); }
     if (json.officers) { appState.daftarPetugas = json.officers; }
+    if (json.officerPhotos && typeof json.officerPhotos === "object") {
+    appState.officerPhotos = json.officerPhotos;
+    }
     const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
     appState.logs = rawList.map(normalizeIncomingRecord);
     evaluateIncomingReportsSound(appState.logs);
@@ -2587,5 +2593,53 @@ function handleKpiCardClick(metricType) {
       setTimeout(() => box.classList.remove("ring-2", "ring-red-500"), 1800);
     }
     showToast("🚨 Menampilkan panel Peringatan Dini & Temuan Lapangan.");
+  }
+}
+// ==================== AVATAR PAS FOTO PETUGAS ON DUTY ====================
+function toDriveAvatarThumb(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  const m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  if (m && m[1]) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w160`;
+  return /^https?:\/\//i.test(s) ? s : "";
+}
+
+function getOfficerInitials(name, fallbackNum) {
+  const clean = String(name || "").trim();
+  if (!clean || clean === "-") return fallbackNum;
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function renderHeaderAvatar(elId, personName, fallbackNum) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const key = String(personName || "").trim().toUpperCase();
+  const rawUrl = (appState.officerPhotos && appState.officerPhotos[key]) || "";
+  const thumbUrl = toDriveAvatarThumb(rawUrl);
+  const initials = getOfficerInitials(personName, fallbackNum);
+
+  if (thumbUrl) {
+    el.innerHTML = `<img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(personName)}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${escapeHtml(initials)}'">`;
+  } else {
+    el.textContent = initials;
+  }
+}
+
+function previewDutyPhoto(slot) {
+  const name = slot === 1 ? appState.onDuty.duty1 : appState.onDuty.duty2;
+  const key = String(name || "").trim().toUpperCase();
+  const rawUrl = (appState.officerPhotos && appState.officerPhotos[key]) || "";
+  if (!rawUrl) {
+    showToast(`ℹ️ Pas foto untuk ${name || "personil ini"} belum diunggah di tab DAFTAR_PETUGAS.`);
+    return;
+  }
+  const m = rawUrl.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+  const fullUrl = (m && m[1]) ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` : rawUrl;
+  if (typeof openLightbox === "function") {
+    openLightbox([fullUrl], 0, `Personil On Duty #${slot}: ${name}`, appState.onDuty.shift || "");
+  } else {
+    window.open(sanitizeSafeUrl(rawUrl), "_blank", "noopener");
   }
 }
