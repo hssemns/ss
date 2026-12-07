@@ -1915,13 +1915,7 @@ function renderDashboard() {
   const sevenDaysIso = normalizeIsoDate(sevenDaysAgo.toISOString());
   const catFilter = (document.getElementById("dashCategoryFilter")?.value || "all");
   const searchQ = (document.getElementById("dashSearchInput")?.value || "").trim().toLowerCase();
-  const todayTotal = todayHandover + todayPatrol + todayGoods;
-  document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
-  const goodsHeldToday = logs.filter(l => classifyLogType(l) === "goods" && normalizeIsoDate(l.tanggal, l.timestamp) === todayIso && String(l.status || "").includes("Ditahan")).length;
-  document.getElementById("dashTodayBreakdown").textContent = goodsHeldToday > 0
-    ? `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods} (${goodsHeldToday} Ditahan)`
-    : `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
-  
+   
   let todayHandover = 0, todayPatrol = 0, todayGoods = 0, totalPhotos = 0;
   let alertLogs = [], solarPoints = [];
 
@@ -1972,7 +1966,12 @@ function renderDashboard() {
     deltaEl.textContent = "Menunggu Input";
     deltaEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600";
   }
-
+  const todayTotal = todayHandover + todayPatrol + todayGoods;
+  document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
+  const goodsHeldToday = logs.filter(l => classifyLogType(l) === "goods" && normalizeIsoDate(l.tanggal, l.timestamp) === todayIso && String(l.status || "").includes("Ditahan")).length;
+  document.getElementById("dashTodayBreakdown").textContent = goodsHeldToday > 0
+  ? `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods} (${goodsHeldToday} Ditahan)`
+  : `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
   const nextHour = (new Date().getHours() + 1) % 24;
   const nextPatrolEl = document.getElementById("dashPatrolNext");
   if (nextPatrolEl) nextPatrolEl.textContent = `Target: ${String(nextHour).padStart(2, "0")}:00`;
