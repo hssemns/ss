@@ -2528,3 +2528,64 @@ function renderHourlyPatrolTimeline(logs) {
         : "px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 font-extrabold tabular-nums";
   }
 }
+// ==================== INTERAKSI KLIK KARTU METRIK KPI (DRILL-DOWN) ====================
+function handleKpiCardClick(metricType) {
+  const searchInput = document.getElementById("dashSearchInput");
+  const catFilter = document.getElementById("dashCategoryFilter");
+  const feedEl = document.getElementById("dashRecentFeed");
+  const alertsEl = document.getElementById("dashAlertsList");
+  const chartCanvas = document.getElementById("dashAnalyticsChart");
+
+  if (metricType === "status") {
+    if (searchInput) searchInput.value = "";
+    if (catFilter) catFilter.value = "all";
+    if (typeof setDashDateRange === "function") {
+      setDashDateRange("all");
+    } else {
+      renderDashboard();
+    }
+    if (feedEl) {
+      feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    showToast("📋 Menampilkan seluruh riwayat status keamanan terbaru.");
+    return;
+  }
+
+  if (metricType === "solar") {
+    if (typeof setAnalyticsChartMode === "function") {
+      setAnalyticsChartMode("solar");
+    }
+    if (searchInput) searchInput.value = "";
+    if (catFilter) catFilter.value = "all";
+    if (chartCanvas) {
+      chartCanvas.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    showToast("⛽ Menampilkan grafik tren indikator Baby Tank Solar.");
+    return;
+  }
+
+  if (metricType === "today") {
+    if (searchInput) searchInput.value = "";
+    if (catFilter) catFilter.value = "all";
+    if (typeof setDashDateRange === "function") {
+      setDashDateRange("today");
+    } else {
+      renderDashboard();
+    }
+    if (feedEl) {
+      feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    showToast("📅 Filter aktif: Laporan aktivitas khusus Hari Ini.");
+    return;
+  }
+
+  if (metricType === "alerts") {
+    if (alertsEl) {
+      const box = alertsEl.closest(".bg-white") || alertsEl;
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      box.classList.add("ring-2", "ring-red-500");
+      setTimeout(() => box.classList.remove("ring-2", "ring-red-500"), 1800);
+    }
+    showToast("🚨 Menampilkan panel Peringatan Dini & Temuan Lapangan.");
+  }
+}
