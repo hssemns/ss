@@ -2557,7 +2557,7 @@ function tickPatrolReminder() {
       descEl.textContent = `Silakan laksanakan patroli keliling jam ${pad(curHour)}:00 WIB. Sisa waktu menuju jadwal jam ${pad(nextHour)}:00 WIB.`;
     }
   }
-}
+
 function renderHourlyPatrolTimeline(logs) {
   const stripEl = document.getElementById("dashHourlyPatrolStrip");
   const scoreEl = document.getElementById("dashPatrolComplianceScore");
