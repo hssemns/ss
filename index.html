@@ -49,8 +49,33 @@
       transform: translateY(-2px);
       box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
     }
-    body.wallboard-active { background-color: #0b1320; }
+    body.wallboard-active { background-color: #070d19; color: #f1f5f9; }
     body.wallboard-active main { max-width: 1440px; }
+    body.wallboard-active .bg-white {
+      background-color: #0f172a !important;
+      border-color: #1e293b !important;
+      color: #f8fafc !important;
+    }
+    body.wallboard-active .bg-slate-50,
+    body.wallboard-active .bg-slate-50\/60,
+    body.wallboard-active .bg-slate-50\/80,
+    body.wallboard-active .bg-slate-100 {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    body.wallboard-active .text-slate-900,
+    body.wallboard-active .text-slate-800 { color: #f8fafc !important; }
+    body.wallboard-active .text-slate-700,
+    body.wallboard-active .text-slate-600 { color: #cbd5e1 !important; }
+    body.wallboard-active .text-slate-500,
+    body.wallboard-active .text-slate-400 { color: #94a3b8 !important; }
+    body.wallboard-active input,
+    body.wallboard-active select {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -321,11 +346,33 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">Matriks Kesehatan 7 Zona Vital Yard</h3>
-          <span id="dashZoneLastCheck" class="text-[11px] text-slate-500">Pengecekan fisik terakhir: -</span>
+           <span id="dashZoneLastCheck" class="text-[11px] text-slate-500">Pengecekan fisik terakhir: -</span>
         </div>
         <div id="dashZoneMatrix" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
       </div>
-
+    <!-- TIMELINE KEPATUHAN PATROLI 24 JAM (HOURLY PATROL STRIP) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">
+              Timeline Kepatuhan Patroli 24 Jam (Hari Ini)
+            </h3>
+            <p class="text-[11px] text-slate-500">
+              Pemantauan kedisiplinan patroli per jam (00:00 – 23:00 WIB).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Terlaksana</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 animate-pulse"></span>Jam Berjalan</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-500"></span>Terlewat</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>Berikutnya</span>
+            <span id="dashPatrolComplianceScore" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-extrabold tabular-nums">
+              Kepatuhan: --%
+            </span>
+          </div>
+        </div>
+        <div id="dashHourlyPatrolStrip" class="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-24 gap-1.5"></div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
