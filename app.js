@@ -2290,7 +2290,7 @@ function showToast(msg) {
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 5000);
 }
-// ==================== PENGINGAT PATROLI OTOMATIS (PER JAM) ====================
+// ==================== PENGINGAT PATROLI OTOMATIS (INTERVAL 1 JAM DARI LAPORAN TERAKHIR) ====================
 let patrolReminderTimer = null;
 let lastNotifiedPatrolHourKey = "";
 
@@ -2341,7 +2341,7 @@ async function requestPatrolNotificationPermission() {
       getAudioContext();
       playSecuritySound("patrol");
       new Notification("Alarm Patroli BKP Yard Aktif", {
-        body: "HP akan berbunyi & bergetar setiap pergantian jam sebagai pengingat patroli keliling."
+        body: "HP akan berbunyi & bergetar setiap interval 1 jam sebagai pengingat patroli keliling."
       });
       showToast("✅ Notifikasi & alarm patroli di HP berhasil diaktifkan.");
     } else {
@@ -2352,21 +2352,27 @@ async function requestPatrolNotificationPermission() {
   }
 }
 
-function hasPatrolLoggedThisHour(now) {
-  const pad = (n) => String(n).padStart(2, "0");
-  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const currentHour = now.getHours();
-
-  return (appState.logs || []).some(item => {
+function getLatestPatrolOrHandoverRecord() {
+  const logs = appState.logs || [];
+  for (let i = 0; i < logs.length; i++) {
+    const item = logs[i];
     const kind = classifyLogType(item);
-    if (kind !== "patrol" && kind !== "handover") return false;
-    const itemIso = normalizeIsoDate(item.tanggal, item.timestamp);
-    if (itemIso !== todayIso) return false;
+    if (kind !== "patrol" && kind !== "handover") continue;
+
+    const iso = normalizeIsoDate(item.tanggal, item.timestamp);
     const tm = extractCleanTime(item.jam, item.timestamp, item.tanggal);
-    if (!tm) return false;
-    const itemHour = parseInt(tm.split(":")[0], 10);
-    return itemHour === currentHour;
-  });
+    if (iso && tm) {
+      const dt = new Date(`${iso}T${tm}:00`);
+      if (!isNaN(dt.getTime())) {
+        return {
+          dateObj: dt,
+          timeStr: tm,
+          petugas: `${item.masuk1 || item.petugas1 || "-"} & ${item.masuk2 || item.petugas2 || "-"}`
+        };
+      }
+    }
+  }
+  return null;
 }
 
 function triggerPatrolHourAlarm(hourLabel) {
@@ -2403,13 +2409,99 @@ function tickPatrolReminder() {
 
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
-  const curHour = now.getHours();
-  const curMin = now.getMinutes();
-  const curSec = now.getSeconds();
-  const nextHour = (curHour + 1) % 24;
-  const hourKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(curHour)}`;
+  const lastRec = getLatestPatrolOrHandoverRecord();
 
-  const doneThisHour = hasPatrolLoggedThisHour(now);
+  if (!lastRec) {
+    if (badgeEl) badgeEl.textContent = "MENUNGGU PATROLI PERTAMA";
+    if (countEl) countEl.textContent = "--:--:--";
+    if (descEl) descEl.textContent = "Belum ada riwayat patroli tercatat. Silakan lakukan patroli keliling.";
+    return;
+  }
+
+  const INTERVAL_MS = 60 * 60 * 1000; // 1 Jam (60 menit) sejak laporan terakhir
+  const GRACE_MS = 10 * 60 * 1000;    // Masa tenggang 10 menit sebelum status merah
+  const dueTime = new Date(lastRec.dateObj.getTime() + INTERVAL_MS);
+  const overdueTime = new Date(dueTime.getTime() + GRACE_MS);
+  const targetStr = `${pad(dueTime.getHours())}:${pad(dueTime.getMinutes())}`;
+
+  const dashNextEl = document.getElementById("dashPatrolNext");
+  if (dashNextEl) dashNextEl.textContent = `Target: ${targetStr}`;
+
+  const diffToDue = dueTime.getTime() - now.getTime();
+
+  // KONDISI 1: Belum 1 jam dari patroli terakhir (HIJAU - HITUNG MUNDUR)
+  if (diffToDue > 0) {
+    const totalSec = Math.floor(diffToDue / 1000);
+    const hh = pad(Math.floor(totalSec / 3600));
+    const mm = pad(Math.floor((totalSec % 3600) / 60));
+    const ss = pad(totalSec % 60);
+    if (countEl) countEl.textContent = `${hh}:${mm}:${ss}`;
+
+    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border transition-all bg-emerald-50 border-emerald-300";
+    if (iconEl) {
+      iconEl.className = "w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0";
+      iconEl.textContent = "✅";
+    }
+    if (badgeEl) {
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-600 text-white";
+      badgeEl.textContent = `PATROLI TERAKHIR ${lastRec.timeStr} WIB`;
+    }
+    if (descEl) {
+      descEl.textContent = `Patroli tercatat pukul ${lastRec.timeStr} WIB (${lastRec.petugas}). Jadwal berikutnya pukul ${targetStr} WIB.`;
+    }
+    return;
+  }
+
+  // KONDISI 2: Masuk waktu patroli (60 - 70 menit setelah patroli terakhir -> KUNING)
+  if (now.getTime() <= overdueTime.getTime()) {
+    const remGraceSec = Math.max(0, Math.floor((overdueTime.getTime() - now.getTime()) / 1000));
+    const mm = pad(Math.floor(remGraceSec / 60));
+    const ss = pad(remGraceSec % 60);
+    if (countEl) countEl.textContent = `00:${mm}:${ss}`;
+
+    const dueKey = `due_${lastRec.timeStr}`;
+    if (lastNotifiedPatrolHourKey !== dueKey) {
+      lastNotifiedPatrolHourKey = dueKey;
+      triggerPatrolHourAlarm(`${targetStr} WIB`);
+    }
+
+    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-amber-50 border-amber-400";
+    if (iconEl) {
+      iconEl.className = "w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0";
+      iconEl.textContent = "⏱️";
+    }
+    if (badgeEl) {
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500 text-slate-950";
+      badgeEl.textContent = `WAKTU PATROLI ${targetStr} WIB`;
+    }
+    if (descEl) {
+      descEl.textContent = `Sudah 1 jam sejak patroli pukul ${lastRec.timeStr} WIB. Segera laksanakan patroli keliling!`;
+    }
+    return;
+  }
+
+  // KONDISI 3: Terlewat lebih dari 1 jam + 10 menit toleransi (MERAH)
+  const overdueMs = now.getTime() - dueTime.getTime();
+  const ovSec = Math.floor(overdueMs / 1000);
+  const hh = pad(Math.floor(ovSec / 3600));
+  const mm = pad(Math.floor((ovSec % 3600) / 60));
+  const ss = pad(ovSec % 60);
+  const totalLateMin = Math.floor(overdueMs / 60000);
+  if (countEl) countEl.textContent = `${hh}:${mm}:${ss}`;
+
+  banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-red-50 border-red-400";
+  if (iconEl) {
+    iconEl.className = "w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 animate-pulse";
+    iconEl.textContent = "🚨";
+  }
+  if (badgeEl) {
+    badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-red-600 text-white";
+    badgeEl.textContent = `TERLEWAT JADWAL JAM ${targetStr}`;
+  }
+  if (descEl) {
+    descEl.textContent = `Belum ada laporan patroli sejak pukul ${lastRec.timeStr} WIB (lewat ${totalLateMin} menit). Segera patroli & kirim laporan!`;
+  }
+}
 
   // Hitung mundur ke pergantian jam berikutnya
   const remSecTotal = (59 - curMin) * 60 + (60 - curSec);
