@@ -1,0 +1,10 @@
+{
+  "name": "Security BKP Yard - OMSS",
+  "short_name": "Security BKP",
+  "description": "Sistem Serah Terima, Patroli & Gate Control Security BKP Yard",
+  "start_url": "./index.html?mode=petugas",
+  "display": "standalone",
+  "background_color": "#0b1f33",
+  "theme_color": "#0b1f33",
+  "orientation": "portrait"
+}
