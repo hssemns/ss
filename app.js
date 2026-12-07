@@ -1973,9 +1973,6 @@ function renderDashboard() {
     deltaEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600";
   }
 
-  const todayTotal = todayHandover + todayPatrol + todayGoods;
-  document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
-  document.getElementById("dashTodayBreakdown").textContent = `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
   const nextHour = (new Date().getHours() + 1) % 24;
   const nextPatrolEl = document.getElementById("dashPatrolNext");
   if (nextPatrolEl) nextPatrolEl.textContent = `Target: ${String(nextHour).padStart(2, "0")}:00`;
