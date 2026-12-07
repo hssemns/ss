@@ -2456,3 +2456,75 @@ function tickPatrolReminder() {
     }
   }
 }
+function renderHourlyPatrolTimeline(logs) {
+  const stripEl = document.getElementById("dashHourlyPatrolStrip");
+  const scoreEl = document.getElementById("dashPatrolComplianceScore");
+  if (!stripEl) return;
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const currentHour = now.getHours();
+
+  // Kumpulkan jam-jam yang sudah memiliki laporan patroli atau serah terima hari ini
+  const loggedHours = new Map();
+  (logs || []).forEach(item => {
+    const kind = classifyLogType(item);
+    if (kind !== "patrol" && kind !== "handover") return;
+    const iso = normalizeIsoDate(item.tanggal, item.timestamp);
+    if (iso !== todayIso) return;
+    const tm = extractCleanTime(item.jam, item.timestamp, item.tanggal);
+    if (!tm) return;
+    const hr = parseInt(tm.split(":")[0], 10);
+    if (!isNaN(hr) && hr >= 0 && hr <= 23) {
+      loggedHours.set(hr, {
+        jam: tm,
+        petugas: `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`,
+        jenis: kind === "patrol" ? "Patroli" : "Serah Terima"
+      });
+    }
+  });
+
+  let completedCount = 0;
+  const elapsedHoursCount = currentHour + 1;
+  const cells = [];
+
+  for (let h = 0; h < 24; h++) {
+    const hStr = pad(h);
+    const record = loggedHours.get(h);
+    let boxCls = "bg-slate-100 border-slate-200 text-slate-400";
+    let statusTitle = `Jam ${hStr}:00 — Belum tiba`;
+
+    if (record) {
+      completedCount++;
+      boxCls = "bg-emerald-500/15 border-emerald-500 text-emerald-700 font-extrabold";
+      statusTitle = `Jam ${hStr}:00 — ✅ ${record.jenis} pukul ${record.jam} (${record.petugas})`;
+    } else if (h === currentHour) {
+      boxCls = "bg-amber-400/20 border-amber-500 text-amber-800 font-extrabold animate-pulse";
+      statusTitle = `Jam ${hStr}:00 — ⏱️ Jam berjalan (Menunggu laporan patroli)`;
+    } else if (h < currentHour) {
+      boxCls = "bg-red-500/15 border-red-400 text-red-700 font-bold";
+      statusTitle = `Jam ${hStr}:00 — ⚠️ Tidak ada laporan patroli tercatat`;
+    }
+
+    cells.push(`
+      <div title="${escapeHtml(statusTitle)}"
+        class="rounded-lg border ${boxCls} py-1.5 px-1 text-center select-none cursor-help transition hover:scale-105">
+        <div class="text-[11px] font-mono leading-none">${hStr}</div>
+        <div class="text-[9px] mt-0.5 leading-none">${record ? "✓" : h < currentHour ? "!" : h === currentHour ? "•" : "-"}</div>
+      </div>
+    `);
+  }
+
+  stripEl.innerHTML = cells.join("");
+
+  if (scoreEl) {
+    const pct = elapsedHoursCount > 0 ? Math.round((completedCount / elapsedHoursCount) * 100) : 100;
+    scoreEl.textContent = `Kepatuhan Hari Ini: ${completedCount}/${elapsedHoursCount} Jam (${pct}%)`;
+    scoreEl.className = pct >= 85
+      ? "px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold tabular-nums"
+      : pct >= 60
+        ? "px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold tabular-nums"
+        : "px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 font-extrabold tabular-nums";
+  }
+}
