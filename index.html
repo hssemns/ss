@@ -308,7 +308,7 @@
         </div>
       </div>
 
-      <!-- 4 KARTU METRIK KPI UTAMA (INTERAKTIF / CLICKABLE) -->
+     <!-- 4 KARTU METRIK KPI UTAMA (INTERAKTIF / CLICKABLE) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Kartu 1: Status Keamanan Yard -->
         <div onclick="handleKpiCardClick('status')" role="button" tabindex="0"
@@ -318,8 +318,8 @@
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Status Keamanan Yard</span>
             <span class="text-xs font-bold text-slate-400 group-hover:text-emerald-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">↗</span>
           </div>
-          <div id="dashYardStatus" class="text-2xl font-extrabold text-emerald-700 mt-1">AMAN / NORMAL</div>
-          <div id="dashInfraSummary" class="text-xs text-slate-500 mt-1">Memuat status CCTV & listrik...</div>
+          <div id="dashStatusYard" class="text-lg font-extrabold text-emerald-700 mt-1">AMAN / NORMAL</div>
+          <div id="dashCctvInfo" class="text-xs text-slate-500 mt-1">Memuat status CCTV & listrik...</div>
         </div>
 
         <!-- Kartu 2: Stok Baby Tank Solar -->
@@ -331,10 +331,10 @@
             <span class="text-xs font-bold text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">↗</span>
           </div>
           <div class="flex items-baseline gap-2 mt-1">
-            <span id="dashSolarLitre" class="text-2xl font-extrabold text-slate-900">Belum Tercatat</span>
-            <span id="dashSolarBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">Menunggu Input</span>
+            <span id="dashSolarVol" class="text-2xl font-extrabold text-slate-900">Belum Tercatat</span>
+            <span id="dashSolarDelta" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Menunggu Input</span>
           </div>
-          <div id="dashSolarUpdated" class="text-xs text-slate-500 mt-1">Update terakhir: -</div>
+          <div id="dashSolarTime" class="text-xs text-slate-500 mt-1">Update terakhir: -</div>
         </div>
 
         <!-- Kartu 3: Aktivitas Hari Ini -->
