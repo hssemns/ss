@@ -287,6 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateSoundButtonUI();
   updateAdminLockUI();
   applyRoleModeIfRequested();
+  initPatrolHourlyReminder();
   renderStandardAreas();
   prefillAllDateTimes();
   loadCachedState();
@@ -2201,4 +2202,180 @@ function showToast(msg) {
   box.classList.remove("hidden");
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 5000);
+}
+// ==================== PENGINGAT PATROLI OTOMATIS (PER JAM) ====================
+let patrolReminderTimer = null;
+let lastNotifiedPatrolHourKey = "";
+
+function initPatrolHourlyReminder() {
+  const mode = getUrlMode();
+  const banner = document.getElementById("patrolReminderBanner");
+  if (!banner) return;
+
+  // Aktifkan hanya pada mode petugas (?mode=petugas) atau tampilan default pos
+  if (mode === "dashboard") {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  banner.classList.remove("hidden");
+  updateNotifPermissionButton();
+  tickPatrolReminder();
+
+  if (patrolReminderTimer) clearInterval(patrolReminderTimer);
+  patrolReminderTimer = setInterval(tickPatrolReminder, 1000);
+}
+
+function updateNotifPermissionButton() {
+  const btn = document.getElementById("btnEnablePushNotif");
+  if (!btn) return;
+  if (!("Notification" in window)) {
+    btn.classList.add("hidden");
+    return;
+  }
+  if (Notification.permission === "granted") {
+    btn.textContent = "✅ Notifikasi Aktif";
+    btn.className = "px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold";
+  } else if (Notification.permission === "denied") {
+    btn.textContent = "🔕 Notifikasi Diblokir Browser";
+    btn.className = "px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold";
+  }
+}
+
+async function requestPatrolNotificationPermission() {
+  if (!("Notification" in window)) {
+    showToast("⚠️ Browser HP ini tidak mendukung Web Notification.");
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    updateNotifPermissionButton();
+    if (perm === "granted") {
+      getAudioContext();
+      playSecuritySound("patrol");
+      new Notification("Alarm Patroli BKP Yard Aktif", {
+        body: "HP akan berbunyi & bergetar setiap pergantian jam sebagai pengingat patroli keliling."
+      });
+      showToast("✅ Notifikasi & alarm patroli di HP berhasil diaktifkan.");
+    } else {
+      showToast("⚠️ Izin notifikasi belum diberikan. Aktifkan lewat pengaturan situs di browser.");
+    }
+  } catch (e) {
+    showToast("⚠️ Gagal meminta izin notifikasi: " + e.message);
+  }
+}
+
+function hasPatrolLoggedThisHour(now) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const currentHour = now.getHours();
+
+  return (appState.logs || []).some(item => {
+    const kind = classifyLogType(item);
+    if (kind !== "patrol" && kind !== "handover") return false;
+    const itemIso = normalizeIsoDate(item.tanggal, item.timestamp);
+    if (itemIso !== todayIso) return false;
+    const tm = extractCleanTime(item.jam, item.timestamp, item.tanggal);
+    if (!tm) return false;
+    const itemHour = parseInt(tm.split(":")[0], 10);
+    return itemHour === currentHour;
+  });
+}
+
+function triggerPatrolHourAlarm(hourLabel) {
+  getAudioContext();
+  playSecuritySound("patrol");
+  if (navigator.vibrate) {
+    navigator.vibrate([300, 150, 300, 150, 500]);
+  }
+  showToast(`⏱️ WAKTUNYA PATROLI KELILING (${hourLabel})! Segera cek area & kirim laporan.`);
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      const notif = new Notification(`⏱️ Jadwal Patroli Keliling (${hourLabel})`, {
+        body: "Segera lakukan pengecekan Baby Tank, Gudang, dan Pagar Keliling lalu kirim foto bukti.",
+        tag: "bkp-patrol-hourly",
+        renotify: true
+      });
+      notif.onclick = () => {
+        window.focus();
+        switchTab("tab-patrol");
+        notif.close();
+      };
+    } catch (e) {}
+  }
+}
+
+function tickPatrolReminder() {
+  const banner = document.getElementById("patrolReminderBanner");
+  const iconEl = document.getElementById("patrolReminderIcon");
+  const badgeEl = document.getElementById("patrolReminderBadge");
+  const countEl = document.getElementById("patrolCountdownText");
+  const descEl = document.getElementById("patrolReminderDesc");
+  if (!banner || banner.classList.contains("hidden")) return;
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const curHour = now.getHours();
+  const curMin = now.getMinutes();
+  const curSec = now.getSeconds();
+  const nextHour = (curHour + 1) % 24;
+  const hourKey = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(curHour)}`;
+
+  const doneThisHour = hasPatrolLoggedThisHour(now);
+
+  // Hitung mundur ke pergantian jam berikutnya
+  const remSecTotal = (59 - curMin) * 60 + (60 - curSec);
+  const mm = Math.floor(remSecTotal / 60);
+  const ss = remSecTotal % 60;
+  if (countEl) countEl.textContent = `00:${pad(mm)}:${pad(ss)}`;
+
+  // Bunyikan alarm tepat pada pergantian jam (menit 00) jika belum tercatat di jam berjalan
+  if (curMin === 0 && curSec <= 2 && !doneThisHour && lastNotifiedPatrolHourKey !== hourKey) {
+    lastNotifiedPatrolHourKey = hourKey;
+    triggerPatrolHourAlarm(`${pad(curHour)}:00 WIB`);
+  }
+
+  if (doneThisHour) {
+    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border transition-all bg-emerald-50 border-emerald-300";
+    if (iconEl) {
+      iconEl.className = "w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0";
+      iconEl.textContent = "✅";
+    }
+    if (badgeEl) {
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-600 text-white";
+      badgeEl.textContent = `PATROLI JAM ${pad(curHour)}:00 SELESAI`;
+    }
+    if (descEl) {
+      descEl.textContent = `Patroli jam ini sudah tercatat. Jadwal patroli berikutnya pukul ${pad(nextHour)}:00 WIB.`;
+    }
+  } else if (curMin >= 15) {
+    // Jika lewat 15 menit dari awal jam dan belum ada laporan patroli, ubah banner menjadi peringatan merah
+    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-red-50 border-red-400";
+    if (iconEl) {
+      iconEl.className = "w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 animate-pulse";
+      iconEl.textContent = "🚨";
+    }
+    if (badgeEl) {
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-red-600 text-white";
+      badgeEl.textContent = `TERLEWAT JADWAL JAM ${pad(curHour)}:00`;
+    }
+    if (descEl) {
+      descEl.textContent = `Belum ada laporan patroli untuk jam ${pad(curHour)}:00 WIB (lewat ${curMin} menit). Segera patroli & kirim laporan!`;
+    }
+  } else {
+    // Rentang menit 00 - 14: Waktu pelaksanaan patroli jam berjalan
+    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-amber-50 border-amber-400";
+    if (iconEl) {
+      iconEl.className = "w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0";
+      iconEl.textContent = "⏱️";
+    }
+    if (badgeEl) {
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500 text-slate-950";
+      badgeEl.textContent = `WAKTU PATROLI JAM ${pad(curHour)}:00`;
+    }
+    if (descEl) {
+      descEl.textContent = `Silakan laksanakan patroli keliling jam ${pad(curHour)}:00 WIB. Sisa waktu menuju jadwal jam ${pad(nextHour)}:00 WIB.`;
+    }
+  }
 }
