@@ -112,29 +112,43 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div class="bg-slate-900/65 border border-emerald-400/35 rounded-xl px-3.5 py-2 backdrop-blur-sm">
-            <div class="flex items-center gap-1.5 mb-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                Petugas On Duty Saat Ini (2 Personil)
-              </span>
+       <!-- KARTU PETUGAS ON DUTY DENGAN AVATAR PAS FOTO -->
+        <div class="bg-slate-900/80 border border-emerald-500/40 rounded-2xl px-4 py-2.5 flex flex-col justify-center min-w-[260px]">
+          <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            PETUGAS ON DUTY SAAT INI (2 PERSONIL)
+          </div>
+          <div class="flex flex-wrap items-center gap-3 mt-1.5">
+            <!-- Personil 1 -->
+            <div class="flex items-center gap-2">
+              <div id="hdrAvatar1" onclick="previewDutyPhoto(1)" title="Klik untuk memperbesar pas foto Personil 1"
+                class="w-9 h-9 rounded-full bg-slate-800 border-2 border-emerald-400/70 flex items-center justify-center text-xs font-extrabold text-emerald-300 overflow-hidden shrink-0 cursor-pointer hover:scale-105 transition">
+                1
+              </div>
+              <div class="leading-tight">
+                <div class="text-[9px] font-bold text-slate-400 uppercase">Personil 1</div>
+                <div id="hdrDuty1" class="text-xs sm:text-sm font-extrabold text-white tracking-wide">-</div>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm font-bold text-white">
-              <span class="flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded bg-slate-700 text-[10px] flex items-center justify-center text-sky-200">1</span>
-                <span id="hdrDuty1">-</span>
-              </span>
-              <span class="flex items-center gap-1.5">
-                <span class="w-4 h-4 rounded bg-slate-700 text-[10px] flex items-center justify-center text-sky-200">2</span>
-                <span id="hdrDuty2">-</span>
-              </span>
-            </div>
-            <div class="text-[11px] text-slate-300 mt-1">
-              <span>Shift: <strong id="hdrShiftAktif" class="text-amber-300 font-semibold">-</strong></span>
+
+            <div class="h-6 w-px bg-slate-700/80 hidden sm:block"></div>
+
+            <!-- Personil 2 -->
+            <div class="flex items-center gap-2">
+              <div id="hdrAvatar2" onclick="previewDutyPhoto(2)" title="Klik untuk memperbesar pas foto Personil 2"
+                class="w-9 h-9 rounded-full bg-slate-800 border-2 border-emerald-400/70 flex items-center justify-center text-xs font-extrabold text-emerald-300 overflow-hidden shrink-0 cursor-pointer hover:scale-105 transition">
+                2
+              </div>
+              <div class="leading-tight">
+                <div class="text-[9px] font-bold text-slate-400 uppercase">Personil 2</div>
+                <div id="hdrDuty2" class="text-xs sm:text-sm font-extrabold text-white tracking-wide">-</div>
+              </div>
             </div>
           </div>
-
+          <div class="text-[11px] text-slate-300 mt-1.5">
+            Shift: <span id="hdrShiftAktif" class="font-bold text-amber-300">-</span>
+          </div>
+        </div>
           <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="lockAdminSession()" id="btnAdminLockStatus"
