@@ -638,33 +638,13 @@ function splitCombinedNames(n1, n2) {
 }
 
 function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
-  const st = appState.settings || {};
-  const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
-  const [sd1, sd2] = serverOnDuty
-    ? splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2)
-    : ["-", "-"];
-
-  if (st1 !== "-") {
-    return {
-      duty1: st1,
-      duty2: st2 !== "-" ? st2 : sd2,
-      shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
-      updatedAt: st.ON_DUTY_UPDATED || "-"
-    };
-  }
-
-  if (sd1 !== "-") {
-    return {
-      duty1: sd1,
-      duty2: sd2,
-      shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
-      updatedAt: serverOnDuty.updatedAt || "-"
-    };
-  }
-
-  if (Array.isArray(logs)) {
+  // 1. PRIORITAS UTAMA: Ambil dari laporan lapangan terbaru (Serah Terima Shift / Patroli)
+  if (Array.isArray(logs) && logs.length > 0) {
     for (let i = 0; i < logs.length; i++) {
       const item = logs[i];
+      // Lewati log keluar-masuk barang gate agar tidak menimpa petugas jaga pos
+      if (typeof classifyLogType === "function" && classifyLogType(item) === "goods") continue;
+
       const [ld1, ld2] = splitCombinedNames(
         item.masuk1 || item.petugas1 || item.keluar1,
         item.masuk2 || item.petugas2 || item.keluar2
@@ -678,6 +658,31 @@ function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
         };
       }
     }
+  }
+
+  // 2. Cadangan: Gunakan data dari serverOnDuty atau SETTINGS jika log kosong
+  const st = appState.settings || {};
+  const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
+  const [sd1, sd2] = serverOnDuty
+    ? splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2)
+    : ["-", "-"];
+
+  if (sd1 !== "-") {
+    return {
+      duty1: sd1,
+      duty2: sd2,
+      shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
+      updatedAt: serverOnDuty.updatedAt || "-"
+    };
+  }
+
+  if (st1 !== "-") {
+    return {
+      duty1: st1,
+      duty2: st2 !== "-" ? st2 : sd2,
+      shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
+      updatedAt: st.ON_DUTY_UPDATED || "-"
+    };
   }
 
   if (fallbackOnDuty) {
@@ -694,7 +699,6 @@ function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
 
   return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
 }
-
 function normalizeIncomingRecord(rec) {
   const copy = { ...rec };
   copy.timestamp = copy.timestamp || copy.waktuInput || copy.createdAt || "";
