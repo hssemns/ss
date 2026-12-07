@@ -2532,7 +2532,7 @@ function renderHourlyPatrolTimeline(logs) {
 function handleKpiCardClick(metricType) {
   const searchInput = document.getElementById("dashSearchInput");
   const catFilter = document.getElementById("dashCategoryFilter");
-  const feedEl = document.getElementById("dashRecentFeed");
+  const feedEl = document.getElementById("dashFeedList");
   const alertsEl = document.getElementById("dashAlertsList");
   const chartCanvas = document.getElementById("dashAnalyticsChart");
 
