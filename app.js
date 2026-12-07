@@ -28,11 +28,12 @@ const STANDARD_AREAS = [
 let appState = {
   settings: {
     BADGE_LOKASI: "BKP YARD • POS SECURITY",
-    NAMA_VENDOR: "PT. SECURITY (PT. Security)",
-    SINGKATAN_VENDOR: "PT. Security",
+    NAMA_VENDOR: "PT. DUTA PENGAMANAN RIAU (PT. DPR)",
+    SINGKATAN_VENDOR: "PT. DPR",
     JUDUL_UTAMA: "FORMULIR SERAH TERIMA JAGAAN SHIFT",
     SUBJUDUL: "BKP YARD SP. PERAWANG — OMSS PROJECT"
   },
+  daftarPetugas: [],
   onDuty: { duty1: "-", duty2: "-", shift: "-", updatedAt: "-" },
   logs: [],
   lastError: ""
@@ -48,6 +49,21 @@ let lastReceiptText = "";
 let isProcessingOutbox = false;
 let dashRenderTimer = null;
 let auditLimit = AUDIT_PAGE_SIZE;
+
+// ==================== SECURITY: XSS SANITIZER ====================
+function escapeHtml(unsafe) {
+  return String(unsafe ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function sanitizeSafeUrl(url) {
+  const s = String(url || "").trim();
+  return /^https?:\/\//i.test(s) ? s : "#";
+}
 
 // ==================== INDEXEDDB ====================
 let _idbPromise = null;
@@ -94,178 +110,177 @@ async function idbDeletePhoto(key) {
     });
   } catch (e) {}
 }
+
 // ==================== AUDIO NOTIFICATION & CRITICAL ALERT ENGINE ====================
-    let soundEnabled = localStorage.getItem("bkp_security_sound_enabled") !== "false";
-    let sharedAudioCtx = null;
-    let hasBaselineSync = false;
-    const seenReportSignatures = new Set();
+let soundEnabled = localStorage.getItem("bkp_security_sound_enabled") !== "false";
+let sharedAudioCtx = null;
+let hasBaselineSync = false;
+const seenReportSignatures = new Set();
 
-    function getAudioContext() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-      if (sharedAudioCtx.state === "suspended") {
-        sharedAudioCtx.resume().catch(() => {});
-      }
-      return sharedAudioCtx;
+function getAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+  if (sharedAudioCtx.state === "suspended") {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+}
+
+["click", "touchstart", "keydown"].forEach(evt => {
+  document.addEventListener(evt, () => {
+    if (soundEnabled) getAudioContext();
+  }, { once: true, passive: true });
+});
+
+function updateSoundButtonUI() {
+  const btn = document.getElementById("btnSoundToggle");
+  const icon = document.getElementById("soundIcon");
+  const label = document.getElementById("soundLabel");
+  if (!btn || !icon || !label) return;
+
+  if (soundEnabled) {
+    btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition";
+    icon.textContent = "🔔";
+    label.textContent = "Suara ON";
+  } else {
+    btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-700/60 hover:bg-slate-700 text-slate-300 border border-slate-500/40 flex items-center gap-1 transition";
+    icon.textContent = "🔕";
+    label.textContent = "Suara OFF";
+  }
+}
+
+function toggleSoundAlert() {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem("bkp_security_sound_enabled", String(soundEnabled));
+  updateSoundButtonUI();
+  if (soundEnabled) {
+    getAudioContext();
+    playSecuritySound("patrol");
+    showToast("🔔 Notifikasi suara diaktifkan.");
+  } else {
+    showToast("🔕 Notifikasi suara dimatikan.");
+  }
+}
+
+function playSecuritySound(mode) {
+  if (!soundEnabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+
+  if (mode === "alert") {
+    for (let i = 0; i < 3; i++) {
+      const start = now + i * 0.42;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(880, start);
+      osc.frequency.linearRampToValueAtTime(1180, start + 0.16);
+      osc.frequency.linearRampToValueAtTime(740, start + 0.34);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.37);
     }
+  } else {
+    const notes = [659.25, 880];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.16;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
 
-    // Buka kunci audio browser otomatis saat klik pertama di halaman
-    ["click", "touchstart", "keydown"].forEach(evt => {
-      document.addEventListener(evt, () => {
-        if (soundEnabled) getAudioContext();
-      }, { once: true, passive: true });
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
     });
+  }
+}
 
-    function updateSoundButtonUI() {
-      const btn = document.getElementById("btnSoundToggle");
-      const icon = document.getElementById("soundIcon");
-      const label = document.getElementById("soundLabel");
-      if (!btn || !icon || !label) return;
+function testAlertSounds() {
+  soundEnabled = true;
+  localStorage.setItem("bkp_security_sound_enabled", "true");
+  updateSoundButtonUI();
+  getAudioContext();
+  playSecuritySound("patrol");
+  showToast("🔔 Tes 1/2: Bunyi notifikasi patroli masuk...");
+  setTimeout(() => {
+    playSecuritySound("alert");
+    showToast("🚨 Tes 2/2: Bunyi SIRINE ALERT situasi tidak aman!");
+  }, 1100);
+}
 
-      if (soundEnabled) {
-        btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition";
-        icon.textContent = "🔔";
-        label.textContent = "Suara ON";
-      } else {
-        btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-700/60 hover:bg-slate-700 text-slate-300 border border-slate-500/40 flex items-center gap-1 transition";
-        icon.textContent = "🔕";
-        label.textContent = "Suara OFF";
-      }
+function buildLogSignature(item) {
+  return [
+    item.id || "",
+    item.tanggal || "",
+    item.jam || "",
+    item.masuk1 || item.petugas1 || "",
+    item.catatan || ""
+  ].join("|");
+}
+
+function isUnsafeReport(item) {
+  const status = String(item.status || "").toUpperCase();
+  const cctv = String(item.cctv || "").toLowerCase();
+  const catatan = String(item.catatan || "").toLowerCase();
+  return status.includes("⚠️")
+    || status.includes("PERHATIAN")
+    || status.includes("DITAHAN")
+    || status.includes("DITOLAK")
+    || (cctv && cctv !== "-" && cctv !== "semua aktif")
+    || catatan.includes("ada masalah");
+}
+
+function evaluateIncomingReportsSound(logs) {
+  if (!Array.isArray(logs) || logs.length === 0) return;
+
+  if (!hasBaselineSync) {
+    logs.forEach(item => seenReportSignatures.add(buildLogSignature(item)));
+    hasBaselineSync = true;
+    return;
+  }
+
+  const freshItems = [];
+  logs.forEach(item => {
+    const sig = buildLogSignature(item);
+    if (!seenReportSignatures.has(sig)) {
+      seenReportSignatures.add(sig);
+      freshItems.push(item);
     }
+  });
 
-    function toggleSoundAlert() {
-      soundEnabled = !soundEnabled;
-      localStorage.setItem("bkp_security_sound_enabled", String(soundEnabled));
-      updateSoundButtonUI();
-      if (soundEnabled) {
-        getAudioContext();
-        playSecuritySound("patrol");
-        showToast("🔔 Notifikasi suara diaktifkan.");
-      } else {
-        showToast("🔕 Notifikasi suara dimatikan.");
-      }
-    }
+  if (freshItems.length === 0) return;
 
-    function playSecuritySound(mode) {
-      if (!soundEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
+  const unsafeItem = freshItems.find(isUnsafeReport);
+  if (unsafeItem) {
+    playSecuritySound("alert");
+    const petugas = unsafeItem.masuk1 || unsafeItem.petugas1 || "-";
+    showToast(`🚨 ALERT SITUASI TIDAK AMAN! (${petugas} • ${unsafeItem.status || "Perlu Perhatian"})`);
+    return;
+  }
 
-      const now = ctx.currentTime;
+  const patrolItem = freshItems.find(item => classifyLogType(item) === "patrol");
+  const targetItem = patrolItem || freshItems[0];
+  const petugas = targetItem.masuk1 || targetItem.petugas1 || "-";
+  const jenisLabel = patrolItem ? "Laporan Patroli Rutin" : "Laporan Operasional";
+  playSecuritySound("patrol");
+  showToast(`🔔 ${jenisLabel} baru masuk dari ${petugas} (${targetItem.jam || "Baru saja"}).`);
+}
 
-      if (mode === "alert") {
-        // SIRINE ALERT DARURAT (3x bunyi peringatan naik-turun untuk situasi tidak aman)
-        for (let i = 0; i < 3; i++) {
-          const start = now + i * 0.42;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(880, start);
-          osc.frequency.linearRampToValueAtTime(1180, start + 0.16);
-          osc.frequency.linearRampToValueAtTime(740, start + 0.34);
-
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.37);
-        }
-      } else {
-        // NADA NOTIFIKASI PATROLI / LAPORAN BARU (2 nada lembut & jelas)
-        const notes = [659.25, 880]; // E5 -> A5
-        notes.forEach((freq, idx) => {
-          const start = now + idx * 0.16;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, start);
-
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.22, start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(start);
-          osc.stop(start + 0.3);
-        });
-      }
-    }
-
-    function testAlertSounds() {
-      soundEnabled = true;
-      localStorage.setItem("bkp_security_sound_enabled", "true");
-      updateSoundButtonUI();
-      getAudioContext();
-      playSecuritySound("patrol");
-      showToast("🔔 Tes 1/2: Bunyi notifikasi patroli masuk...");
-      setTimeout(() => {
-        playSecuritySound("alert");
-        showToast("🚨 Tes 2/2: Bunyi SIRINE ALERT situasi tidak aman!");
-      }, 1100);
-    }
-
-    function buildLogSignature(item) {
-      return [
-        item.id || "",
-        item.tanggal || "",
-        item.jam || "",
-        item.masuk1 || item.petugas1 || "",
-        item.catatan || ""
-      ].join("|");
-    }
-
-    function isUnsafeReport(item) {
-      const status = String(item.status || "").toUpperCase();
-      const cctv = String(item.cctv || "").toLowerCase();
-      const catatan = String(item.catatan || "").toLowerCase();
-      return status.includes("⚠️")
-        || status.includes("PERHATIAN")
-        || status.includes("DITAHAN")
-        || status.includes("DITOLAK")
-        || (cctv && cctv !== "-" && cctv !== "semua aktif")
-        || catatan.includes("ada masalah");
-    }
-
-    function evaluateIncomingReportsSound(logs) {
-      if (!Array.isArray(logs) || logs.length === 0) return;
-
-      if (!hasBaselineSync) {
-        logs.forEach(item => seenReportSignatures.add(buildLogSignature(item)));
-        hasBaselineSync = true;
-        return;
-      }
-
-      const freshItems = [];
-      logs.forEach(item => {
-        const sig = buildLogSignature(item);
-        if (!seenReportSignatures.has(sig)) {
-          seenReportSignatures.add(sig);
-          freshItems.push(item);
-        }
-      });
-
-      if (freshItems.length === 0) return;
-
-      const unsafeItem = freshItems.find(isUnsafeReport);
-      if (unsafeItem) {
-        playSecuritySound("alert");
-        const petugas = unsafeItem.masuk1 || unsafeItem.petugas1 || "-";
-        showToast(`🚨 ALERT SITUASI TIDAK AMAN! (${petugas} • ${unsafeItem.status || "Perlu Perhatian"})`);
-        return;
-      }
-
-      const patrolItem = freshItems.find(item => classifyLogType(item) === "patrol");
-      const targetItem = patrolItem || freshItems[0];
-      const petugas = targetItem.masuk1 || targetItem.petugas1 || "-";
-      const jenisLabel = patrolItem ? "Laporan Patroli Rutin" : "Laporan Operasional";
-      playSecuritySound("patrol");
-      showToast(`🔔 ${jenisLabel} baru masuk dari ${petugas} (${targetItem.jam || "Baru saja"}).`);
-    }
 // ==================== INIT ====================
 document.addEventListener("DOMContentLoaded", () => {
   startLiveClock();
@@ -282,7 +297,6 @@ document.addEventListener("DOMContentLoaded", () => {
   setupNumericGuards();
   setupDebouncedSearch();
   setupAuditFilterReset();
-  updateSecurityNote();
   updateOutboxBanner();
   renderDashboard();
   syncFromGoogleSheet(false).then(() => {
@@ -318,13 +332,6 @@ function setupDebouncedSearch() {
 function setupAuditFilterReset() {
   const sel = document.getElementById("auditFilterType");
   if (sel) sel.addEventListener("change", () => { auditLimit = AUDIT_PAGE_SIZE; });
-}
-
-function updateSecurityNote() {
-  const note = Array.from(document.querySelectorAll("#tab-setup p")).find(p => p.textContent.includes("Catatan Keamanan"));
-  if (note) {
-    note.innerHTML = `Catatan Keamanan: PIN Admin/IT <strong>hanya diverifikasi di server</strong> (tidak ada hardcode client). Set <code class="font-mono font-bold text-slate-700">ADMIN_PIN</code> dan <code class="font-mono font-bold text-slate-700">ADMIN_SECRET</code> di Script Properties Apps Script. Token HMAC berlaku 8 jam, tidak ada fallback offline.`;
-  }
 }
 
 function startLiveClock() {
@@ -367,23 +374,23 @@ function isAdminSessionValid() {
 function isAdminUnlocked() { return isAdminSessionValid(); }
 
 function updateAdminLockUI() {
-      const unlocked = isAdminUnlocked();
-      const lockAudit = document.getElementById("lockIconAudit");
-      const lockSetup = document.getElementById("lockIconSetup");
-      const btnLock = document.getElementById("btnAdminLockStatus");
-      const adminControls = document.getElementById("adminHeaderControls");
+  const unlocked = isAdminUnlocked();
+  const lockAudit = document.getElementById("lockIconAudit");
+  const lockSetup = document.getElementById("lockIconSetup");
+  const btnLock = document.getElementById("btnAdminLockStatus");
+  const adminControls = document.getElementById("adminHeaderControls");
 
-      if (lockAudit) lockAudit.textContent = unlocked ? "🔓" : "🔒";
-      if (lockSetup) lockSetup.textContent = unlocked ? "🔓" : "🔒";
-      if (btnLock) btnLock.classList.toggle("hidden", !unlocked);
+  if (lockAudit) lockAudit.textContent = unlocked ? "🔓" : "🔒";
+  if (lockSetup) lockSetup.textContent = unlocked ? "🔓" : "🔒";
+  if (btnLock) btnLock.classList.toggle("hidden", !unlocked);
 
-      if (adminControls) {
-        const mode = getUrlMode();
-        const showControls = unlocked && mode !== "petugas" && mode !== "dashboard";
-        adminControls.classList.toggle("hidden", !showControls);
-        adminControls.classList.toggle("flex", showControls);
-      }
-    }
+  if (adminControls) {
+    const mode = getUrlMode();
+    const showControls = unlocked && mode !== "petugas" && mode !== "dashboard";
+    adminControls.classList.toggle("hidden", !showControls);
+    adminControls.classList.toggle("flex", showControls);
+  }
+}
 
 function requireAdminAccess(targetTabId) {
   if (isAdminUnlocked()) return true;
@@ -437,7 +444,7 @@ async function submitAdminPin(e) {
     const isNetwork = msg.includes("Failed to fetch") || msg.includes("NetworkError") || msg.includes("Load failed");
     if (errEl) {
       errEl.textContent = isNetwork
-        ? "❌ Server tidak dapat dihubungi. Akses Admin/IT memerlukan koneksi internet (tidak ada mode offline)."
+        ? "❌ Server tidak dapat dihubungi. Akses Admin/IT memerlukan koneksi internet."
         : "❌ " + msg;
       errEl.classList.remove("hidden");
     }
@@ -534,7 +541,7 @@ function setNowTime(selector) {
 function buildReceiptId(prefix) {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
-  return `${prefix}-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${Math.random().toString(36).slice(2, 6)}`;
+  return `${prefix}-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 }
 
 function formatNowDisplay() {
@@ -629,62 +636,62 @@ function splitCombinedNames(n1, n2) {
 }
 
 function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
-      const st = appState.settings || {};
-      const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
-      const [sd1, sd2] = serverOnDuty
-        ? splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2)
-        : ["-", "-"];
+  const st = appState.settings || {};
+  const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
+  const [sd1, sd2] = serverOnDuty
+    ? splitCombinedNames(serverOnDuty.duty1, serverOnDuty.duty2)
+    : ["-", "-"];
 
-      if (st1 !== "-") {
+  if (st1 !== "-") {
+    return {
+      duty1: st1,
+      duty2: st2 !== "-" ? st2 : sd2,
+      shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
+      updatedAt: st.ON_DUTY_UPDATED || "-"
+    };
+  }
+
+  if (sd1 !== "-") {
+    return {
+      duty1: sd1,
+      duty2: sd2,
+      shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
+      updatedAt: serverOnDuty.updatedAt || "-"
+    };
+  }
+
+  if (Array.isArray(logs)) {
+    for (let i = 0; i < logs.length; i++) {
+      const item = logs[i];
+      const [ld1, ld2] = splitCombinedNames(
+        item.masuk1 || item.petugas1 || item.keluar1,
+        item.masuk2 || item.petugas2 || item.keluar2
+      );
+      if (ld1 !== "-") {
         return {
-          duty1: st1,
-          duty2: st2 !== "-" ? st2 : sd2,
-          shift: cleanShiftLabel(st.ON_DUTY_SHIFT, st.ON_DUTY_UPDATED),
-          updatedAt: st.ON_DUTY_UPDATED || "-"
+          duty1: ld1,
+          duty2: ld2,
+          shift: cleanShiftLabel(item.jenis, item.jam),
+          updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-"
         };
       }
-
-      if (sd1 !== "-") {
-        return {
-          duty1: sd1,
-          duty2: sd2,
-          shift: cleanShiftLabel(serverOnDuty.shift, serverOnDuty.updatedAt),
-          updatedAt: serverOnDuty.updatedAt || "-"
-        };
-      }
-
-      if (Array.isArray(logs)) {
-        for (let i = 0; i < logs.length; i++) {
-          const item = logs[i];
-          const [ld1, ld2] = splitCombinedNames(
-            item.masuk1 || item.petugas1 || item.keluar1,
-            item.masuk2 || item.petugas2 || item.keluar2
-          );
-          if (ld1 !== "-") {
-            return {
-              duty1: ld1,
-              duty2: ld2,
-              shift: cleanShiftLabel(item.jenis, item.jam),
-              updatedAt: `${item.tanggal || ""} ${item.jam || ""}`.trim() || "-"
-            };
-          }
-        }
-      }
-
-      if (fallbackOnDuty) {
-        const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
-        if (fd1 !== "-") {
-          return {
-            duty1: fd1,
-            duty2: fd2,
-            shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt),
-            updatedAt: fallbackOnDuty.updatedAt || "-"
-          };
-        }
-      }
-
-      return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
     }
+  }
+
+  if (fallbackOnDuty) {
+    const [fd1, fd2] = splitCombinedNames(fallbackOnDuty.duty1, fallbackOnDuty.duty2);
+    if (fd1 !== "-") {
+      return {
+        duty1: fd1,
+        duty2: fd2,
+        shift: cleanShiftLabel(fallbackOnDuty.shift, fallbackOnDuty.updatedAt),
+        updatedAt: fallbackOnDuty.updatedAt || "-"
+      };
+    }
+  }
+
+  return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
+}
 
 function normalizeIncomingRecord(rec) {
   const copy = { ...rec };
@@ -752,18 +759,19 @@ function applySettingsToUI() {
   const vendorEl = document.getElementById("hdrNamaVendor");
   const subEl = document.getElementById("hdrSubjudul");
   if (badgeEl) badgeEl.textContent = st.BADGE_LOKASI || "BKP YARD • POS SECURITY";
-  if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. SECURITY (PT. Security)";
+  if (vendorEl) vendorEl.textContent = st.NAMA_VENDOR || "PT. DUTA PENGAMANAN RIAU (PT. DPR)";
   if (subEl) subEl.textContent = st.SUBJUDUL || "BKP YARD SP. PERAWANG — OMSS PROJECT";
   document.querySelectorAll(".vendor-short").forEach(el => {
-    el.textContent = st.SINGKATAN_VENDOR || "PT. Security";
+    el.textContent = st.SINGKATAN_VENDOR || "PT. DPR";
   });
   const intervalSec = Math.max(15, parseInt(st.AUTO_REFRESH_DETIK, 10) || 30);
-      if (!window.__livePollIntervalSec || window.__livePollIntervalSec !== intervalSec) {
-        window.__livePollIntervalSec = intervalSec;
-        if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-        autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), intervalSec * 1000);
-      }
+  if (!window.__livePollIntervalSec || window.__livePollIntervalSec !== intervalSec) {
+    window.__livePollIntervalSec = intervalSec;
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+    autoRefreshTimer = setInterval(() => syncFromGoogleSheet(false), intervalSec * 1000);
+  }
 }
+
 function applyOnDutyToUI() {
   const [d1, d2] = splitCombinedNames(appState.onDuty.duty1, appState.onDuty.duty2);
   const shiftClean = cleanShiftLabel(appState.onDuty.shift, "");
@@ -797,66 +805,40 @@ function applyOnDutyToUI() {
   
   const sortedNames = Array.from(uniqueNames).sort();
 
+  // Update Preview Master Petugas di Tab Setup Admin
+  const countEl = document.getElementById("setupOfficerCount");
+  const previewEl = document.getElementById("setupOfficerPreview");
+  if (countEl) countEl.textContent = String(sortedNames.length);
+  if (previewEl) {
+    previewEl.textContent = sortedNames.length > 0
+      ? sortedNames.join(" • ")
+      : "Belum ada data petugas di tab DAFTAR_PETUGAS.";
+  }
+
+  // Kunci dropdown hanya dari daftar resmi (tanpa opsi input bebas untuk kepatuhan audit)
   const setField = (el, defaultName) => {
-    if (!el) return;
+    if (!el || el.tagName !== "SELECT") return;
+    const currentVal = el.value;
+    const firstOpt = Array.from(el.options).find(o => o.value === "")?.outerHTML || `<option value="">-- Pilih Petugas --</option>`;
     
-    if (el.tagName === "SELECT") {
-      const currentVal = el.value;
-      const firstOpt = Array.from(el.options).find(o => o.value === "")?.outerHTML || `<option value="">-- Pilih --</option>`;
-      
-      el.innerHTML = firstOpt;
-      
-      sortedNames.forEach(name => {
+    el.innerHTML = firstOpt;
+    sortedNames.forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      el.appendChild(opt);
+    });
+    
+    if (defaultName && defaultName !== "-") {
+      if (!sortedNames.includes(defaultName)) {
         const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
+        opt.value = defaultName;
+        opt.textContent = defaultName;
         el.appendChild(opt);
-      });
-
-      const addNewOpt = document.createElement("option");
-      addNewOpt.value = "__ADD_NEW__";
-      addNewOpt.textContent = "➕ Tambah Petugas Baru...";
-      addNewOpt.style.fontWeight = "bold";
-      addNewOpt.style.color = "#2563eb";
-      el.appendChild(addNewOpt);
-
-      if (!el._hasAddNewListener) {
-        el.addEventListener("change", (event) => {
-          if (event.target.value === "__ADD_NEW__") {
-            const newName = prompt("Masukkan nama petugas baru:");
-            if (newName && newName.trim() !== "") {
-              const cleanName = newName.trim();
-              let exists = Array.from(event.target.options).find(o => o.value === cleanName);
-              if (!exists) {
-                exists = document.createElement("option");
-                exists.value = cleanName;
-                exists.textContent = cleanName;
-                event.target.insertBefore(exists, addNewOpt);
-              }
-              event.target.value = cleanName;
-            } else {
-              event.target.value = ""; 
-            }
-          }
-        });
-        el._hasAddNewListener = true;
       }
-      
-      if (defaultName && defaultName !== "-") {
-        if (!sortedNames.includes(defaultName)) {
-          const opt = document.createElement("option");
-          opt.value = defaultName;
-          opt.textContent = defaultName;
-          el.insertBefore(opt, addNewOpt);
-        }
-        el.value = defaultName;
-      } else if (currentVal && currentVal !== "" && currentVal !== "__ADD_NEW__") {
-        el.value = currentVal;
-      }
-    } else {
-      if (defaultName && defaultName !== "-" && !el.value) {
-        el.value = defaultName;
-      }
+      el.value = defaultName;
+    } else if (currentVal && sortedNames.includes(currentVal)) {
+      el.value = currentVal;
     }
   };
 
@@ -1033,14 +1015,6 @@ function copyReceiptSummary() {
   if (!lastReceiptText) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(lastReceiptText).then(() => showToast("✅ Bukti laporan disalin. Tempel di grup WA.")).catch(() => {});
-  } else {
-    const ta = document.createElement("textarea");
-    ta.value = lastReceiptText;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    document.body.removeChild(ta);
-    showToast("✅ Bukti laporan disalin!");
   }
 }
 
@@ -1051,14 +1025,14 @@ function renderStandardAreas() {
   container.innerHTML = STANDARD_AREAS.map(area => `
     <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h4 class="font-bold text-xs sm:text-sm text-slate-800">${area.title} <span class="text-red-500">*</span></h4>
+        <h4 class="font-bold text-xs sm:text-sm text-slate-800">${escapeHtml(area.title)} <span class="text-red-500">*</span></h4>
         <button type="button" onclick="checkAllNormal('${area.key}')" class="text-xs font-bold text-blue-600 hover:underline">Centang Semua Aman</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         ${area.items.map(item => `
           <label class="check-pill cursor-pointer">
-            <input type="checkbox" name="${area.key}" value="${item}" class="sr-only ho-check" />
-            <span class="block px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 transition">${item}</span>
+            <input type="checkbox" name="${area.key}" value="${escapeHtml(item)}" class="sr-only ho-check" />
+            <span class="block px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 transition">${escapeHtml(item)}</span>
           </label>
         `).join("")}
         <label class="check-pill-danger cursor-pointer sm:col-span-2">
@@ -1204,10 +1178,10 @@ function renderPhotoGrid(category) {
   if (!gridEl) return;
   gridEl.innerHTML = list.map((p, idx) => `
     <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-slate-100 aspect-square">
-      <img src="${p.dataUrl}" alt="${p.name}" class="w-full h-full object-cover" />
+      <img src="${p.dataUrl}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />
       <button type="button" onclick="removePhoto('${category}', ${idx})"
         class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow">✕</button>
-      <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] px-1.5 py-0.5 truncate">#${idx + 1} ${p.name}</div>
+      <div class="absolute bottom-0 inset-x-0 bg-slate-900/75 text-white text-[9px] px-1.5 py-0.5 truncate">#${idx + 1} ${escapeHtml(p.name)}</div>
     </div>
   `).join("");
 }
@@ -1633,17 +1607,17 @@ function extractDriveFileId(url) {
 }
 function getDriveThumbUrl(url) {
   const id = extractDriveFileId(url);
-  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : url;
+  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w400` : sanitizeSafeUrl(url);
 }
 function extractPhotoUrls(fotoStr) {
   const raw = String(fotoStr || "").trim();
   if (!raw || raw === "-") return [];
-  return raw.split(/\s*\|\s*|\s*,\s*(?=https?:)/).map(s => s.trim()).filter(p => p.startsWith("http"));
+  return raw.split(/\s*\|\s*|\s*,\s*(?=https?:)/).map(s => s.trim()).filter(p => /^https?:\/\//i.test(p));
 }
 
 function openPhotoLightbox(encodedUrls, startIdx, encodedTitle, encodedSubtitle) {
   try {
-    const urls = JSON.parse(decodeURIComponent(encodedUrls));
+    const urls = JSON.parse(decodeURIComponent(encodedUrls)).filter(u => /^https?:\/\//i.test(u));
     if (!urls.length) return;
     lightboxState = {
       urls, index: Math.max(0, Math.min(startIdx || 0, urls.length - 1)),
@@ -1664,10 +1638,10 @@ function navLightbox(step) {
 function updateLightboxUI() {
   const url = lightboxState.urls[lightboxState.index];
   const id = extractDriveFileId(url);
-  const displayUrl = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1200` : url;
+  const displayUrl = id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1200` : sanitizeSafeUrl(url);
   document.getElementById("lbTitle").textContent = lightboxState.title;
   document.getElementById("lbSubtitle").textContent = lightboxState.subtitle;
-  document.getElementById("lbDriveLink").href = url;
+  document.getElementById("lbDriveLink").href = sanitizeSafeUrl(url);
   document.getElementById("lbImage").src = displayUrl;
   document.getElementById("lbCounter").textContent = `Foto ${lightboxState.index + 1} dari ${lightboxState.urls.length}`;
   const multi = lightboxState.urls.length > 1;
@@ -1694,8 +1668,8 @@ function renderPhotoLinksHtml(fotoStr) {
   const raw = String(fotoStr || "").trim();
   if (!raw || raw === "-") return "<span class='text-slate-400'>Tidak ada foto</span>";
   const links = extractPhotoUrls(raw);
-  if (links.length > 0) return links.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-semibold">Foto #${i + 1} ↗</a>`).join(" • ");
-  return `<span>${raw}</span>`;
+  if (links.length > 0) return links.map((u, i) => `<a href="${escapeHtml(sanitizeSafeUrl(u))}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-semibold">Foto #${i + 1} ↗</a>`).join(" • ");
+  return `<span>${escapeHtml(raw)}</span>`;
 }
 
 function renderInlineEvidenceGallery(item) {
@@ -1713,7 +1687,7 @@ function renderInlineEvidenceGallery(item) {
         <button type="button" onclick="openPhotoLightbox('${encodedUrls}', ${idx}, '${title}', '${subtitle}')"
           class="group relative w-14 h-14 rounded-xl overflow-hidden border border-slate-300 bg-slate-100 hover:border-blue-500 transition shrink-0"
           title="Klik untuk memperbesar Foto #${idx + 1}">
-          <img src="${getDriveThumbUrl(u)}" alt="Bukti #${idx + 1}" loading="lazy"
+          <img src="${escapeHtml(getDriveThumbUrl(u))}" alt="Bukti #${idx + 1}" loading="lazy"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
             class="w-full h-full object-cover group-hover:scale-105 transition" />
           <div style="display:none" class="w-full h-full items-center justify-center bg-slate-800 text-white text-[10px] font-bold">#${idx + 1}</div>
@@ -1758,7 +1732,7 @@ function renderZoneHealthMatrix(logs) {
     return `
       <div class="p-2.5 rounded-xl border ${cardCls} flex flex-col justify-between gap-1">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[11px] font-bold text-slate-800 truncate">${z.label}</span>
+          <span class="text-[11px] font-bold text-slate-800 truncate">${escapeHtml(z.label)}</span>
           <span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span>
         </div>
         <div class="text-[10px] font-extrabold tracking-wide ${txtCls}">${statusTxt}</div>
@@ -1807,7 +1781,7 @@ function renderAnalyticsChart(solarPoints, allLogs) {
           <g>
             <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2.5" />
             <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" class="fill-slate-800 text-[10px] font-extrabold">${p.vol}L</text>
-            <text x="${p.x.toFixed(1)}" y="${(padT + plotH + 16).toFixed(1)}" text-anchor="middle" class="fill-slate-500 text-[9px] font-mono">${(p.label.split(" ")[1] || p.label).slice(0, 5)}</text>
+            <text x="${p.x.toFixed(1)}" y="${(padT + plotH + 16).toFixed(1)}" text-anchor="middle" class="fill-slate-500 text-[9px] font-mono">${escapeHtml((p.label.split(" ")[1] || p.label).slice(0, 5))}</text>
           </g>
         `).join("")}
       </svg>`;
@@ -1889,12 +1863,8 @@ function renderDashboard() {
   if (latest) {
     const isWarn = String(latest.status || "").includes("⚠️") || (latest.cctv && latest.cctv !== "Semua Aktif");
     const statusEl = document.getElementById("dashStatusYard");
-    const iconBox = document.getElementById("dashStatusIconBox");
     statusEl.textContent = isWarn ? "PERLU PERHATIAN" : "AMAN / NORMAL";
     statusEl.className = isWarn ? "text-lg font-extrabold text-red-700 mt-1" : "text-lg font-extrabold text-emerald-700 mt-1";
-    if (iconBox) iconBox.className = isWarn
-      ? "w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0"
-      : "w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0";
     document.getElementById("dashCctvInfo").textContent = `CCTV: ${latest.cctv || "Semua Aktif"} • Listrik: ${latest.listrik || "Normal"}`;
   }
 
@@ -1930,12 +1900,8 @@ function renderDashboard() {
   if (nextPatrolEl) nextPatrolEl.textContent = `Target: ${String(nextHour).padStart(2, "0")}:00`;
 
   const alertEl = document.getElementById("dashAlertCount");
-  const alertIconBox = document.getElementById("dashAlertIconBox");
   alertEl.textContent = `${alertLogs.length} Temuan`;
   alertEl.className = alertLogs.length > 0 ? "text-2xl font-extrabold text-red-600" : "text-2xl font-extrabold text-emerald-700";
-  if (alertIconBox) alertIconBox.className = alertLogs.length > 0
-    ? "w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shrink-0"
-    : "w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0";
   const photoBadgeEl = document.getElementById("dashPhotoTotalBadge");
   if (photoBadgeEl) photoBadgeEl.textContent = `${totalPhotos} Foto Drive`;
 
@@ -1957,9 +1923,9 @@ function renderDashboard() {
     }
     alertsBox.innerHTML = alertLogs.slice(0, 6).map(a => `
       <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs space-y-1">
-        <div class="font-extrabold text-red-800">${a.status || "PERLU PERHATIAN"}</div>
-        <div class="text-slate-700 font-semibold">${formatCleanDateTime(a.tanggal, a.jam, a.timestamp)} • ${a.masuk1 || a.petugas1 || "-"}</div>
-        <div class="text-slate-600 italic">${a.catatan || a.cctvAlasan || "-"}</div>
+        <div class="font-extrabold text-red-800">${escapeHtml(a.status || "PERLU PERHATIAN")}</div>
+        <div class="text-slate-700 font-semibold">${escapeHtml(formatCleanDateTime(a.tanggal, a.jam, a.timestamp))} • ${escapeHtml(a.masuk1 || a.petugas1 || "-")}</div>
+        <div class="text-slate-600 italic">${escapeHtml(a.catatan || a.cctvAlasan || "-")}</div>
       </div>
     `).join("");
   }
@@ -2002,12 +1968,12 @@ function renderDashboard() {
           <div class="space-y-1 flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               ${badge}
-              <span class="font-bold text-slate-700 tabular-nums">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
-              <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
+              <span class="font-bold text-slate-700 tabular-nums">${escapeHtml(formatCleanDateTime(item.tanggal, item.jam, item.timestamp))}</span>
+              <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${escapeHtml(item.status || "✅ AMAN / NORMAL")}</span>
             </div>
-            <div class="font-semibold text-slate-800">Petugas: ${petugas}</div>
-            <div class="text-slate-600">${detailLine}</div>
-            ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${item.catatan}</div>` : ""}
+            <div class="font-semibold text-slate-800">Petugas: ${escapeHtml(petugas)}</div>
+            <div class="text-slate-600">${escapeHtml(detailLine)}</div>
+            ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${escapeHtml(item.catatan)}</div>` : ""}
             <div class="text-slate-600 pt-0.5">Tautan: ${renderPhotoLinksHtml(item.foto)}</div>
           </div>
           ${thumbGallery ? `<div class="shrink-0">${thumbGallery}</div>` : ""}
@@ -2047,15 +2013,15 @@ function renderAuditLogs() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             ${badge}
-            <span class="font-bold text-slate-800">${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}</span>
-            ${item.timestamp ? `<span class="text-[11px] font-mono text-slate-400">(Server: ${formatCleanDateTime("", "", item.timestamp)})</span>` : ""}
+            <span class="font-bold text-slate-800">${escapeHtml(formatCleanDateTime(item.tanggal, item.jam, item.timestamp))}</span>
+            ${item.timestamp ? `<span class="text-[11px] font-mono text-slate-400">(Server: ${escapeHtml(formatCleanDateTime("", "", item.timestamp))})</span>` : ""}
           </div>
-          <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${item.status || "✅ AMAN / NORMAL"}</span>
+          <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${escapeHtml(item.status || "✅ AMAN / NORMAL")}</span>
         </div>
-        <div class="font-bold text-slate-800">${petugasStr}</div>
-        <div class="text-slate-600">${extraStr}</div>
+        <div class="font-bold text-slate-800">${escapeHtml(petugasStr)}</div>
+        <div class="text-slate-600">${escapeHtml(extraStr)}</div>
         <div class="text-slate-600">Bukti: ${renderPhotoLinksHtml(item.foto)}</div>
-        ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${item.catatan}</div>` : ""}
+        ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${escapeHtml(item.catatan)}</div>` : ""}
       </div>`;
   }).join("") + (remaining > 0 ? `
     <div class="text-center pt-2">
@@ -2132,7 +2098,7 @@ async function syncFromGoogleSheet(manual) {
     catch (parseErr) { throw new Error("Respons bukan JSON valid. Pastikan Deployment 'Anyone' dan tidak ada error sintaks di Code.gs."); }
     if (json.status === "error") throw new Error(json.message || "Apps Script error.");
     if (json.settings) { appState.settings = { ...appState.settings, ...json.settings }; applySettingsToUI(); }
-    if (json.officers) {appState.daftarPetugas = json.officers;  }
+    if (json.officers) { appState.daftarPetugas = json.officers; }
     const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
     appState.logs = rawList.map(normalizeIncomingRecord);
     evaluateIncomingReportsSound(appState.logs);
@@ -2143,7 +2109,7 @@ async function syncFromGoogleSheet(manual) {
     renderDashboard();
     renderAuditLogs();
     updateSyncBadge("online", "Online • Google Sheet");
-    if (diagBox) diagBox.textContent = `Status: TERHUBUNG\nTotal Riwayat: ${appState.logs.length} laporan\nOn Duty: ${appState.onDuty.duty1} & ${appState.onDuty.duty2}`;
+    if (diagBox) diagBox.textContent = `Status: TERHUBUNG\nTotal Riwayat: ${appState.logs.length} laporan\nPetugas Aktif: ${appState.daftarPetugas.length} orang\nOn Duty: ${appState.onDuty.duty1} & ${appState.onDuty.duty2}`;
     if (manual) showToast("✅ Data berhasil disinkronkan!");
   } catch (err) {
     appState.lastError = err.message;
@@ -2222,10 +2188,10 @@ async function testDrivePhotoUpload() {
 
 function copyShareInput(inputId, label) {
   const el = document.getElementById(inputId);
-  if (!el) return;
-  el.select();
-  document.execCommand("copy");
-  showToast(`✅ ${label} berhasil disalin!`);
+  if (!el || !el.value) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(el.value).then(() => showToast(`✅ ${label} berhasil disalin!`)).catch(() => {});
+  }
 }
 
 function showToast(msg) {
