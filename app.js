@@ -2159,7 +2159,7 @@ function updateSyncBadge(status, msg) {
   if (status === "online") {
     badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30 transition cursor-pointer";
     dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-    text.textContent = msg || "Online • Google Sheet";
+    text.textContent = msg || "Online";
   } else if (status === "loading") {
     badge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 cursor-pointer";
     dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
@@ -2196,7 +2196,7 @@ async function syncFromGoogleSheet(manual) {
     saveCachedState();
     renderDashboard();
     renderAuditLogs();
-    updateSyncBadge("online", "Online • Google Sheet");
+    updateSyncBadge("online", "Online");
     if (diagBox) diagBox.textContent = `Status: TERHUBUNG\nTotal Riwayat: ${appState.logs.length} laporan\nPetugas Aktif: ${appState.daftarPetugas.length} orang\nOn Duty: ${appState.onDuty.duty1} & ${appState.onDuty.duty2}`;
     if (manual) showToast("✅ Data berhasil disinkronkan!");
   } catch (err) {
