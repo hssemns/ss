@@ -115,10 +115,29 @@ async function idbDeletePhoto(key) {
 // ==================== AUDIO NOTIFICATION & CRITICAL ALERT ENGINE ====================
 let soundEnabled = localStorage.getItem("bkp_security_sound_enabled") !== "false";
 let sharedAudioCtx = null;
+let hasUserInteracted = false;
 let hasBaselineSync = false;
 const seenReportSignatures = new Set();
 
+function unlockUserInteraction() {
+  hasUserInteracted = true;
+  if (soundEnabled) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === "suspended") {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+    }
+  }
+}
+
+["click", "touchstart", "keydown"].forEach(evt => {
+  document.addEventListener(evt, unlockUserInteraction, { once: true, passive: true });
+});
+
 function getAudioContext() {
+  if (!hasUserInteracted) return null;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
   if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
@@ -127,12 +146,6 @@ function getAudioContext() {
   }
   return sharedAudioCtx;
 }
-
-["click", "touchstart", "keydown"].forEach(evt => {
-  document.addEventListener(evt, () => {
-    if (soundEnabled) getAudioContext();
-  }, { once: true, passive: true });
-});
 
 function updateSoundButtonUI() {
   const btn = document.getElementById("btnSoundToggle");
@@ -152,6 +165,7 @@ function updateSoundButtonUI() {
 }
 
 function toggleSoundAlert() {
+  hasUserInteracted = true;
   soundEnabled = !soundEnabled;
   localStorage.setItem("bkp_security_sound_enabled", String(soundEnabled));
   updateSoundButtonUI();
@@ -165,7 +179,7 @@ function toggleSoundAlert() {
 }
 
 function playSecuritySound(mode) {
-  if (!soundEnabled) return;
+  if (!soundEnabled || !hasUserInteracted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -212,6 +226,7 @@ function playSecuritySound(mode) {
 }
 
 function testAlertSounds() {
+  hasUserInteracted = true;
   soundEnabled = true;
   localStorage.setItem("bkp_security_sound_enabled", "true");
   updateSoundButtonUI();
@@ -623,7 +638,7 @@ function isLikelyPersonName(val) {
   const s = String(val || "").trim();
   if (!s || s === "-" || s.includes("@") || s.includes("1899") || s.includes("GMT")) return false;
   if (/^\d{1,4}[\/\-:]\d{1,2}/.test(s)) return false;
-  const badWords = ["cerah","hujan","mendung","mendung / petir","normal","normal (pln)","padam","genset aktif","semua aktif","sebagian cctv mati","semua cctv mati","aman","aman / normal","perlu perhatian","pagi","malam","pagi → malam (18.00)","malam → pagi (06.00)"];
+  const badWords = ["cerah","hujan","mendung","mendung / petir","normal","normal (pln)","padam","genset aktif","semua aktif","sebagian cctv mati","semua cctv mati","aman","aman / normal","perlu perhatian","pagi","malam","pagi → malam (18.00)","malam → pagi (06.00)","standby tunggal (1 personil)"];
   return !badWords.includes(s.toLowerCase());
 }
 
@@ -638,11 +653,9 @@ function splitCombinedNames(n1, n2) {
 }
 
 function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
-  // 1. PRIORITAS UTAMA: Ambil dari laporan lapangan terbaru (Serah Terima Shift / Patroli)
   if (Array.isArray(logs) && logs.length > 0) {
     for (let i = 0; i < logs.length; i++) {
       const item = logs[i];
-      // Lewati log keluar-masuk barang gate agar tidak menimpa petugas jaga pos
       if (typeof classifyLogType === "function" && classifyLogType(item) === "goods") continue;
 
       const [ld1, ld2] = splitCombinedNames(
@@ -660,7 +673,6 @@ function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
     }
   }
 
-  // 2. Cadangan: Gunakan data dari serverOnDuty atau SETTINGS jika log kosong
   const st = appState.settings || {};
   const [st1, st2] = splitCombinedNames(st.ON_DUTY_1, st.ON_DUTY_2);
   const [sd1, sd2] = serverOnDuty
@@ -712,6 +724,7 @@ function normalizeIncomingRecord(rec) {
   const rawKeluar1 = copy.keluar1 || copy.petugasKeluar1 || "";
   const rawKeluar2 = copy.keluar2 || copy.petugasKeluar2 || "";
   let [m1, m2] = splitCombinedNames(rawMasuk1, rawMasuk2);
+  if (String(rawMasuk2).trim() === "Standby Tunggal (1 Personil)") m2 = "Standby Tunggal (1 Personil)";
   const [k1, k2] = splitCombinedNames(rawKeluar1, rawKeluar2);
   if (m1 === "-" && k1 !== "-") { m1 = k1; m2 = k2; }
   copy.masuk1 = m1; copy.masuk2 = m2;
@@ -860,10 +873,10 @@ function applyOnDutyToUI() {
   
   const hoForm = document.getElementById("formHandover");
   if (hoForm) {
-    setField(hoForm.querySelector('[name="masuk1"]'), d1);
-    setField(hoForm.querySelector('[name="masuk2"]'), d2);
-    setField(hoForm.querySelector('[name="keluar1"]'), null);
-    setField(hoForm.querySelector('[name="keluar2"]'), null);
+    setField(hoForm.querySelector('[name="masuk1"]'), d1, false);
+    setField(hoForm.querySelector('[name="masuk2"]'), d2, false);
+    setField(hoForm.querySelector('[name="keluar1"]'), null, false);
+    setField(hoForm.querySelector('[name="keluar2"]'), null, false);
   }
 }
 
@@ -1405,7 +1418,7 @@ async function handlePatrolSubmit(e) {
   const form = e.target;
   const fd = new FormData(form);
   if (!fd.get("pPetugas1") || !fd.get("pPetugas2") || !fd.get("pVolume")) {
-    showToast("⚠️ Lengkapi nama petugas patroli, petugas standby pos, dan volume Baby Tank."); return;
+    showToast("⚠️ Lengkapi nama petugas pelaksana patroli, petugas standby pos, dan volume Baby Tank."); return;
   }
   const p1Lc = fd.get("pPetugas1").trim().toLowerCase();
   const p2Lc = fd.get("pPetugas2").trim().toLowerCase();
@@ -1478,7 +1491,7 @@ async function handlePatrolSubmit(e) {
     openReceiptModal({
       receiptId, typeLabel: `Patroli Keliling (${payload.tanggal} ${payload.jam})`, deviceTime,
       serverTime: json.serverTime || deviceTime,
-      officers: `${payload.masuk1} & ${payload.masuk2}`,
+      officers: `Pelaksana: ${payload.masuk1} • Pos: ${payload.masuk2}`,
       summary: `Baby Tank: ${payload.volume} L | CCTV: ${payload.cctv} | ${driveUrls.length} Foto`
     });
   } catch (err) {
@@ -1498,7 +1511,7 @@ async function handleGoodsSubmit(e) {
   if (!fd.get("gDriver") || !fd.get("gNopol") || !fd.get("gNoSj") || !fd.get("gPic") || !fd.get("gRincian")) {
     showToast("⚠️ Lengkapi identitas driver, nopol, Surat Jalan, PIC, dan rincian barang."); return;
   }
- const g1Lc = String(fd.get("gPetugas1") || "").trim().toLowerCase();
+  const g1Lc = String(fd.get("gPetugas1") || "").trim().toLowerCase();
   const g2Lc = String(fd.get("gPetugas2") || "").trim().toLowerCase();
   if (!g1Lc || !g2Lc) { showToast("⚠️ Nama petugas pemeriksa gate & petugas standby pos wajib diisi."); return; }
   if (g1Lc === g2Lc) { showToast("⚠️ Petugas Pemeriksa Gate & Petugas Standby Pos tidak boleh orang yang sama."); return; }
@@ -1570,7 +1583,7 @@ async function handleGoodsSubmit(e) {
     openReceiptModal({
       receiptId, typeLabel: `${payload.jenisAktivitas}`, deviceTime,
       serverTime: json.serverTime || deviceTime,
-      officers: `${payload.petugas1} & ${payload.petugas2}`,
+      officers: `Pemeriksa: ${payload.petugas1} • Pos: ${payload.petugas2}`,
       summary: `Nopol: ${payload.nopol} | SJ: ${payload.noSj} | ${driveUrls.length} Foto`
     });
   } catch (err) {
@@ -1689,7 +1702,7 @@ function renderInlineEvidenceGallery(item) {
   const encodedUrls = encodeURIComponent(JSON.stringify(links));
   const kind = classifyLogType(item);
   const title = encodeURIComponent(`${kind === "goods" ? "Gate Barang" : kind === "patrol" ? "Patroli Rutin" : "Serah Terima Shift"} • ${formatCleanDateTime(item.tanggal, item.jam, item.timestamp)}`);
-  const subtitle = encodeURIComponent(`Petugas: ${item.masuk1 || item.petugas1 || "-"} & ${item.masuk2 || item.petugas2 || "-"}`);
+  const subtitle = encodeURIComponent(`Petugas: ${item.masuk1 || item.petugas1 || "-"} • Pos: ${item.masuk2 || item.petugas2 || "-"}`);
   const visible = links.slice(0, 5);
   const extra = links.length - visible.length;
   return `
@@ -1972,14 +1985,6 @@ function renderDashboard() {
     feedBox.innerHTML = `<div class="text-xs text-slate-500 py-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">Tidak ada aktivitas yang cocok dengan filter pencarian saat ini.</div>`;
   } else {
     feedBox.innerHTML = filteredFeed.slice(0, 12).map(item => {
-      const kind = classifyLogType(item);
-      const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN") || String(item.status || "").includes("Ditahan");
-      const badge = kind === "goods"
-        ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">GATE BARANG</span>`
-        : kind === "patrol"
-          ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">PATROLI RUTIN</span>`
-          : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">SERAH TERIMA SHIFT</span>`;
-      feedBox.innerHTML = filteredFeed.slice(0, 12).map(item => {
       const kind = classifyLogType(item);
       const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN") || String(item.status || "").includes("Ditahan");
       const badge = kind === "goods"
@@ -2280,6 +2285,7 @@ function updateNotifPermissionButton() {
 }
 
 async function requestPatrolNotificationPermission() {
+  hasUserInteracted = true;
   if (!("Notification" in window)) {
     showToast("⚠️ Browser HP ini tidak mendukung Web Notification.");
     return;
@@ -2317,7 +2323,7 @@ function getLatestPatrolOrHandoverRecord() {
         return {
           dateObj: dt,
           timeStr: tm,
-          petugas: `${item.masuk1 || item.petugas1 || "-"} & ${item.masuk2 || item.petugas2 || "-"}`
+          petugas: `${item.masuk1 || item.petugas1 || "-"} • Pos: ${item.masuk2 || item.petugas2 || "-"}`
         };
       }
     }
@@ -2326,10 +2332,9 @@ function getLatestPatrolOrHandoverRecord() {
 }
 
 function triggerPatrolHourAlarm(hourLabel) {
-  getAudioContext();
   playSecuritySound("patrol");
-  if (navigator.vibrate) {
-    navigator.vibrate([300, 150, 300, 150, 500]);
+  if (hasUserInteracted && navigator.vibrate) {
+    try { navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
   }
   showToast(`⏱️ WAKTUNYA PATROLI KELILING (${hourLabel})! Segera cek area & kirim laporan.`);
 
@@ -2524,7 +2529,7 @@ function renderHourlyPatrolTimeline(logs) {
     if (!isNaN(hr) && hr >= 0 && hr <= 23) {
       loggedHours.set(hr, {
         jam: tm,
-        petugas: `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`,
+        petugas: `Pelaksana: ${item.masuk1 || "-"} • Pos: ${item.masuk2 || "-"}`,
         jenis: kind === "patrol" ? "Patroli" : "Serah Terima"
       });
     }
