@@ -1749,7 +1749,35 @@ function resetPatrolTimelineToday() {
   inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   renderHourlyPatrolTimeline(appState.logs);
 }
+function shiftPatrolTimelineDate(deltaDays) {
+  const inp = document.getElementById("dashPatrolDateInput");
+  if (!inp) return;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const baseStr = inp.value || todayIso;
 
+  const dt = new Date(`${baseStr}T00:00:00`);
+  if (isNaN(dt.getTime())) return;
+  dt.setDate(dt.getDate() + deltaDays);
+
+  const nextIso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  if (nextIso > todayIso) {
+    showToast("ℹ️ Tidak dapat memilih tanggal setelah hari ini.");
+    return;
+  }
+  inp.value = nextIso;
+  renderHourlyPatrolTimeline(appState.logs);
+}
+
+function resetPatrolTimelineToday() {
+  const inp = document.getElementById("dashPatrolDateInput");
+  if (!inp) return;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  renderHourlyPatrolTimeline(appState.logs);
+}
 function renderHourlyPatrolTimeline(logs) {
   const stripEl = document.getElementById("dashHourlyPatrolStrip");
   const scoreEl = document.getElementById("dashPatrolComplianceScore");
