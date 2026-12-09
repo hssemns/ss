@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1f33" />
   <title>Sistem Serah Terima, Patroli & Gate Control Security - BKP Yard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,7 +113,7 @@
           </div>
         </div>
 
-       <!-- KARTU PETUGAS ON DUTY DENGAN AVATAR PAS FOTO -->
+        <!-- KARTU PETUGAS ON DUTY DENGAN AVATAR PAS FOTO -->
         <div class="bg-slate-900/80 border border-emerald-500/40 rounded-2xl px-4 py-2.5 flex flex-col justify-center min-w-[260px]">
           <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -149,44 +150,45 @@
             Shift: <span id="hdrShiftAktif" class="font-bold text-amber-300">-</span>
           </div>
         </div>
-          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="lockAdminSession()" id="btnAdminLockStatus"
-                class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/30 border border-indigo-400/50 text-indigo-100 hover:bg-indigo-500/50 transition"
-                title="Klik untuk mengunci kembali akses Admin/IT">
-                🔓 Admin Aktif • Kunci
-              </button>
-              <button type="button" onclick="showSyncDiagnostic()" id="syncBadge"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition cursor-pointer"
-                title="Detail koneksi Google Sheet (Khusus Admin/IT)">
-                <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span id="syncText">Menghubungkan...</span>
-              </button>
-            </div>
 
-            <div class="flex items-center gap-1.5">
-              <div id="adminHeaderControls" class="hidden items-center gap-1.5">
-                <button type="button" onclick="toggleSoundAlert()" id="btnSoundToggle"
-                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition"
-                  title="Aktifkan/Matikan Notifikasi Suara">
-                  <span id="soundIcon">🔔</span>
-                  <span id="soundLabel" class="hidden sm:inline">Suara ON</span>
-                </button>
-                <button type="button" onclick="testAlertSounds()"
-                  class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition"
-                  title="Tes bunyi notifikasi & sirine alert">
-                  🔊 Tes
-                </button>
-              </div>
-              <button type="button" onclick="toggleWallboardMode()" id="btnWallboard"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
-                <span class="hidden sm:inline">Layar Penuh</span>
+        <!-- TOMBOL KONTROL HEADER -->
+        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="lockAdminSession()" id="btnAdminLockStatus"
+              class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/30 border border-indigo-400/50 text-indigo-100 hover:bg-indigo-500/50 transition"
+              title="Klik untuk mengunci kembali akses Admin/IT">
+              🔓 Admin Aktif • Kunci
+            </button>
+            <button type="button" onclick="showSyncDiagnostic()" id="syncBadge"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 transition cursor-pointer"
+              title="Detail koneksi Google Sheet (Khusus Admin/IT)">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="syncText">Menghubungkan...</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <div id="adminHeaderControls" class="hidden items-center gap-1.5">
+              <button type="button" onclick="toggleSoundAlert()" id="btnSoundToggle"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1 transition"
+                title="Aktifkan/Matikan Notifikasi Suara">
+                <span id="soundIcon">🔔</span>
+                <span id="soundLabel" class="hidden sm:inline">Suara ON</span>
               </button>
-              <button type="button" onclick="syncFromGoogleSheet(true)" id="btnRefresh"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
-                <span>Refresh</span>
+              <button type="button" onclick="testAlertSounds()"
+                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition"
+                title="Tes bunyi notifikasi & sirine alert">
+                🔊 Tes
               </button>
             </div>
+            <button type="button" onclick="toggleWallboardMode()" id="btnWallboard"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
+              <span class="hidden sm:inline">Layar Penuh</span>
+            </button>
+            <button type="button" onclick="syncFromGoogleSheet(true)" id="btnRefresh"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center gap-1 transition">
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
 
@@ -268,6 +270,7 @@
         </div>
       </div>
     </div>
+
     <!-- BANNER ANTREAN OFFLINE / PENDING OUTBOX -->
     <div id="outboxBanner" class="hidden mb-5 bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -322,7 +325,7 @@
         </div>
       </div>
 
-     <!-- 4 KARTU METRIK KPI UTAMA (INTERAKTIF / CLICKABLE) -->
+      <!-- 4 KARTU METRIK KPI UTAMA (INTERAKTIF / CLICKABLE) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Kartu 1: Status Keamanan Yard -->
         <div onclick="handleKpiCardClick('status')" role="button" tabindex="0"
@@ -385,11 +388,12 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">Matriks Kesehatan 7 Zona Vital Yard</h3>
-           <span id="dashZoneLastCheck" class="text-[11px] text-slate-500">Pengecekan fisik terakhir: -</span>
+          <span id="dashZoneLastCheck" class="text-[11px] text-slate-500">Pengecekan fisik terakhir: -</span>
         </div>
         <div id="dashZoneMatrix" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
       </div>
-    <!-- TIMELINE KEPATUHAN PATROLI 24 JAM (HOURLY PATROL STRIP) -->
+
+      <!-- TIMELINE KEPATUHAN PATROLI 24 JAM (HOURLY PATROL STRIP) -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -435,6 +439,7 @@
 
         <div id="dashHourlyPatrolStrip" class="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-24 gap-1.5"></div>
       </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -746,7 +751,7 @@
           <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
             <div>
               <h3 class="font-bold text-sm sm:text-base">A. WAKTU & PETUGAS PATROLI ON DUTY</h3>
-              <p class="text-xs text-slate-300">Pilih 2 personil yang melaksanakan patroli keliling.</p>
+              <p class="text-xs text-slate-300">Tentukan 1 personil pelaksana patroli keliling dan 1 personil standby di pos.</p>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-200 text-xs font-bold">Patroli Keliling</span>
           </div>
@@ -775,15 +780,15 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Patroli 1 (On Duty) <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pelaksana Patroli (Keliling) <span class="text-red-500">*</span></label>
                 <select name="pPetugas1" id="pPetugas1" required class="officer-select w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
-                  <option value="">-- Pilih Petugas 1 --</option>
+                  <option value="">-- Pilih Petugas Pelaksana --</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Patroli 2 (On Duty) <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Standby Pos Security <span class="text-red-500">*</span></label>
                 <select name="pPetugas2" id="pPetugas2" required class="officer-select w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
-                  <option value="">-- Pilih Petugas 2 --</option>
+                  <option value="">-- Pilih Petugas Standby --</option>
                 </select>
               </div>
             </div>
@@ -908,7 +913,7 @@
           <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
             <div>
               <h3 class="font-bold text-sm sm:text-base">A. WAKTU, JENIS AKTIVITAS & PETUGAS PEMERIKSA</h3>
-              <p class="text-xs text-slate-300">Pilih 2 personil pemeriksa dari daftar resmi.</p>
+              <p class="text-xs text-slate-300">Tentukan 1 personil pemeriksa barang di gate dan 1 personil standby di pos.</p>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-indigo-500/25 text-indigo-200 text-xs font-bold">Gate Control</span>
           </div>
@@ -952,15 +957,15 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pemeriksa 1 (On Duty) <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pemeriksa Gate (Pelaksana) <span class="text-red-500">*</span></label>
                 <select name="gPetugas1" id="gPetugas1" required class="officer-select w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
-                  <option value="">-- Pilih Petugas 1 --</option>
+                  <option value="">-- Pilih Petugas Pemeriksa --</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Pemeriksa 2 (On Duty) <span class="text-red-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Standby Pos Security <span class="text-red-500">*</span></label>
                 <select name="gPetugas2" id="gPetugas2" required class="officer-select w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold">
-                  <option value="">-- Pilih Petugas 2 --</option>
+                  <option value="">-- Pilih Petugas Standby --</option>
                 </select>
               </div>
             </div>
