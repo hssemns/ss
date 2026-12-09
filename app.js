@@ -699,6 +699,7 @@ function resolveLatestOnDuty(serverOnDuty, logs, fallbackOnDuty) {
 
   return { duty1: "-", duty2: "-", shift: cleanShiftLabel("", ""), updatedAt: "-" };
 }
+
 function normalizeIncomingRecord(rec) {
   const copy = { ...rec };
   copy.timestamp = copy.timestamp || copy.waktuInput || copy.createdAt || "";
@@ -793,18 +794,15 @@ function applyOnDutyToUI() {
 
   const uniqueNames = new Set();
   
-  // 1. Ambil dari Master Sheet DAFTAR_PETUGAS (json.officers dari backend)
   if (appState.daftarPetugas && Array.isArray(appState.daftarPetugas)) {
     appState.daftarPetugas.forEach(nama => {
       if (isLikelyPersonName(nama)) uniqueNames.add(nama.trim());
     });
   }
 
-  // 2. Tambahkan dari yang sedang On Duty
   if (isLikelyPersonName(d1)) uniqueNames.add(d1);
   if (isLikelyPersonName(d2)) uniqueNames.add(d2);
   
-  // 3. Tambahkan dari Riwayat Laporan
   (appState.logs || []).forEach(item => {
     [item.masuk1, item.masuk2, item.keluar1, item.keluar2, item.petugas1, item.petugas2].forEach(n => {
       if (isLikelyPersonName(n)) uniqueNames.add(n.trim());
@@ -813,7 +811,6 @@ function applyOnDutyToUI() {
   
   const sortedNames = Array.from(uniqueNames).sort();
 
-  // Update Preview Master Petugas di Tab Setup Admin
   const countEl = document.getElementById("setupOfficerCount");
   const previewEl = document.getElementById("setupOfficerPreview");
   if (countEl) countEl.textContent = String(sortedNames.length);
@@ -823,7 +820,6 @@ function applyOnDutyToUI() {
       : "Belum ada data petugas di tab DAFTAR_PETUGAS.";
   }
 
-  // Kunci dropdown hanya dari daftar resmi (tanpa opsi input bebas untuk kepatuhan audit)
   const setField = (el, defaultName) => {
     if (!el || el.tagName !== "SELECT") return;
     const currentVal = el.value;
@@ -1720,160 +1716,6 @@ function renderZoneHealthMatrix(logs) {
       : "Pengecekan fisik terakhir: Belum ada data";
   }
 
-function shiftPatrolTimelineDate(deltaDays) {
-  const inp = document.getElementById("dashPatrolDateInput");
-  if (!inp) return;
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const baseStr = inp.value || todayIso;
-
-  const dt = new Date(`${baseStr}T00:00:00`);
-  if (isNaN(dt.getTime())) return;
-  dt.setDate(dt.getDate() + deltaDays);
-
-  const nextIso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-  if (nextIso > todayIso) {
-    showToast("ℹ️ Tidak dapat memilih tanggal setelah hari ini.");
-    return;
-  }
-  inp.value = nextIso;
-  renderHourlyPatrolTimeline(appState.logs);
-}
-
-function resetPatrolTimelineToday() {
-  const inp = document.getElementById("dashPatrolDateInput");
-  if (!inp) return;
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  renderHourlyPatrolTimeline(appState.logs);
-}
-function shiftPatrolTimelineDate(deltaDays) {
-  const inp = document.getElementById("dashPatrolDateInput");
-  if (!inp) return;
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const baseStr = inp.value || todayIso;
-
-  const dt = new Date(`${baseStr}T00:00:00`);
-  if (isNaN(dt.getTime())) return;
-  dt.setDate(dt.getDate() + deltaDays);
-
-  const nextIso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-  if (nextIso > todayIso) {
-    showToast("ℹ️ Tidak dapat memilih tanggal setelah hari ini.");
-    return;
-  }
-  inp.value = nextIso;
-  renderHourlyPatrolTimeline(appState.logs);
-}
-
-function resetPatrolTimelineToday() {
-  const inp = document.getElementById("dashPatrolDateInput");
-  if (!inp) return;
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  renderHourlyPatrolTimeline(appState.logs);
-}
-function renderHourlyPatrolTimeline(logs) {
-  const stripEl = document.getElementById("dashHourlyPatrolStrip");
-  const scoreEl = document.getElementById("dashPatrolComplianceScore");
-  const titleEl = document.getElementById("dashPatrolTimelineTitle");
-  const dateInp = document.getElementById("dashPatrolDateInput");
-  if (!stripEl) return;
-
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  const currentHour = now.getHours();
-
-  if (dateInp) {
-    dateInp.max = todayIso;
-    if (!dateInp.value) dateInp.value = todayIso;
-  }
-
-  const selectedIso = (dateInp && dateInp.value) ? dateInp.value : todayIso;
-  const isToday = selectedIso === todayIso;
-  const isPastDay = selectedIso < todayIso;
-
-  if (titleEl) {
-    const [yy, mm, dd] = selectedIso.split("-");
-    titleEl.textContent = isToday
-      ? `Timeline Kepatuhan Patroli 24 Jam (Hari Ini • ${dd}/${mm}/${yy})`
-      : `Timeline Kepatuhan Patroli 24 Jam (Tanggal ${dd}/${mm}/${yy})`;
-  }
-
-  // Kumpulkan jam-jam yang sudah memiliki laporan patroli atau serah terima pada tanggal terpilih
-  const loggedHours = new Map();
-  (logs || []).forEach(item => {
-    const kind = classifyLogType(item);
-    if (kind !== "patrol" && kind !== "handover") return;
-    const iso = normalizeIsoDate(item.tanggal, item.timestamp);
-    if (iso !== selectedIso) return;
-    const tm = extractCleanTime(item.jam, item.timestamp, item.tanggal);
-    if (!tm) return;
-    const hr = parseInt(tm.split(":")[0], 10);
-    if (!isNaN(hr) && hr >= 0 && hr <= 23) {
-      loggedHours.set(hr, {
-        jam: tm,
-        petugas: `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`,
-        jenis: kind === "patrol" ? "Patroli" : "Serah Terima"
-      });
-    }
-  });
-
-  let completedCount = 0;
-  const elapsedHoursCount = isPastDay ? 24 : (isToday ? currentHour + 1 : 0);
-  const cells = [];
-
-  for (let h = 0; h < 24; h++) {
-    const hStr = pad(h);
-    const record = loggedHours.get(h);
-    let boxCls = "bg-slate-100 border-slate-200 text-slate-400";
-    let statusTitle = `Jam ${hStr}:00 — Belum tiba`;
-    let symbol = "-";
-
-    if (record) {
-      completedCount++;
-      boxCls = "bg-emerald-500/15 border-emerald-500 text-emerald-700 font-extrabold";
-      statusTitle = `Jam ${hStr}:00 — ✅ ${record.jenis} pukul ${record.jam} (${record.petugas})`;
-      symbol = "✓";
-    } else if (isToday && h === currentHour) {
-      boxCls = "bg-amber-400/20 border-amber-500 text-amber-800 font-extrabold animate-pulse";
-      statusTitle = `Jam ${hStr}:00 — ⏱️ Jam berjalan (Menunggu laporan patroli)`;
-      symbol = "•";
-    } else if (isPastDay || (isToday && h < currentHour)) {
-      boxCls = "bg-red-500/15 border-red-400 text-red-700 font-bold";
-      statusTitle = `Jam ${hStr}:00 — ⚠️ Tidak ada laporan patroli tercatat`;
-      symbol = "!";
-    }
-
-    cells.push(`
-      <div title="${escapeHtml(statusTitle)}"
-        class="rounded-lg border ${boxCls} py-1.5 px-1 text-center select-none cursor-help transition hover:scale-105">
-        <div class="text-[11px] font-mono leading-none">${hStr}</div>
-        <div class="text-[9px] mt-0.5 leading-none">${symbol}</div>
-      </div>
-    `);
-  }
-
-  stripEl.innerHTML = cells.join("");
-
-  if (scoreEl) {
-    const pct = elapsedHoursCount > 0 ? Math.round((completedCount / elapsedHoursCount) * 100) : 0;
-    const labelPrefix = isToday ? "Kepatuhan Hari Ini" : "Kepatuhan Tanggal Ini";
-    scoreEl.textContent = `${labelPrefix}: ${completedCount}/${elapsedHoursCount} Jam (${pct}%)`;
-    scoreEl.className = pct >= 85
-      ? "px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold tabular-nums"
-      : pct >= 60
-        ? "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold tabular-nums"
-        : "px-2.5 py-1 rounded-lg bg-red-100 text-red-800 text-xs font-extrabold tabular-nums";
-  }
-}
-  
   const zones = [
     { key: "babyTank", label: "Baby Tank Solar" },
     { key: "gudangMaterial", label: "Gudang Material" },
@@ -2054,15 +1896,21 @@ function renderDashboard() {
     deltaEl.textContent = "Menunggu Input";
     deltaEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600";
   }
+
   const todayTotal = todayHandover + todayPatrol + todayGoods;
   document.getElementById("dashTodayCount").textContent = `${todayTotal} Laporan`;
   const goodsHeldToday = logs.filter(l => classifyLogType(l) === "goods" && normalizeIsoDate(l.tanggal, l.timestamp) === todayIso && String(l.status || "").includes("Ditahan")).length;
   document.getElementById("dashTodayBreakdown").textContent = goodsHeldToday > 0
-  ? `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods} (${goodsHeldToday} Ditahan)`
-  : `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
-  const nextHour = (new Date().getHours() + 1) % 24;
+    ? `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods} (${goodsHeldToday} Ditahan)`
+    : `Shift: ${todayHandover} • Patroli: ${todayPatrol} • Gate: ${todayGoods}`;
+
+  const lastRec = getLatestPatrolOrHandoverRecord();
   const nextPatrolEl = document.getElementById("dashPatrolNext");
-  if (nextPatrolEl) nextPatrolEl.textContent = `Target: ${String(nextHour).padStart(2, "0")}:00`;
+  if (nextPatrolEl && lastRec) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const dueTime = new Date(lastRec.dateObj.getTime() + 60 * 60 * 1000);
+    nextPatrolEl.textContent = `Target: ${pad(dueTime.getHours())}:${pad(dueTime.getMinutes())}`;
+  }
 
   const alertEl = document.getElementById("dashAlertCount");
   alertEl.textContent = `${alertLogs.length} Temuan`;
@@ -2266,7 +2114,7 @@ async function syncFromGoogleSheet(manual) {
     if (json.settings) { appState.settings = { ...appState.settings, ...json.settings }; applySettingsToUI(); }
     if (json.officers) { appState.daftarPetugas = json.officers; }
     if (json.officerPhotos && typeof json.officerPhotos === "object") {
-    appState.officerPhotos = json.officerPhotos;
+      appState.officerPhotos = json.officerPhotos;
     }
     const rawList = Array.isArray(json.logs) ? json.logs : (Array.isArray(json.data) ? json.data : []);
     appState.logs = rawList.map(normalizeIncomingRecord);
@@ -2371,6 +2219,7 @@ function showToast(msg) {
   clearTimeout(window.__toastTimer);
   window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 5000);
 }
+
 // ==================== PENGINGAT PATROLI OTOMATIS (INTERVAL 1 JAM DARI LAPORAN TERAKHIR) ====================
 let patrolReminderTimer = null;
 let lastNotifiedPatrolHourKey = "";
@@ -2380,7 +2229,6 @@ function initPatrolHourlyReminder() {
   const banner = document.getElementById("patrolReminderBanner");
   if (!banner) return;
 
-  // Aktifkan hanya pada mode petugas (?mode=petugas) atau tampilan default pos
   if (mode === "dashboard") {
     banner.classList.add("hidden");
     return;
@@ -2499,8 +2347,8 @@ function tickPatrolReminder() {
     return;
   }
 
-  const INTERVAL_MS = 60 * 60 * 1000; // 1 Jam (60 menit) sejak laporan terakhir
-  const GRACE_MS = 10 * 60 * 1000;    // Masa tenggang 10 menit sebelum status merah
+  const INTERVAL_MS = 60 * 60 * 1000;
+  const GRACE_MS = 10 * 60 * 1000;
   const dueTime = new Date(lastRec.dateObj.getTime() + INTERVAL_MS);
   const overdueTime = new Date(dueTime.getTime() + GRACE_MS);
   const targetStr = `${pad(dueTime.getHours())}:${pad(dueTime.getMinutes())}`;
@@ -2583,10 +2431,43 @@ function tickPatrolReminder() {
     descEl.textContent = `Belum ada laporan patroli sejak pukul ${lastRec.timeStr} WIB (lewat ${totalLateMin} menit). Segera patroli & kirim laporan!`;
   }
 }
- 
+
+// ==================== TIMELINE KEPATUHAN PATROLI 24 JAM (DENGAN NAVIGASI TANGGAL) ====================
+function shiftPatrolTimelineDate(deltaDays) {
+  const inp = document.getElementById("dashPatrolDateInput");
+  if (!inp) return;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const baseStr = inp.value || todayIso;
+
+  const dt = new Date(`${baseStr}T00:00:00`);
+  if (isNaN(dt.getTime())) return;
+  dt.setDate(dt.getDate() + deltaDays);
+
+  const nextIso = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  if (nextIso > todayIso) {
+    showToast("ℹ️ Tidak dapat memilih tanggal setelah hari ini.");
+    return;
+  }
+  inp.value = nextIso;
+  renderHourlyPatrolTimeline(appState.logs);
+}
+
+function resetPatrolTimelineToday() {
+  const inp = document.getElementById("dashPatrolDateInput");
+  if (!inp) return;
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  inp.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  renderHourlyPatrolTimeline(appState.logs);
+}
+
 function renderHourlyPatrolTimeline(logs) {
   const stripEl = document.getElementById("dashHourlyPatrolStrip");
   const scoreEl = document.getElementById("dashPatrolComplianceScore");
+  const titleEl = document.getElementById("dashPatrolTimelineTitle");
+  const dateInp = document.getElementById("dashPatrolDateInput");
   if (!stripEl) return;
 
   const now = new Date();
@@ -2594,13 +2475,28 @@ function renderHourlyPatrolTimeline(logs) {
   const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const currentHour = now.getHours();
 
-  // Kumpulkan jam-jam yang sudah memiliki laporan patroli atau serah terima hari ini
+  if (dateInp) {
+    dateInp.max = todayIso;
+    if (!dateInp.value) dateInp.value = todayIso;
+  }
+
+  const selectedIso = (dateInp && dateInp.value) ? dateInp.value : todayIso;
+  const isToday = selectedIso === todayIso;
+  const isPastDay = selectedIso < todayIso;
+
+  if (titleEl) {
+    const [yy, mm, dd] = selectedIso.split("-");
+    titleEl.textContent = isToday
+      ? `Timeline Kepatuhan Patroli 24 Jam (Hari Ini • ${dd}/${mm}/${yy})`
+      : `Timeline Kepatuhan Patroli 24 Jam (Tanggal ${dd}/${mm}/${yy})`;
+  }
+
   const loggedHours = new Map();
   (logs || []).forEach(item => {
     const kind = classifyLogType(item);
     if (kind !== "patrol" && kind !== "handover") return;
     const iso = normalizeIsoDate(item.tanggal, item.timestamp);
-    if (iso !== todayIso) return;
+    if (iso !== selectedIso) return;
     const tm = extractCleanTime(item.jam, item.timestamp, item.tanggal);
     if (!tm) return;
     const hr = parseInt(tm.split(":")[0], 10);
@@ -2614,7 +2510,7 @@ function renderHourlyPatrolTimeline(logs) {
   });
 
   let completedCount = 0;
-  const elapsedHoursCount = currentHour + 1;
+  const elapsedHoursCount = isPastDay ? 24 : (isToday ? currentHour + 1 : 0);
   const cells = [];
 
   for (let h = 0; h < 24; h++) {
@@ -2622,24 +2518,28 @@ function renderHourlyPatrolTimeline(logs) {
     const record = loggedHours.get(h);
     let boxCls = "bg-slate-100 border-slate-200 text-slate-400";
     let statusTitle = `Jam ${hStr}:00 — Belum tiba`;
+    let symbol = "-";
 
     if (record) {
       completedCount++;
       boxCls = "bg-emerald-500/15 border-emerald-500 text-emerald-700 font-extrabold";
       statusTitle = `Jam ${hStr}:00 — ✅ ${record.jenis} pukul ${record.jam} (${record.petugas})`;
-    } else if (h === currentHour) {
+      symbol = "✓";
+    } else if (isToday && h === currentHour) {
       boxCls = "bg-amber-400/20 border-amber-500 text-amber-800 font-extrabold animate-pulse";
       statusTitle = `Jam ${hStr}:00 — ⏱️ Jam berjalan (Menunggu laporan patroli)`;
-    } else if (h < currentHour) {
+      symbol = "•";
+    } else if (isPastDay || (isToday && h < currentHour)) {
       boxCls = "bg-red-500/15 border-red-400 text-red-700 font-bold";
       statusTitle = `Jam ${hStr}:00 — ⚠️ Tidak ada laporan patroli tercatat`;
+      symbol = "!";
     }
 
     cells.push(`
       <div title="${escapeHtml(statusTitle)}"
         class="rounded-lg border ${boxCls} py-1.5 px-1 text-center select-none cursor-help transition hover:scale-105">
         <div class="text-[11px] font-mono leading-none">${hStr}</div>
-        <div class="text-[9px] mt-0.5 leading-none">${record ? "✓" : h < currentHour ? "!" : h === currentHour ? "•" : "-"}</div>
+        <div class="text-[9px] mt-0.5 leading-none">${symbol}</div>
       </div>
     `);
   }
@@ -2647,47 +2547,39 @@ function renderHourlyPatrolTimeline(logs) {
   stripEl.innerHTML = cells.join("");
 
   if (scoreEl) {
-    const pct = elapsedHoursCount > 0 ? Math.round((completedCount / elapsedHoursCount) * 100) : 100;
-    scoreEl.textContent = `Kepatuhan Hari Ini: ${completedCount}/${elapsedHoursCount} Jam (${pct}%)`;
+    const pct = elapsedHoursCount > 0 ? Math.round((completedCount / elapsedHoursCount) * 100) : 0;
+    const labelPrefix = isToday ? "Kepatuhan Hari Ini" : "Kepatuhan Tanggal Ini";
+    scoreEl.textContent = `${labelPrefix}: ${completedCount}/${elapsedHoursCount} Jam (${pct}%)`;
     scoreEl.className = pct >= 85
-      ? "px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold tabular-nums"
+      ? "px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold tabular-nums"
       : pct >= 60
-        ? "px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold tabular-nums"
-        : "px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 font-extrabold tabular-nums";
+        ? "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold tabular-nums"
+        : "px-2.5 py-1 rounded-lg bg-red-100 text-red-800 text-xs font-extrabold tabular-nums";
   }
 }
+
 // ==================== INTERAKSI KLIK KARTU METRIK KPI (DRILL-DOWN) ====================
 function handleKpiCardClick(metricType) {
   const searchInput = document.getElementById("dashSearchInput");
   const catFilter = document.getElementById("dashCategoryFilter");
   const feedEl = document.getElementById("dashFeedList");
   const alertsEl = document.getElementById("dashAlertsList");
-  const chartCanvas = document.getElementById("dashAnalyticsChart");
+  const chartCanvas = document.getElementById("solarChartContainer");
 
   if (metricType === "status") {
     if (searchInput) searchInput.value = "";
     if (catFilter) catFilter.value = "all";
-    if (typeof setDashDateRange === "function") {
-      setDashDateRange("all");
-    } else {
-      renderDashboard();
-    }
-    if (feedEl) {
-      feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    setDashPeriod("all");
+    if (feedEl) feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
     showToast("📋 Menampilkan seluruh riwayat status keamanan terbaru.");
     return;
   }
 
   if (metricType === "solar") {
-    if (typeof setAnalyticsChartMode === "function") {
-      setAnalyticsChartMode("solar");
-    }
+    setDashChartMode("solar");
     if (searchInput) searchInput.value = "";
     if (catFilter) catFilter.value = "all";
-    if (chartCanvas) {
-      chartCanvas.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    if (chartCanvas) chartCanvas.scrollIntoView({ behavior: "smooth", block: "center" });
     showToast("⛽ Menampilkan grafik tren indikator Baby Tank Solar.");
     return;
   }
@@ -2695,14 +2587,8 @@ function handleKpiCardClick(metricType) {
   if (metricType === "today") {
     if (searchInput) searchInput.value = "";
     if (catFilter) catFilter.value = "all";
-    if (typeof setDashDateRange === "function") {
-      setDashDateRange("today");
-    } else {
-      renderDashboard();
-    }
-    if (feedEl) {
-      feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    setDashPeriod("today");
+    if (feedEl) feedEl.scrollIntoView({ behavior: "smooth", block: "center" });
     showToast("📅 Filter aktif: Laporan aktivitas khusus Hari Ini.");
     return;
   }
@@ -2717,6 +2603,7 @@ function handleKpiCardClick(metricType) {
     showToast("🚨 Menampilkan panel Peringatan Dini & Temuan Lapangan.");
   }
 }
+
 // ==================== AVATAR PAS FOTO PETUGAS ON DUTY ====================
 function toDriveAvatarThumb(rawUrl) {
   const s = String(rawUrl || "").trim();
@@ -2759,8 +2646,13 @@ function previewDutyPhoto(slot) {
   }
   const m = rawUrl.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
   const fullUrl = (m && m[1]) ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` : rawUrl;
-  if (typeof openLightbox === "function") {
-    openLightbox([fullUrl], 0, `Personil On Duty #${slot}: ${name}`, appState.onDuty.shift || "");
+  if (typeof openPhotoLightbox === "function") {
+    openPhotoLightbox(
+      encodeURIComponent(JSON.stringify([fullUrl])),
+      0,
+      encodeURIComponent(`Personil On Duty #${slot}: ${name}`),
+      encodeURIComponent(appState.onDuty.shift || "")
+    );
   } else {
     window.open(sanitizeSafeUrl(rawUrl), "_blank", "noopener");
   }
