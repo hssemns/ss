@@ -820,12 +820,19 @@ function applyOnDutyToUI() {
       : "Belum ada data petugas di tab DAFTAR_PETUGAS.";
   }
 
-  const setField = (el, defaultName) => {
+  const setField = (el, defaultName, allowSingleOption = false) => {
     if (!el || el.tagName !== "SELECT") return;
     const currentVal = el.value;
     const firstOpt = Array.from(el.options).find(o => o.value === "")?.outerHTML || `<option value="">-- Pilih Petugas --</option>`;
     
     el.innerHTML = firstOpt;
+    if (allowSingleOption) {
+      const singleOpt = document.createElement("option");
+      singleOpt.value = "Standby Tunggal (1 Personil)";
+      singleOpt.textContent = "Standby Tunggal (1 Personil)";
+      el.appendChild(singleOpt);
+    }
+
     sortedNames.forEach(name => {
       const opt = document.createElement("option");
       opt.value = name;
@@ -834,22 +841,22 @@ function applyOnDutyToUI() {
     });
     
     if (defaultName && defaultName !== "-") {
-      if (!sortedNames.includes(defaultName)) {
+      if (!sortedNames.includes(defaultName) && defaultName !== "Standby Tunggal (1 Personil)") {
         const opt = document.createElement("option");
         opt.value = defaultName;
         opt.textContent = defaultName;
         el.appendChild(opt);
       }
       el.value = defaultName;
-    } else if (currentVal && sortedNames.includes(currentVal)) {
+    } else if (currentVal) {
       el.value = currentVal;
     }
   };
 
-  setField(document.getElementById("pPetugas1"), d1);
-  setField(document.getElementById("pPetugas2"), d2);
-  setField(document.getElementById("gPetugas1"), d1);
-  setField(document.getElementById("gPetugas2"), d2);
+  setField(document.getElementById("pPetugas1"), d1, false);
+  setField(document.getElementById("pPetugas2"), d2, true);
+  setField(document.getElementById("gPetugas1"), d1, false);
+  setField(document.getElementById("gPetugas2"), d2, true);
   
   const hoForm = document.getElementById("formHandover");
   if (hoForm) {
@@ -1398,11 +1405,11 @@ async function handlePatrolSubmit(e) {
   const form = e.target;
   const fd = new FormData(form);
   if (!fd.get("pPetugas1") || !fd.get("pPetugas2") || !fd.get("pVolume")) {
-    showToast("⚠️ Lengkapi nama 2 petugas patroli dan volume Baby Tank."); return;
+    showToast("⚠️ Lengkapi nama petugas patroli, petugas standby pos, dan volume Baby Tank."); return;
   }
   const p1Lc = fd.get("pPetugas1").trim().toLowerCase();
   const p2Lc = fd.get("pPetugas2").trim().toLowerCase();
-  if (p1Lc === p2Lc) { showToast("⚠️ Petugas Patroli 1 & 2 tidak boleh sama."); return; }
+  if (p1Lc === p2Lc) { showToast("⚠️ Petugas Pelaksana Patroli & Petugas Standby Pos tidak boleh orang yang sama."); return; }
   if (!validateVolume(fd.get("pVolume"))) {
     showToast(`⚠️ Volume Baby Tank harus angka 0–${MAX_VOLUME_LITER} L.`); return;
   }
@@ -1491,10 +1498,10 @@ async function handleGoodsSubmit(e) {
   if (!fd.get("gDriver") || !fd.get("gNopol") || !fd.get("gNoSj") || !fd.get("gPic") || !fd.get("gRincian")) {
     showToast("⚠️ Lengkapi identitas driver, nopol, Surat Jalan, PIC, dan rincian barang."); return;
   }
-  const g1Lc = String(fd.get("gPetugas1") || "").trim().toLowerCase();
+ const g1Lc = String(fd.get("gPetugas1") || "").trim().toLowerCase();
   const g2Lc = String(fd.get("gPetugas2") || "").trim().toLowerCase();
-  if (!g1Lc || !g2Lc) { showToast("⚠️ Nama petugas pemeriksa 1 & 2 wajib diisi."); return; }
-  if (g1Lc === g2Lc) { showToast("⚠️ Petugas Pemeriksa 1 & 2 tidak boleh sama."); return; }
+  if (!g1Lc || !g2Lc) { showToast("⚠️ Nama petugas pemeriksa gate & petugas standby pos wajib diisi."); return; }
+  if (g1Lc === g2Lc) { showToast("⚠️ Petugas Pemeriksa Gate & Petugas Standby Pos tidak boleh orang yang sama."); return; }
   const isSolar = String(fd.get("gJenisAktivitas")).includes("Solar");
   if (isSolar) {
     const lit = fd.get("gSolarLiter");
@@ -1972,7 +1979,19 @@ function renderDashboard() {
         : kind === "patrol"
           ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">PATROLI RUTIN</span>`
           : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">SERAH TERIMA SHIFT</span>`;
-      const petugas = kind === "goods" ? `${item.petugas1 || "-"} & ${item.petugas2 || "-"}` : `${item.masuk1 || "-"} & ${item.masuk2 || "-"}`;
+      feedBox.innerHTML = filteredFeed.slice(0, 12).map(item => {
+      const kind = classifyLogType(item);
+      const isWarn = String(item.status || "").includes("⚠️") || String(item.status || "").includes("PERHATIAN") || String(item.status || "").includes("Ditahan");
+      const badge = kind === "goods"
+        ? `<span class="px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">GATE BARANG</span>`
+        : kind === "patrol"
+          ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">PATROLI RUTIN</span>`
+          : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">SERAH TERIMA SHIFT</span>`;
+      const petugas = kind === "goods"
+        ? `Pemeriksa Gate: ${item.petugas1 || "-"} • Standby Pos: ${item.petugas2 || "-"}`
+        : kind === "patrol"
+          ? `Pelaksana Patroli: ${item.masuk1 || "-"} • Standby Pos: ${item.masuk2 || "-"}`
+          : `Petugas Masuk: ${item.masuk1 || "-"} & ${item.masuk2 || "-"}`;
       const detailLine = kind === "goods"
         ? `${item.jenisAktivitas || ""} • ${item.nopol || "-"} • SJ: ${item.noSj || "-"}`
         : `CCTV: ${item.cctv || "Semua Aktif"} • Baby Tank: ${item.volume ? item.volume + " L" : "Belum diisi"}`;
@@ -1985,7 +2004,7 @@ function renderDashboard() {
               <span class="font-bold text-slate-700 tabular-nums">${escapeHtml(formatCleanDateTime(item.tanggal, item.jam, item.timestamp))}</span>
               <span class="font-extrabold ${isWarn ? "text-red-700" : "text-emerald-700"}">${escapeHtml(item.status || "✅ AMAN / NORMAL")}</span>
             </div>
-            <div class="font-semibold text-slate-800">Petugas: ${escapeHtml(petugas)}</div>
+            <div class="font-semibold text-slate-800">${escapeHtml(petugas)}</div>
             <div class="text-slate-600">${escapeHtml(detailLine)}</div>
             ${item.catatan ? `<div class="text-slate-500 italic">Catatan: ${escapeHtml(item.catatan)}</div>` : ""}
             <div class="text-slate-600 pt-0.5">Tautan: ${renderPhotoLinksHtml(item.foto)}</div>
@@ -2017,8 +2036,10 @@ function renderAuditLogs() {
         ? `<span class="px-2.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-extrabold">⏱ PATROLI RUTIN</span>`
         : `<span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">🔄 SERAH TERIMA SHIFT</span>`;
     const petugasStr = kind === "goods"
-      ? `Pemeriksa: ${item.petugas1 || "-"} & ${item.petugas2 || "-"}`
-      : `Petugas On Duty / Patroli: ${item.masuk1 || "-"} & ${item.masuk2 || "-"} ${kind === "handover" && item.keluar1 && item.keluar1 !== "-" ? `(Keluar: ${item.keluar1} & ${item.keluar2 || "-"})` : ""}`;
+      ? `Pemeriksa Gate: ${item.petugas1 || "-"} • Standby Pos: ${item.petugas2 || "-"}`
+      : kind === "patrol"
+        ? `Pelaksana Patroli: ${item.masuk1 || "-"} • Standby Pos: ${item.masuk2 || "-"}`
+        : `Petugas On Duty: ${item.masuk1 || "-"} & ${item.masuk2 || "-"} ${item.keluar1 && item.keluar1 !== "-" ? `(Keluar: ${item.keluar1} & ${item.keluar2 || "-"})` : ""}`;
     const extraStr = kind === "goods"
       ? `Aktivitas: ${item.jenisAktivitas || "-"} • Kendaraan: ${item.nopol || "-"} • SJ: ${item.noSj || "-"} • PIC: ${item.pic || "-"}`
       : `CCTV: ${item.cctv || "Semua Aktif"} • Baby Tank: ${item.volume ? item.volume + " L" : "- L"}`;
