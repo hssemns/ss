@@ -756,7 +756,7 @@ function saveCachedState() {
   try {
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
     localStorage.setItem(STORAGE_KEYS.ONDUTY, JSON.stringify(appState.onDuty));
-    localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(appState.logs.slice(0, 60)));
+    localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(appState.logs.slice(0, 250)));
   } catch (e) {}
 }
 function applySettingsToUI() {
