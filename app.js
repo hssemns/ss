@@ -2555,62 +2555,7 @@ function tickPatrolReminder() {
     descEl.textContent = `Belum ada laporan patroli sejak pukul ${lastRec.timeStr} WIB (lewat ${totalLateMin} menit). Segera patroli & kirim laporan!`;
   }
 }
-
-  // Hitung mundur ke pergantian jam berikutnya
-  const remSecTotal = (59 - curMin) * 60 + (60 - curSec);
-  const mm = Math.floor(remSecTotal / 60);
-  const ss = remSecTotal % 60;
-  if (countEl) countEl.textContent = `00:${pad(mm)}:${pad(ss)}`;
-
-  // Bunyikan alarm tepat pada pergantian jam (menit 00) jika belum tercatat di jam berjalan
-  if (curMin === 0 && curSec <= 2 && !doneThisHour && lastNotifiedPatrolHourKey !== hourKey) {
-    lastNotifiedPatrolHourKey = hourKey;
-    triggerPatrolHourAlarm(`${pad(curHour)}:00 WIB`);
-  }
-
-  if (doneThisHour) {
-    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border transition-all bg-emerald-50 border-emerald-300";
-    if (iconEl) {
-      iconEl.className = "w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0";
-      iconEl.textContent = "✅";
-    }
-    if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-emerald-600 text-white";
-      badgeEl.textContent = `PATROLI JAM ${pad(curHour)}:00 SELESAI`;
-    }
-    if (descEl) {
-      descEl.textContent = `Patroli jam ini sudah tercatat. Jadwal patroli berikutnya pukul ${pad(nextHour)}:00 WIB.`;
-    }
-  } else if (curMin >= 15) {
-    // Jika lewat 15 menit dari awal jam dan belum ada laporan patroli, ubah banner menjadi peringatan merah
-    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-red-50 border-red-400";
-    if (iconEl) {
-      iconEl.className = "w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0 animate-pulse";
-      iconEl.textContent = "🚨";
-    }
-    if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-red-600 text-white";
-      badgeEl.textContent = `TERLEWAT JADWAL JAM ${pad(curHour)}:00`;
-    }
-    if (descEl) {
-      descEl.textContent = `Belum ada laporan patroli untuk jam ${pad(curHour)}:00 WIB (lewat ${curMin} menit). Segera patroli & kirim laporan!`;
-    }
-  } else {
-    // Rentang menit 00 - 14: Waktu pelaksanaan patroli jam berjalan
-    banner.className = "mb-4 rounded-2xl p-4 shadow-sm border-2 transition-all bg-amber-50 border-amber-400";
-    if (iconEl) {
-      iconEl.className = "w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0";
-      iconEl.textContent = "⏱️";
-    }
-    if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500 text-slate-950";
-      badgeEl.textContent = `WAKTU PATROLI JAM ${pad(curHour)}:00`;
-    }
-    if (descEl) {
-      descEl.textContent = `Silakan laksanakan patroli keliling jam ${pad(curHour)}:00 WIB. Sisa waktu menuju jadwal jam ${pad(nextHour)}:00 WIB.`;
-    }
-  }
-
+ 
 function renderHourlyPatrolTimeline(logs) {
   const stripEl = document.getElementById("dashHourlyPatrolStrip");
   const scoreEl = document.getElementById("dashPatrolComplianceScore");
