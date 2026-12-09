@@ -393,23 +393,46 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">
+            <h3 id="dashPatrolTimelineTitle" class="font-extrabold text-xs sm:text-sm uppercase tracking-wide text-slate-800">
               Timeline Kepatuhan Patroli 24 Jam (Hari Ini)
             </h3>
             <p class="text-[11px] text-slate-500">
-              Pemantauan kedisiplinan patroli per jam (00:00 – 23:00 WIB).
+              Pemantauan kedisiplinan patroli per jam (00:00 – 23:00 WIB). Pilih tanggal untuk melihat riwayat hari sebelumnya.
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Terlaksana</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 animate-pulse"></span>Jam Berjalan</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-500"></span>Terlewat</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>Berikutnya</span>
-            <span id="dashPatrolComplianceScore" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 font-extrabold tabular-nums">
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Kontrol Pilih Tanggal Riwayat Kepatuhan -->
+            <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button type="button" onclick="shiftPatrolTimelineDate(-1)" title="Hari Sebelumnya"
+                class="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold shadow-sm transition">
+                ◀
+              </button>
+              <input type="date" id="dashPatrolDateInput" onchange="renderHourlyPatrolTimeline(appState.logs)"
+                class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 outline-none" />
+              <button type="button" onclick="shiftPatrolTimelineDate(1)" title="Hari Berikutnya"
+                class="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold shadow-sm transition">
+                ▶
+              </button>
+              <button type="button" onclick="resetPatrolTimelineToday()"
+                class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-slate-800 transition">
+                Hari Ini
+              </button>
+            </div>
+
+            <span id="dashPatrolComplianceScore" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-extrabold tabular-nums">
               Kepatuhan: --%
             </span>
           </div>
         </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Terlaksana</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 animate-pulse"></span>Jam Berjalan</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-500"></span>Terlewat</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200"></span>Berikutnya</span>
+        </div>
+
         <div id="dashHourlyPatrolStrip" class="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-24 gap-1.5"></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
