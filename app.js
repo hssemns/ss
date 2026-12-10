@@ -1017,29 +1017,72 @@ async function processOutboxQueue(manual) {
   }
 }
 
+let lastReceiptShareFiles = [];
+
 function openReceiptModal(info) {
   document.getElementById("rcpTicketId").textContent = info.receiptId;
   document.getElementById("rcpType").textContent = info.typeLabel;
   document.getElementById("rcpDeviceTime").textContent = info.deviceTime;
   document.getElementById("rcpServerTime").textContent = info.serverTime || info.deviceTime;
   document.getElementById("rcpOfficers").textContent = info.officers;
-  lastReceiptText = [
-    `✅ *BUKTI LAPORAN SECURITY BKP YARD*`,
-    `• No. Tiket: *${info.receiptId}*`,
-    `• Jenis: ${info.typeLabel}`,
-    `• Waktu Input: ${info.deviceTime}`,
-    `• Tercatat Server: ${info.serverTime || info.deviceTime}`,
-    `• Petugas: ${info.officers}`,
-    `• Detail: ${info.summary}`
-  ].join("\n");
+
+  lastReceiptShareFiles = Array.isArray(info.shareFiles) ? info.shareFiles : [];
+
+  if (info.waFullText) {
+    lastReceiptText = info.waFullText;
+  } else {
+    lastReceiptText = [
+      `✅ *BUKTI LAPORAN SECURITY BKP YARD*`,
+      `• No. Tiket: *${info.receiptId}*`,
+      `• Jenis: ${info.typeLabel}`,
+      `• Waktu Input: ${info.deviceTime}`,
+      `• Tercatat Server: ${info.serverTime || info.deviceTime}`,
+      `• Petugas: ${info.officers}`,
+      `• Detail: ${info.summary}`
+    ].join("\n");
+  }
+
   document.getElementById("receiptModal")?.classList.remove("hidden");
 }
-function closeReceiptModal() { document.getElementById("receiptModal")?.classList.add("hidden"); }
+
+function closeReceiptModal() {
+  document.getElementById("receiptModal")?.classList.add("hidden");
+  lastReceiptShareFiles = [];
+}
+
 function copyReceiptSummary() {
   if (!lastReceiptText) return;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(lastReceiptText).then(() => showToast("✅ Bukti laporan disalin. Tempel di grup WA.")).catch(() => {});
+    navigator.clipboard.writeText(lastReceiptText)
+      .then(() => showToast("✅ Teks laporan WA disalin. Silakan tempel di grup WA."))
+      .catch(() => {});
   }
+}
+
+async function sendReceiptToWhatsApp() {
+  if (!lastReceiptText) return;
+
+  // Opsi 1 (HP Android/iOS modern): Kirim teks + lampiran file foto asli langsung ke WA
+  if (lastReceiptShareFiles.length > 0 && navigator.canShare) {
+    try {
+      const shareData = {
+        title: "Laporan Serah Terima Shift Security BKP Yard",
+        text: lastReceiptText,
+        files: lastReceiptShareFiles.slice(0, 10) // WA membatasi max 10-30 media per share
+      };
+      if (navigator.canShare(shareData)) {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch (err) {
+      if (err.name === "AbortError") return; // Petugas membatalkan dialog share
+      // Jika gagal share file, lanjut ke fallback link WA + tautan foto Drive di bawah
+    }
+  }
+
+  // Opsi 2 (Fallback Universal Semua HP & Laptop): Buka WA dengan teks lengkap + link foto Google Drive
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(lastReceiptText)}`;
+  window.open(waUrl, "_blank", "noopener");
 }
 
 // ==================== CHECKLIST ====================
@@ -1397,11 +1440,80 @@ async function handleHandoverSubmit(e) {
     saveCachedState(); applyOnDutyToUI(); renderDashboard();
     await clearAllPhotos("handover");
     form.reset(); prefillAllDateTimes(); updateHandoverProgress();
+    
+    // Konversi dataUrl foto yang baru diambil menjadi objek File untuk Web Share API HP
+    const shareFiles = outboxEntry.photos.map((p, idx) => {
+      try {
+        const arr = p.dataUrl.split(",");
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) u8arr[n] = bstr.charCodeAt(n);
+        return new File([u8arr], p.name || `SerahTerima_${idx + 1}.jpg`, { type: "image/jpeg" });
+      } catch (e) {
+        return null;
+      }
+    }).filter(Boolean);
+
+    // Format tautan foto Google Drive bernomor agar mudah dibuka di WA
+    const fotoLinksWa = driveUrls.length > 0
+      ? driveUrls.map((u, idx) => `  ${idx + 1}. ${u}`).join("\n")
+      : "  - Tidak ada foto";
+
+    const waFullText = [
+      `🛡️ *LAPORAN SERAH TERIMA JAGAAN SHIFT*`,
+      `*${appState.settings.BADGE_LOKASI || "BKP YARD • POS SECURITY"}* (${appState.settings.SINGKATAN_VENDOR || "PT. DPR"})`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `🎫 *No. Tiket:* ${receiptId}`,
+      `📅 *Tanggal / Jam:* ${payload.tanggal} • ${payload.jam} WIB`,
+      `🔄 *Pergantian:* ${payload.jenis}`,
+      ``,
+      `👮 *PETUGAS SHIFT KELUAR:*`,
+      `• 1. ${payload.keluar1}`,
+      `• 2. ${payload.keluar2}`,
+      ``,
+      `👮 *PETUGAS SHIFT MASUK (ON DUTY):*`,
+      `• 1. ${payload.masuk1}`,
+      `• 2. ${payload.masuk2}`,
+      ``,
+      `🌤️ *KONDISI UMUM & UTILITAS:*`,
+      `• Cuaca: ${payload.cuaca}`,
+      `• Listrik Yard: ${payload.listrik}`,
+      `• Status CCTV: ${payload.cctv}${payload.cctvAlasan ? ` (${payload.cctvAlasan})` : ""}`,
+      ``,
+      `🔍 *HASIL PENGECEKAN 7 ZONA VITAL:*`,
+      `• Kantor 1 & 2: ${payload.kantor}`,
+      `• Mess Lt. 2: ${payload.mess}`,
+      `• Gudang Material: ${payload.gudangMaterial}`,
+      `• Gudang Ban: ${payload.gudangBan}`,
+      `• Unit Bermalam: ${payload.kendaraan}`,
+      `• Pagar & Gate: ${payload.pagar}`,
+      `• ⭐ Baby Tank Solar: ${payload.babyTank}`,
+      `• ⛽ *Volume Solar:* *${payload.volume} Liter*`,
+      ``,
+      `🔑 *INVENTARIS & JURNAL POS:*`,
+      `• Kunci Pos: ${payload.kunci}`,
+      `• Inventaris (HT/Senter/APAR): ${payload.inventaris}`,
+      `• Buku Jurnal Shift: ${payload.jurnal}`,
+      ``,
+      `📝 *Catatan Kejadian:* ${payload.catatan}`,
+      `📊 *Status Akhir:* *${payload.status}*`,
+      ``,
+      `📸 *DOKUMENTASI FOTO (${driveUrls.length} Foto di Drive):*`,
+      fotoLinksWa
+    ].join("\n");
+
+    await clearAllPhotos("handover");
+    form.reset(); prefillAllDateTimes(); updateHandoverProgress();
     openReceiptModal({
-      receiptId, typeLabel: `Serah Terima Shift (${payload.jenis})`, deviceTime,
+      receiptId,
+      typeLabel: `Serah Terima Shift (${payload.jenis})`,
+      deviceTime,
       serverTime: json.serverTime || deviceTime,
       officers: `${payload.masuk1} & ${payload.masuk2}`,
-      summary: `Baby Tank: ${payload.volume} L | CCTV: ${payload.cctv} | ${driveUrls.length} Foto`
+      summary: `Baby Tank: ${payload.volume} L | CCTV: ${payload.cctv} | ${driveUrls.length} Foto`,
+      waFullText,
+      shareFiles
     });
   } catch (err) {
     outboxEntry.lastError = err.message;
